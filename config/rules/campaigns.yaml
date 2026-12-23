@@ -1,0 +1,235 @@
+# Campaign terms. Every fact comes from the campaign record; nothing about a real campaign is written here.
+schema_version: 1
+name: campaigns
+version: 1.0.0
+
+labels:
+  campaign.allows_ai_editing: whether the campaign accepts AI-assisted editing
+  campaign.allows_automation: whether the campaign accepts automated posting
+  campaign.allows_multi_platform: whether the campaign accepts the same clip on several platforms
+  account.followers: how many followers the account has
+  account.region: which country the account's audience is in
+  clip.duration_s: how long the clip is
+
+rules:
+  - id: campaign.needed_to_submit
+    title: No campaign to submit to
+    scope: campaign
+    effect: block
+    actions: [submit]
+    when: "missing(campaign)"
+    reason: "There is no campaign attached, so there is nowhere to submit this."
+    fix: "Attach a campaign."
+    fix_by: operator
+    basis: house_rule
+    effective_from: 2026-12-23
+
+  - id: campaign.ended
+    title: Campaign has ended
+    scope: campaign
+    effect: block
+    actions: &working [ingest, process, render, package, publish, submit]
+    when: "known(campaign) and campaign.status == 'ended'"
+    reason: "The campaign {campaign.name} has ended."
+    fix: "Choose another campaign."
+    fix_by: nobody
+    basis: house_rule
+    effective_from: 2026-12-23
+
+  - id: campaign.paused
+    title: Campaign is paused
+    scope: campaign
+    effect: block
+    actions: *working
+    when: "known(campaign) and campaign.status == 'paused'"
+    reason: "The campaign {campaign.name} is paused."
+    fix: "Wait for the campaign to reopen and record the new status."
+    fix_by: campaign
+    basis: house_rule
+    effective_from: 2026-12-23
+
+  - id: campaign.status_unknown
+    title: Campaign status unknown
+    scope: campaign
+    effect: escalate
+    actions: *working
+    when: "known(campaign) and campaign.status == 'unknown'"
+    reason: "We have not checked whether the campaign {campaign.name} is running."
+    fix: "Open the campaign page and record whether it is active."
+    fix_by: operator
+    basis: house_rule
+    effective_from: 2026-12-23
+
+  - id: campaign.deadline_passed
+    title: Deadline passed
+    scope: campaign
+    effect: block
+    on_unknown: ignore          # a missing deadline is raised by campaign.terms_incomplete
+    actions: *working
+    when: "known(campaign) and today > campaign.deadline"
+    reason: "The campaign deadline was {campaign.deadline}."
+    fix: "Choose another campaign."
+    fix_by: nobody
+    basis: house_rule
+    effective_from: 2026-12-23
+
+  - id: campaign.budget_exhausted
+    title: No budget left
+    scope: campaign
+    effect: block
+    on_unknown: ignore          # a missing budget is raised by campaign.terms_incomplete
+    actions: *working
+    when: "known(campaign) and campaign.budget_remaining_micros <= 0"
+    reason: "The campaign has no money left to pay clips."
+    fix: "Wait for the sponsor to add budget, or choose another campaign."
+    fix_by: campaign
+    basis: house_rule
+    effective_from: 2026-12-23
+
+  - id: campaign.terms_not_accepted
+    title: Campaign terms not accepted by you
+    scope: campaign
+    effect: block
+    actions: *working
+    when: "known(campaign) and not campaign.operator_accepted_terms and (action in ['package', 'publish', 'submit'] or (known(grant) and grant.permission == 'campaign_conditional'))"
+    reason: "You have not accepted the terms of {campaign.name}, and only you can."
+    fix: "Read the campaign terms, accept them yourself on the campaign's own site, then record it here."
+    fix_by: operator
+    basis: house_rule
+    effective_from: 2026-12-23
+
+  - id: campaign.terms_incomplete
+    title: Campaign terms have gaps
+    scope: campaign
+    effect: escalate
+    actions: [package, publish, submit]
+    when: "known(campaign) and (missing(campaign.deadline) or missing(campaign.budget_remaining_micros) or (missing(campaign.rate_per_1k_micros) and missing(campaign.flat_fee_micros)))"
+    reason: "The campaign record is missing its pay, its remaining budget or its deadline, so we may work for nothing."
+    fix: "Fill in the missing terms, or accept once that the campaign does not state them."
+    fix_by: operator
+    basis: house_rule
+    effective_from: 2026-12-23
+
+  - id: campaign.creator_mismatch
+    title: Footage is not from the campaign's creator
+    scope: campaign
+    effect: block
+    actions: *working
+    when: "known(campaign) and known(source) and known(campaign.creator_id) and campaign.creator_id != source.creator_id"
+    reason: "The campaign is about a different creator than this footage."
+    fix: "Use footage from the campaign's creator."
+    fix_by: operator
+    basis: house_rule
+    effective_from: 2026-12-23
+
+  - id: campaign.platform_not_listed
+    title: Campaign does not pay for this platform
+    scope: campaign
+    effect: block
+    actions: [package, publish, submit]
+    when: "known(campaign) and known(platform) and not (platform in campaign.platforms)"
+    reason: "The campaign does not list {platform}. It lists: {campaign.platforms}."
+    fix: "Pick a platform the campaign lists."
+    fix_by: operator
+    basis: house_rule
+    effective_from: 2026-12-23
+
+  - id: campaign.ai_editing
+    title: AI-assisted editing not accepted
+    scope: campaign
+    effect: block
+    on_unknown: escalate
+    actions: [render, package, publish, submit]
+    when: "known(campaign) and automated and not campaign.allows_ai_editing"
+    reason: "The campaign does not accept AI-assisted editing."
+    fix: "Ask the campaign, or edit this one by hand."
+    fix_by: campaign
+    basis: house_rule
+    effective_from: 2026-12-23
+
+  - id: campaign.automation
+    title: Automated posting not accepted
+    scope: campaign
+    effect: block
+    on_unknown: escalate
+    actions: [publish, submit]
+    when: "known(campaign) and automated and not campaign.allows_automation"
+    reason: "The campaign does not accept automated posting or submitting."
+    fix: "Ask the campaign, or post and submit by hand."
+    fix_by: campaign
+    basis: house_rule
+    effective_from: 2026-12-23
+
+  - id: campaign.multi_platform
+    title: Same clip on several platforms
+    scope: campaign
+    effect: block
+    on_unknown: escalate
+    actions: [publish, submit]
+    when: "known(campaign) and known(clip) and known(platform) and len(clip.published_platforms) > 0 and not (platform in clip.published_platforms) and not campaign.allows_multi_platform"
+    reason: "The campaign accepts a clip on one platform only, and this one is already on {clip.published_platforms}."
+    fix: "Keep the clip where it is, or make a new one."
+    fix_by: nobody
+    basis: house_rule
+    effective_from: 2026-12-23
+
+  - id: campaign.too_few_followers
+    title: Account too small for the campaign
+    scope: campaign
+    effect: block
+    on_unknown: escalate
+    actions: [publish, submit]
+    when: "known(campaign) and known(campaign.min_followers) and account.followers < campaign.min_followers"
+    reason: "The campaign needs {campaign.min_followers} followers and this account has {account.followers}."
+    fix: "Use an account that qualifies or grow this one first."
+    fix_by: operator
+    basis: house_rule
+    effective_from: 2026-12-23
+
+  - id: campaign.region
+    title: Campaign only counts some countries
+    scope: campaign
+    effect: escalate
+    actions: [publish, submit]
+    when: "known(campaign) and len(campaign.geo) > 0 and not (account.region in campaign.geo)"
+    reason: "The campaign counts views from {campaign.geo}; this account's audience is in {account.region}."
+    fix: "Check how many views would count before spending time on this."
+    fix_by: operator
+    basis: house_rule
+    effective_from: 2026-12-23
+
+  - id: campaign.clip_length
+    title: Clip length outside the campaign's limits
+    scope: clip
+    effect: block
+    actions: [package, publish, submit]
+    when: "known(campaign) and ((known(campaign.min_duration_s) and clip.duration_s < campaign.min_duration_s) or (known(campaign.max_duration_s) and clip.duration_s > campaign.max_duration_s))"
+    reason: "The clip is {clip.duration_s} seconds; the campaign wants {campaign.min_duration_s} to {campaign.max_duration_s} seconds."
+    fix: "Recut the clip to fit."
+    fix_by: factory
+    basis: house_rule
+    effective_from: 2026-12-23
+
+  - id: campaign.required_tags
+    title: Required hashtags or mentions missing
+    scope: clip
+    effect: block
+    actions: [publish, submit]
+    when: "known(campaign) and known(package) and not ((has_all(package.hashtags, campaign.required_hashtags) or has_all(package.description, campaign.required_hashtags)) and has_all(package.description, campaign.required_mentions))"
+    reason: "The post is missing something the campaign requires. Hashtags: {campaign.required_hashtags}. Mentions: {campaign.required_mentions}."
+    fix: "Add the required hashtags and mentions."
+    fix_by: factory
+    basis: house_rule
+    effective_from: 2026-12-23
+
+  - id: campaign.forbidden_topic
+    title: Topic the campaign does not want
+    scope: clip
+    effect: escalate
+    actions: [render, package, publish, submit]
+    when: "known(campaign) and mentions_any(derived.text, campaign.forbidden_topics)"
+    reason: "The clip mentions a topic the campaign excludes ({campaign.forbidden_topics})."
+    fix: "Choose another moment, or accept it if the mention is harmless."
+    fix_by: operator
+    basis: house_rule
+    effective_from: 2026-12-23

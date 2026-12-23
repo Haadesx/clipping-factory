@@ -1,0 +1,317 @@
+# Permission to use the footage. Plain words only: these reasons are read by a person who is not a lawyer.
+# "house_rule" means our own caution, not something a platform or a law states.
+schema_version: 1
+name: rights
+version: 1.0.0
+
+defines:
+  ours_or_free: "known(grant) and grant.permission in ['owned', 'public_domain']"
+  needs_permission: "known(grant) and not (grant.permission in ['owned', 'public_domain'])"
+  outward: "action in ['package', 'publish', 'submit', 'activate_monetization']"
+
+labels:
+  grant.allows_monetization: whether the permission lets us earn money
+  grant.allows_automation: whether the permission lets us use automated tools
+  grant.allows_editing: whether the permission lets us edit the footage
+  grant.third_party_content: whether the footage contains other people's music, video or guests
+  grant.campaign_id: which campaign the permission belongs to
+  derived.commercial: whether money is attached to this clip
+
+rules:
+  # ---- what gives permission ------------------------------------------------
+  - id: allow.research.local
+    title: Local research on footage we may use
+    scope: rights
+    effect: allow
+    actions: [ingest, process, render]
+    when: "mode == 'research' and known(grant) and grant.permission in ['owned', 'public_domain', 'commercial_authorized']"
+    reason: "Research mode allows work on this machine only, because the footage is {grant.permission}."
+    basis: house_rule
+    effective_from: 2026-12-23
+
+  - id: allow.production.owned_or_public_domain
+    title: Our own or public domain footage
+    scope: rights
+    effect: allow
+    actions: [ingest, process, render, package, publish, submit, activate_monetization]
+    when: "mode == 'production' and ours_or_free"
+    reason: "The footage is {grant.permission}, so nobody else's permission is needed for it."
+    basis: house_rule
+    effective_from: 2026-12-23
+
+  - id: allow.production.commercial_permission
+    title: Commercial permission on file
+    scope: rights
+    effect: allow
+    actions: [ingest, process, render, package, publish, submit, activate_monetization]
+    when: "mode == 'production' and known(grant) and grant.permission == 'commercial_authorized'"
+    reason: "Permission {grant.id} allows commercial use of this creator's footage."
+    basis: house_rule
+    effective_from: 2026-12-23
+
+  - id: allow.production.campaign_permission
+    title: Permission through a campaign
+    scope: rights
+    effect: allow
+    actions: [ingest, process, render, package, publish, submit]
+    when: "mode == 'production' and known(grant) and known(campaign) and grant.permission == 'campaign_conditional' and grant.campaign_id == campaign.id"
+    reason: "Campaign {campaign.name} gives permission to clip this footage for the campaign."
+    basis: house_rule
+    effective_from: 2026-12-23
+
+  # ---- what takes it away -----------------------------------------------------
+  - id: rights.grant.missing
+    title: No permission on file
+    scope: rights
+    effect: block
+    actions: &all [ingest, process, render, package, publish, submit, activate_monetization]
+    when: "missing(grant)"
+    reason: "There is no permission on file for this footage."
+    fix: "Record who owns the footage and the permission they gave, with a link or a signed document."
+    fix_by: operator
+    basis: house_rule
+    effective_from: 2026-12-23
+
+  - id: rights.grant.wrong_source
+    title: Permission belongs to something else
+    scope: rights
+    effect: block
+    actions: *all
+    when: "known(grant) and known(source) and (source.creator_id != grant.creator_id or (known(source.grant_id) and source.grant_id != grant.id))"
+    reason: "Permission {grant.id} was given for a different creator or file than this one."
+    fix: "Attach the permission that covers this exact creator and file."
+    fix_by: operator
+    basis: house_rule
+    effective_from: 2026-12-23
+
+  - id: rights.grant.prohibited
+    title: The rights holder said no
+    scope: rights
+    effect: block
+    actions: *all
+    when: "known(grant) and grant.permission == 'prohibited'"
+    reason: "The rights holder does not allow clipping."
+    fix: "Use a different creator."
+    fix_by: nobody
+    basis: house_rule
+    effective_from: 2026-12-23
+
+  - id: rights.grant.unclear
+    title: Permission is unclear
+    scope: rights
+    effect: block
+    actions: *all
+    when: "known(grant) and grant.permission in ['unclear', 'direct_permission_required']"
+    reason: "Nothing on file clearly says we may use this footage (recorded as {grant.permission})."
+    fix: "Ask the rights holder for written permission that names clipping, editing, the platforms and earning money."
+    fix_by: rights_holder
+    basis: house_rule
+    effective_from: 2026-12-23
+
+  - id: rights.grant.noncommercial
+    title: Non-commercial permission only
+    scope: rights
+    effect: block
+    actions: *all
+    when: "known(grant) and grant.permission == 'noncommercial_only'"
+    reason: "This permission covers non-commercial use only, and this factory is a commercial project."
+    fix: "Ask the rights holder for commercial permission in writing."
+    fix_by: rights_holder
+    basis: house_rule
+    effective_from: 2026-12-23
+
+  - id: rights.grant.expired
+    title: Permission has expired
+    scope: rights
+    effect: block
+    on_unknown: ignore          # no end date stated; the re-check rule covers that case
+    actions: *all
+    when: "known(grant) and today > grant.expires_on"
+    reason: "The permission ended on {grant.expires_on}."
+    fix: "Ask for a renewal and record it."
+    fix_by: rights_holder
+    basis: house_rule
+    effective_from: 2026-12-23
+
+  - id: rights.grant.not_started
+    title: Permission has not started
+    scope: rights
+    effect: block
+    on_unknown: ignore
+    actions: *all
+    when: "known(grant) and today < grant.valid_from"
+    reason: "The permission starts on {grant.valid_from}."
+    fix: "Wait until {grant.valid_from}."
+    fix_by: operator
+    basis: house_rule
+    effective_from: 2026-12-23
+
+  - id: rights.evidence.weak
+    title: No solid proof of the permission
+    scope: rights
+    effect: block
+    actions: *all
+    when: "known(grant) and grant.permission != 'owned' and derived.strong_evidence_count == 0"
+    reason: "The permission has no solid proof behind it. Hearsay, guesses and low-confidence notes do not count."
+    fix: "Add a link to the rights holder's own page, or a note saying where the signed document is kept."
+    fix_by: operator
+    basis: house_rule
+    effective_from: 2026-12-23
+
+  - id: rights.evidence.recheck_due
+    title: Permission needs a fresh look
+    scope: rights
+    effect: escalate
+    on_unknown: ignore          # no proof at all is handled by rights.evidence.weak
+    actions: [process, render, package, publish, submit, activate_monetization]
+    when: "mode == 'production' and needs_permission and derived.days_since_verified > grant.revalidate_after_days"
+    reason: "The permission was last checked {derived.days_since_verified} days ago; it should be checked every {grant.revalidate_after_days} days."
+    fix: "Open the source again and record today's check."
+    fix_by: operator
+    basis: house_rule
+    effective_from: 2026-12-23
+
+  - id: rights.grant.unconfirmed_inside
+    title: Nobody has read the permission yet
+    scope: rights
+    effect: escalate
+    actions: [ingest, process, render]
+    when: "mode == 'production' and known(grant) and not grant.human_confirmed"
+    reason: "No person has confirmed they read the proof for permission {grant.id}."
+    fix: "Read the proof and confirm the permission. This is needed once, not for every clip."
+    fix_by: operator
+    basis: house_rule
+    effective_from: 2026-12-23
+
+  - id: rights.grant.unconfirmed_outside
+    title: Nobody has read the permission yet
+    scope: rights
+    effect: block
+    actions: [package, publish, submit, activate_monetization]
+    when: "known(grant) and not grant.human_confirmed"
+    reason: "No person has confirmed they read the proof for permission {grant.id}, so nothing made from it may leave."
+    fix: "Read the proof and confirm the permission. This is needed once, not for every clip."
+    fix_by: operator
+    basis: house_rule
+    effective_from: 2026-12-23
+
+  - id: rights.campaign_link
+    title: Permission only holds inside its campaign
+    scope: rights
+    effect: block
+    actions: *all
+    when: "known(grant) and grant.permission == 'campaign_conditional' and (missing(campaign) or grant.campaign_id != campaign.id)"
+    reason: "This permission only counts inside its own campaign, and this work is not attached to that campaign."
+    fix: "Attach the campaign the permission came from."
+    fix_by: operator
+    basis: house_rule
+    effective_from: 2026-12-23
+
+  - id: rights.platform_not_covered
+    title: Platform not covered by the permission
+    scope: rights
+    effect: block
+    actions: [package, publish, submit, activate_monetization]
+    when: "needs_permission and known(platform) and not ('*' in grant.platforms or platform in grant.platforms)"
+    reason: "The permission does not mention {platform}. It covers: {grant.platforms}."
+    fix: "Pick a covered platform, or ask the rights holder to add {platform}."
+    fix_by: rights_holder
+    basis: house_rule
+    effective_from: 2026-12-23
+
+  - id: rights.editing_not_granted
+    title: Editing not granted
+    scope: rights
+    effect: block
+    actions: [render, package, publish, submit]
+    when: "needs_permission and not grant.allows_editing"
+    reason: "The permission does not let us edit the footage, and every clip is an edit."
+    fix: "Ask the rights holder to confirm in writing that clips may be cut, cropped and captioned."
+    fix_by: rights_holder
+    basis: house_rule
+    effective_from: 2026-12-23
+
+  - id: rights.monetization_not_granted
+    title: Earning money not granted
+    scope: rights
+    effect: block
+    actions: [publish, submit, activate_monetization]
+    when: "needs_permission and (action != 'publish' or derived.commercial) and not grant.allows_monetization"
+    reason: "The permission does not let us earn money from this footage."
+    fix: "Ask the rights holder to confirm in writing that clips may earn money."
+    fix_by: rights_holder
+    basis: house_rule
+    effective_from: 2026-12-23
+
+  - id: rights.automation_refused
+    title: Automated tools refused
+    scope: rights
+    effect: block
+    on_unknown: ignore          # silence is handled by rights.automation_unstated
+    actions: [process, render, package, publish, submit]
+    when: "needs_permission and automated and not grant.allows_automation"
+    reason: "The rights holder does not allow automated clipping."
+    fix: "Ask the rights holder to allow automated tools, or have a person do this footage by hand."
+    fix_by: rights_holder
+    basis: house_rule
+    effective_from: 2026-12-23
+
+  - id: rights.automation_unstated
+    title: Automated tools not mentioned
+    scope: rights
+    effect: block
+    actions: [publish, submit]
+    when: "needs_permission and automated and missing(grant.allows_automation)"
+    reason: "The permission does not say whether automated tools are fine, so automated clips stay here."
+    fix: "Ask the rights holder whether automated clipping is fine and record the answer."
+    fix_by: rights_holder
+    basis: house_rule
+    effective_from: 2026-12-23
+
+  - id: rights.territory_limited
+    title: Permission limited to some countries
+    scope: rights
+    effect: escalate
+    actions: [publish, submit]
+    when: "known(grant) and not ('*' in grant.territory)"
+    reason: "The permission only covers {grant.territory}, while posts are normally visible worldwide."
+    fix: "Limit where the post is visible, or ask for worldwide permission."
+    fix_by: operator
+    basis: house_rule
+    effective_from: 2026-12-23
+
+  - id: rights.restrictions_listed
+    title: The permission has conditions
+    scope: rights
+    effect: escalate
+    actions: [render, package, publish, submit]
+    when: "mode == 'production' and known(grant) and len(grant.restrictions) > 0"
+    reason: "The permission comes with conditions a person should check: {grant.restrictions}."
+    fix: "Read the conditions and accept them once for this permission if the clips respect them."
+    fix_by: operator
+    basis: house_rule
+    effective_from: 2026-12-23
+
+  - id: rights.third_party_content
+    title: Other people's content in the footage
+    scope: rights
+    effect: escalate
+    actions: [package, publish, submit, activate_monetization]
+    when: "known(grant) and lower(grant.third_party_content) != 'none'"
+    reason: "The footage contains content from others ({grant.third_party_content}), which this permission may not cover."
+    fix: "Check that the clip leaves it out or that it is licensed, or record 'none' if there is none."
+    fix_by: operator
+    basis: house_rule
+    effective_from: 2026-12-23
+
+  - id: clip.risk_flags
+    title: Something in the clip needs checking
+    scope: clip
+    effect: escalate
+    actions: [package, publish, submit, activate_monetization]
+    when: "len(derived.risk_flags) > 0"
+    reason: "The clip was flagged for: {derived.risk_flags}."
+    fix: "Watch the clip and accept it, or cut the flagged part out."
+    fix_by: operator
+    basis: house_rule
+    effective_from: 2026-12-23

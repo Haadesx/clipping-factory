@@ -1,0 +1,112 @@
+# Facts about each platform, with the page they came from. value: null means "looked, not verified".
+# These pages change; the linter warns when a check is older than 90 days.
+schema_version: 1
+name: platforms
+version: 1.0.0
+
+platforms:
+  youtube_shorts:
+    max_duration_s:
+      value: 180
+      source_url: https://support.google.com/youtube/answer/15424877?hl=en
+      verified_on: 2026-12-23
+      quote: "You can now create YouTube Shorts up to three minutes in length."
+      note: "Shorts over one minute with claimed content are blocked (support.google.com/youtube/answer/12504220)."
+    max_posts_per_day:
+      value: 100
+      source_url: https://developers.google.com/youtube/data/determine_quota_cost
+      verified_on: 2026-12-23
+      note: "Default videos.insert calls per API project per day, not a recommended volume."
+    paid_label_required:
+      value: true
+      source_url: https://support.google.com/youtube/answer/154235?hl=en-GB
+      verified_on: 2026-12-23
+      quote: "You have to let us know if you include any of those by selecting the paid promotion box in your video details."
+    ai_label_required:
+      value: true
+      source_url: https://support.google.com/youtube/answer/14328491?hl=en-GB
+      verified_on: 2026-12-23
+      note: "Realistic altered or generated content only; captions and minor edits are exempt."
+    reused_content_limits:
+      value: true
+      source_url: https://support.google.com/youtube/answer/12504220?hl=en
+      verified_on: 2026-12-23
+      quote: "Non-original Shorts, such as unedited clips from others' movies or TV shows."
+
+  tiktok:
+    max_duration_s:
+      value: 600
+      source_url: https://developers.tiktok.com/docs/en/content-posting-api-media-transfer-guide?enter_method=left_navigation
+      verified_on: 2026-12-23
+      quote: "The longest video a developer can send via the initialize Upload Video endpoint is 10 minutes."
+      note: "Each creator can have a lower limit; the API returns it per account."
+    max_posts_per_day:
+      value: 15
+      source_url: https://developers.tiktok.com/doc/content-sharing-guidelines
+      verified_on: 2026-12-23
+      note: "Typically around 15 posts per creator account in 24 hours through Direct Post; it varies by account."
+    paid_label_required:
+      value: true
+      source_url: https://developers.tiktok.com/doc/content-posting-api-reference-direct-post
+      verified_on: 2026-12-23
+      note: "brand_content_toggle is a required field; true labels the video as a paid partnership."
+    ai_label_required:
+      value: null
+      note: "The policy page could not be opened on 2026-12-23. Unknown is treated as required."
+    reused_content_limits:
+      value: null
+      note: "Not verified."
+
+  instagram_reels:
+    min_duration_s:
+      value: 3
+      source_url: https://developers.facebook.com/documentation/instagram-platform/instagram-graph-api/reference/ig-user/media
+      verified_on: 2026-12-23
+      quote: "Duration: 15 mins maximum, 3 seconds minimum"
+    max_duration_s:
+      value: 900
+      source_url: https://developers.facebook.com/documentation/instagram-platform/instagram-graph-api/reference/ig-user/media
+      verified_on: 2026-12-23
+      quote: "Duration: 15 mins maximum, 3 seconds minimum"
+    max_posts_per_day:
+      value: 50
+      source_url: https://developers.facebook.com/documentation/instagram-platform/content-publishing
+      verified_on: 2026-12-23
+      note: "The page says 100 in one place and 50 in another; the lower number is used."
+    paid_label_required:
+      value: true
+      source_url: https://help.instagram.com/616901995832907
+      verified_on: 2026-12-23
+      quote: "Meta Branded Content Policies require that you use our paid partnership label whenever posting branded content."
+    ai_label_required:
+      value: null
+      note: "The policy page could not be opened on 2026-12-23. Unknown is treated as required."
+    reused_content_limits:
+      value: null
+      note: "Not verified."
+
+  facebook_reels:
+    min_duration_s:
+      value: 3
+      source_url: https://developers.facebook.com/documentation/video-api/guides/reels-publishing
+      verified_on: 2026-12-23
+      note: "Read as a search excerpt of the official page: 3 to 90 seconds."
+    max_duration_s:
+      value: 90
+      source_url: https://developers.facebook.com/documentation/video-api/guides/reels-publishing
+      verified_on: 2026-12-23
+      note: "Read as a search excerpt of the official page: 3 to 90 seconds."
+    max_posts_per_day:
+      value: 30
+      source_url: https://developers.facebook.com/documentation/video-api/guides/reels-publishing
+      verified_on: 2026-12-23
+      note: "Read as a search excerpt of the official page: 30 API-published posts in 24 hours."
+    paid_label_required:
+      value: null
+      note: "Not verified for Facebook; a person decides."
+    ai_label_required:
+      value: null
+      note: "Not verified. Unknown is treated as required."
+    reused_content_limits:
+      value: null
+      note: "Not verified."
