@@ -1,0 +1,137 @@
+# Limits for clip QA. Every limit names a published source or says "house rule".
+#
+# high: [warn, fail]   the value may not go above      low: [warn, fail]   nor below
+# hard: true           a fail blocks the clip; false: it only lowers the score
+# reject: true         no edit repairs this, so the clip is dropped instead of revised
+# with:                other numbers the check needs
+#
+# Override one number without copying this file: stages.qa.checks.<name>.high in clipfactory.yaml.
+version: 1
+
+# A rank of finished clips, not a forecast. Points are house rules.
+score: {warn: 3, soft_fail: 8, hard_fail: 25, pass_at: 70}
+
+sampling:                      # what a clip costs to check; more samples, more seconds (house rules)
+  face_every_s: 0.5
+  source_frames: 8             # moments compared with the source, for timing, framing and sharpness
+  pages: 45                    # caption pages looked at on pixels; a longer clip is sampled evenly
+  asr: {engine: auto}          # see docs/QUALITY.md: use another engine than the one that wrote the captions
+
+checks:
+  # ------------------------------------------------------------ technical
+  technical.same_file:
+    {hard: true, source: house rule, note: the report is about these exact bytes}
+  technical.decodes:
+    {hard: true, source: house rule, note: every frame and sample decodes without an error}
+  technical.format:
+    hard: true
+    source: https://support.google.com/youtube/answer/1722171
+    note: H.264 High, 4:2:0, progressive, BT.709, AAC-LC 48 kHz, index at the front; Instagram asks for the same
+    with: {codec: [h264], profile: [High], pix_fmt: [yuv420p], colour: bt709, audio: [aac], audio_rate: [48000], channels: [1, 2]}
+  technical.size:
+    {hard: true, source: config/profiles, note: width x height of the platform profile}
+  technical.fps:
+    {hard: true, low: [23, 23], source: "https://developers.facebook.com/documentation/instagram-platform/instagram-graph-api/reference/ig-user/media", note: 23-60 fps; the profile gives the ceiling}
+  technical.duration:
+    {hard: true, unit: s, low: [6, 3], source: "https://developers.facebook.com/documentation/instagram-platform/instagram-graph-api/reference/ig-user/media", note: 3 s is the shortest reel; the profile gives the longest}
+  technical.file_size:
+    {hard: true, unit: MB, high: [250, 300], source: "https://developers.facebook.com/documentation/instagram-platform/instagram-graph-api/reference/ig-user/media", note: 300 MB is the smallest limit among our platforms}
+  technical.bitrate:
+    {hard: false, unit: Mbit/s, high: [25, 25], source: "https://developers.facebook.com/documentation/instagram-platform/instagram-graph-api/reference/ig-user/media"}
+  technical.stream_lengths:
+    {hard: true, unit: ms, high: [50, 100], source: house rule, note: sound and picture end together}
+  technical.av_sync:
+    {hard: true, unit: ms, low: [-40, -60], high: [60, 80], source: "https://tech.ebu.ch/docs/r/r037.pdf", note: "R 37: sound at most 40 ms early or 60 ms late. The fail line adds 20 ms for what we cannot measure finer. Measured against the source"}
+  technical.loudness:
+    {hard: true, unit: LU, high: [1.0, 2.0], source: "https://tech.ebu.ch/docs/r/r128v4_0.pdf", note: "distance from the profile's target; R 128 allows 1 LU where an exact level is not practical. The fail line is a house rule"}
+  technical.true_peak:
+    {hard: true, unit: dBTP, high: [-0.9, -0.5], source: "https://tech.ebu.ch/docs/r/r128v4_0.pdf", note: "R 128 allows -1; the margin is the meter's own error"}
+  technical.clipping:
+    {hard: true, unit: x, high: [0.75, 1.0], source: house rule, note: "how samples crowd at one high level; clean sound measures 0.45-0.7, 6 dB over full level 0.78, 10 dB 3.0"}
+  technical.dropouts:
+    {hard: true, unit: s, high: [0.04, 0.10], source: house rule, note: sound missing where the source has sound}
+  technical.audio_matches:
+    {hard: true, low: [0.5, 0.3], source: house rule, note: share of kept pieces whose sound is found in the source}
+  technical.long_silence:
+    {hard: false, unit: s, high: [1.6, 2.5], source: house rule, with: {below_db: -50}}
+  technical.black:
+    {hard: true, unit: s, high: [0.03, 0.09], source: house rule, note: "a black frame is a fault here; the renderer never fades to black", with: {luma: 24, share: 0.92}}
+  technical.frozen:
+    {hard: true, unit: s, high: [0.5, 1.0], source: house rule, note: a still picture where the source moves, with: {change: 2}}
+  technical.repeated_frames:
+    {hard: false, unit: "%", high: [4, 12], source: house rule, note: single repeated frames between moving ones look like stutter; repeats that are in the source do not count}
+  technical.picture_matches:
+    {hard: true, low: [0.80, 0.60], source: house rule, note: "likeness of the picture to the planned crop of the source, captions left out; the plan's geometry is only trusted after this"}
+  technical.sharpness:
+    {hard: true, low: [0.80, 0.65], source: house rule, note: "fine detail kept, against the same crop taken from the source; low values are blur or starved encoding"}
+  technical.upscale:
+    {hard: false, unit: x, high: [2.2, 3.6], source: house rule, note: how far the crop is enlarged; webcams are small so this only warns early}
+
+  # ------------------------------------------------------------ captions
+  captions.text:
+    {hard: true, unit: word error rate, high: [0.10, 0.20], source: house rule, note: "captions against a new transcription of the finished sound. One page that is mostly wrong also fails", with: {page_words: 3, page_wrong: 0.6}}
+  captions.timing:
+    {hard: true, unit: ms, high: [120, 200], source: house rule, note: "middle distance between a caption word and the sound; the recogniser itself steps in 80 ms"}
+  captions.drift:
+    {hard: true, unit: ms, high: [120, 200], source: house rule, note: change of that distance from the first to the last third}
+  captions.burned:
+    {hard: true, unit: share, low: [0.95, 0.85], source: house rule, note: planned letters found on the pixels of the file at the planned time}
+  captions.speed:
+    {hard: false, unit: characters/s, high: [24, 30], source: "https://partnerhelp.netflixstudios.com/hc/en-us/articles/217350977", note: "Netflix I.14 says 20 for adults; speech in shorts runs faster, so 24 and 30 are house rules (docs/EDITING.md). 95th percentile of the pages"}
+  captions.contrast:
+    {hard: true, unit: ":1", low: [3.0, 2.0], source: "https://www.w3.org/TR/WCAG22/#contrast-minimum", note: "WCAG asks 3:1 for large type. Between 2 and 3 warns because one word of a page can cross a bright spot (house rule)"}
+  captions.safe_area:
+    {hard: true, unit: px, high: [2, 8], source: config/profiles, note: how far lettering goes outside the area free of app buttons}
+  captions.over_face:
+    {hard: false, unit: share, high: [0.25, 0.50], source: house rule, note: "weighted share of a face hidden by lettering; eyes and mouth count full, hair hardly"}
+
+  # ------------------------------------------------------------ framing
+  framing.speaker_visible:
+    {hard: true, unit: share, high: [0.20, 0.40], source: house rule, note: share of on-camera speech during which the speaker's face is not in the picture, with: {min_face: 0.05}}
+  framing.face_cut:
+    {hard: true, unit: s, high: [0.3, 0.9], source: house rule, note: time a face in use is cut by the edge of its panel, with: {cut: 0.12}}
+  framing.headroom:
+    {hard: false, unit: share, high: [0.10, 0.35], source: house rule, note: share of looks with the face glued to the top or sunk below the middle, with: {top: 0.03, eyes_low: 0.66}}
+  framing.content_cut:
+    {hard: false, unit: share, high: [0.06, 0.20], source: house rule, note: share of the drawing and lettering of a shared screen that the crop leaves out}
+  framing.jitter:
+    {hard: true, unit: px, high: [0.35, 0.8], source: house rule, note: "back-and-forth shake of the picture, worst second"}
+
+  # ------------------------------------------------------------ narrative
+  narrative.word_edges:
+    {hard: true, unit: ms, high: [40, 80], source: house rule, note: deepest cut into a word at any edit point}
+  narrative.start:
+    {hard: true, source: house rule, note: opens on the first word of a sentence}
+  narrative.end:
+    {hard: true, source: house rule, note: closes on the last word of a sentence}
+  narrative.opening:
+    {hard: true, source: house rule, note: a stranger can follow the first sentence}
+  narrative.payoff:
+    {hard: true, source: house rule, note: the promise is kept before the clip ends}
+  narrative.removed_words:
+    {hard: true, source: house rule, note: words taken out inside the clip do not change what is said}
+  narrative.context:
+    {hard: true, source: house rule, note: "what was said just before and after does not reverse or qualify the clip", with: {before_s: 12, after_s: 14}}
+
+  # ------------------------------------------------------------ integrity
+  integrity.rights:
+    {hard: true, source: config/rules/rights.yaml, note: the permission is asked again today}
+  integrity.disclosure:
+    {hard: true, unit: s, low: [3, 3], source: "https://www.ftc.gov/business-guidance/resources/disclosures-101-social-media-influencers", note: "the FTC wants it in the picture and long enough to read; 3 s, or the whole of a shorter clip, is a house rule", with: {start_by: 1.0, contrast: 3.0}}
+  integrity.forbidden_topics:
+    {hard: true, reject: true, source: the campaign record}
+  integrity.flags:
+    {hard: true, source: house rule, note: vetoes and risk flags found when the moment was chosen}
+  integrity.campaign:
+    {hard: true, source: the campaign record, note: "length, hashtags and mentions"}
+  integrity.duplicate:
+    {hard: true, reject: true, unit: share, high: [0.35, 0.60], source: house rule, note: "share of the shorter clip that an earlier clip already used. Another platform's version of the same moment is not a duplicate"}
+
+platforms:                     # profile.platform -> name used in rights and campaign records
+  youtube_shorts: youtube
+  youtube: youtube
+  instagram_reels: instagram
+  tiktok: tiktok
+  snapchat_spotlight: snapchat
+  x: x
+  feed_square: instagram
