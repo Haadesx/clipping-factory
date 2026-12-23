@@ -139,6 +139,8 @@ def test_a_stated_acceptance_rate_only_counts_as_much_as_configured(engine):
     o = opp(camp=campaign(acceptance_rate=1.0))
     trusting = PRIORS.model_copy(update={"published_rate_weight": 5})
     assert assess(o, engine, trusting).net_expected_micros > assess(o, engine, PRIORS).net_expected_micros
+    few = assess(opp(camp=campaign(acceptance_rate=1.0, acceptance_samples=1)), engine, trusting).net_expected_micros
+    assert assess(o, engine, PRIORS).net_expected_micros < few < assess(o, engine, trusting).net_expected_micros
 
 
 def test_repeated_ids_are_refused(engine):

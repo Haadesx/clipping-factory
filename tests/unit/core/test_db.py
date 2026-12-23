@@ -11,11 +11,12 @@ import pytest
 
 from clipfactory.core import models as m
 from clipfactory.core.db import ConflictError, LeaseLost, Store, StoreError, load_migrations
-from clipfactory.core.records import Clip, MetricsSnapshot, Submission
+from clipfactory.core.models import Clip, MetricsSnapshot, Submission
 
 from .conftest import seed
 
 S = m.ClipState
+HADES = m.Actor(name="hades", kind="human")
 
 
 # ------------------------------------------------------------------ schema
@@ -62,8 +63,9 @@ def test_round_trip_update_and_filters(store):
     assert store.get(m.Candidate, "c2").score == 0.1
     with pytest.raises(ValueError, match="no column"):
         store.list(m.Candidate, **{"1=1; --": 1})
-    store.put(m.QAReport(clip_id="clip1", checks=[], score=1, verdict="revise"))
-    store.put(m.QAReport(clip_id="clip1", checks=[], score=2, verdict="pass", revision=1))
+    qa = {"clip_id": "clip1", "render_sha256": "a" * 64, "scorer": "rules/1"}
+    store.put(m.QAReport(**qa, checks=[], score=1, verdict="revise"))
+    store.put(m.QAReport(**qa, checks=[m.Check(name="x", status="pass")], score=2, verdict="pass", revision=1))
     assert store.get(m.QAReport, "clip1", 1).verdict == "pass"
     store.put(m.PublishPackage(clip_id="clip1", platform="youtube", title="t", description="d"))
     store.put(Submission(id="s", clip_id="clip1", platform="youtube"))
@@ -108,23 +110,23 @@ def test_only_a_human_approval_of_these_bytes_opens_the_way(store):
     with pytest.raises(ConflictError, match="no human approval"):
         store.set_clip_state("clip1", S.APPROVED)
     with pytest.raises(ConflictError, match="render changed"):
-        store.approve("clip1", approver="hades", render_sha256="b" * 64)
+        store.approve("clip1", actor=HADES, method="cli", render_sha256="b" * 64)
     with pytest.raises(ValueError, match="name of the person"):
-        store.approve("clip1", approver=" ", render_sha256="a" * 64)
+        store.approve("clip1", actor=m.Actor(name=" ", kind="human"), method="cli", render_sha256="a" * 64)
     assert store.approval("clip1") is None
-    assert store.approve("clip1", approver="hades", render_sha256="a" * 64).state is S.APPROVED
+    assert store.approve("clip1", actor=HADES, method="cli", render_sha256="a" * 64).state is S.APPROVED
     clip = store.get(Clip, "clip1")
     clip.render_sha256 = "b" * 64
     with pytest.raises(ConflictError, match="cannot be replaced"):
         store.put(clip)
-    assert store.approve("clip1", approver="hades", render_sha256="a" * 64, outcome="revoked").state is S.AWAITING_APPROVAL
+    assert store.approve("clip1", actor=HADES, method="cli", render_sha256="a" * 64, outcome="revoked").state is S.AWAITING_APPROVAL
     with pytest.raises(ConflictError, match="no human approval"):
         store.set_clip_state("clip1", S.APPROVED)
 
 
 def test_an_old_approval_does_not_cover_a_new_render(store):
     ready(store)
-    store.approve("clip1", approver="h", render_sha256="a" * 64)
+    store.approve("clip1", actor=HADES, method="cli", render_sha256="a" * 64)
     store.set_clip_state("clip1", S.AWAITING_APPROVAL)
     store.set_clip_state("clip1", S.PLANNED)
     store.set_clip_state("clip1", S.RENDERED, render_sha256="b" * 64)
@@ -475,8 +477,8 @@ def test_budget_holds_stop_joint_overspending(store, clock):
     kw = {"daily_micros": 100, "task_micros": 80, "ttl_s": 60}
     h1 = store.hold_budget("t", 60, **kw)
     assert h1 and store.hold_budget("t", 60, **kw) is None and store.hold_budget("u", 60, **kw) is None
-    usage = m.Usage(provider="p", model="x", task="t", cost_micros=10)
-    store.add_usage(usage, call_id="c", route="r", requested_model="x", reported_model="y", mismatch=True, billing="api", hold=h1)
+    usage = m.Usage(provider="p", task="t", cost_micros=10, call_id="c", route="r", requested_model="x", reported_model="y", model_mismatch=True)
+    store.add_usage(usage, hold=h1)
     assert store.llm_spent_micros() == 10 and store.llm_spent_micros("u") == 0
     assert store.usage(mismatch=1)[0]["reported_model"] == "y"
     store.hold_budget("t", 60, **kw)

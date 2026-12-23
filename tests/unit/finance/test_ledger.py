@@ -131,8 +131,8 @@ def test_two_writers_cannot_record_the_same_step():
 
 def test_verify_reports_bad_rows_from_elsewhere():
     repo = MemoryLedgerRepo()
-    repo.append(LedgerEntry(id="x", kind=K.RECEIVED, amount_micros=5, source="ads"))
-    repo.append(LedgerEntry(id="y#2", kind=K.PENDING, amount_micros=5, source="ads"))
+    repo.append(LedgerEntry(id="x", kind=K.PENDING, amount_micros=5, source="ads"))
+    repo.append(LedgerEntry(id="y#2", earning_id="y", kind=K.PENDING, amount_micros=5, source="ads"))
     repo.append(LedgerEntry(id="z", kind=K.COST, amount_micros=-5, source="api"))
     assert len(Ledger(repo).verify()) == 3
 

@@ -33,7 +33,7 @@ from pydantic import BaseModel
 from . import models as m
 from .config import Config
 from .ids import content_hash, new_id
-from .records import Approval, Clip, Job, MetricsSnapshot, Permit, StageRun, Submission
+from .models import Approval, Clip, Job, MetricsSnapshot, Permit, StageRun, load
 
 T = TypeVar("T", bound=BaseModel)
 
@@ -70,8 +70,9 @@ _TABLES: dict[type[BaseModel], _Table] = {
     m.RightsGrant: _Table("grants", ("id",), lambda o: {
         "id": o.id, "creator_id": o.creator_id, "campaign_id": o.campaign_id, "permission": o.permission.value,
         "expires_on": _iso(o.expires_on), "human_confirmed": int(o.human_confirmed)}),
-    m.Source: _Table("sources", ("id",), lambda o: {
-        "id": o.id, "creator_id": o.creator_id, "grant_id": o.grant_id, "campaign_id": o.campaign_id, "sha256": o.sha256}),
+    m.Source: _Table("sources", ("id",), lambda o: {"id": o.id, "creator_id": o.creator_id, "sha256": o.sha256}),
+    m.SourceUse: _Table("source_uses", ("id",), lambda o: {
+        "id": o.id, "source_id": o.source_id, "grant_id": o.grant_id, "campaign_id": o.campaign_id}),
     m.Candidate: _Table("candidates", ("id",), lambda o: {
         "id": o.id, "source_id": o.source_id, "start_s": o.start, "end_s": o.end, "score": o.score, "method": o.method}),
     m.EditPlan: _Table("plans", ("id",), lambda o: {
@@ -79,13 +80,15 @@ _TABLES: dict[type[BaseModel], _Table] = {
     m.RenderResult: _Table("renders", ("plan_id", "sha256"), lambda o: {
         "plan_id": o.plan_id, "sha256": o.sha256, "encoder": o.encoder, "size_bytes": o.size_bytes}),
     Clip: _Table("clips", ("id",), lambda o: {
-        "id": o.id, "candidate_id": o.candidate_id, "source_id": o.source_id, "plan_id": o.plan_id,
+        "id": o.id, "candidate_id": o.candidate_id, "source_id": o.source_id, "use_id": o.use_id, "plan_id": o.plan_id,
         "campaign_id": o.campaign_id, "render_sha256": o.render_sha256, "state": o.state.value}),
     m.QAReport: _Table("qa_reports", ("clip_id", "revision"), lambda o: {
-        "clip_id": o.clip_id, "revision": o.revision, "verdict": o.verdict, "score": o.score}),
+        "clip_id": o.clip_id, "revision": o.revision, "render_sha256": o.render_sha256, "verdict": o.verdict, "score": o.score}),
+    m.Preference: _Table("preferences", ("id",), lambda o: {
+        "id": o.id, "winner": o.winner, "loser": o.loser, "rater": o.rater.name, "blind": int(o.blind)}),
     m.PublishPackage: _Table("packages", ("clip_id", "platform"), lambda o: {
         "clip_id": o.clip_id, "platform": o.platform, "scheduled_for": _iso(o.scheduled_for)}),
-    Submission: _Table("submissions", ("id",), lambda o: {
+    m.Submission: _Table("submissions", ("id",), lambda o: {
         "id": o.id, "clip_id": o.clip_id, "campaign_id": o.campaign_id, "platform": o.platform, "status": o.status,
         "post_url": o.post_url}),
 }
@@ -320,7 +323,7 @@ class Store:
     # -------------------------------------------------------------- records
     def put(self, obj: T) -> T:
         """Insert or update any contract object that has its own identity."""
-        table = _table(type(obj))
+        table, obj = _table(type(obj)), _sound(obj)
         cols = table.columns(obj)
         now = self.clock()
         with self.tx() as c:
@@ -337,7 +340,7 @@ class Store:
         if len(key) != len(table.key):
             raise TypeError(f"{model.__name__} is found by {', '.join(table.key)}")
         row = self.conn.execute(f"SELECT json FROM {table.name} WHERE {' AND '.join(f'{k}=?' for k in table.key)}", key).fetchone()
-        return model.model_validate_json(row[0]) if row else None
+        return load(model, row[0]) if row else None
 
     def list(self, model: type[T], *, order: str = "created_at", desc: bool = False, limit: int = 1000, offset: int = 0,
              **where: Any) -> list[T]:
@@ -349,7 +352,7 @@ class Store:
         sql, args = _where(where)
         rows = self.conn.execute(f"SELECT json FROM {table.name}{sql} ORDER BY {order} {'DESC' if desc else 'ASC'}, rowid "
                                  "LIMIT ? OFFSET ?", (*args, limit, offset))
-        return [model.model_validate_json(r[0]) for r in rows]
+        return [load(model, r[0]) for r in rows]
 
     # -------------------------------------------------------------- clips and approval
     def _guard_clip(self, clip: Clip) -> None:
@@ -382,17 +385,26 @@ class Store:
                 if not (last and last.outcome == "approved" and last.render_sha256 == clip.render_sha256):
                     raise ConflictError(f"clip {clip_id} has no human approval for its current render")
             clip.state = state
+            clip = _sound(clip)
             c.execute("UPDATE clips SET state=?, render_sha256=?, json=?, updated_at=? WHERE id=?",
                       (state.value, clip.render_sha256, clip.model_dump_json(), self.clock(), clip_id))
         return clip
 
-    def approve(self, clip_id: str, *, approver: str, render_sha256: str, outcome: str = "approved", note: str | None = None) -> Clip:
-        """Record a human's answer about exactly these bytes and move the clip. Outcomes: approved, rejected, revoked."""
+    def approve(self, clip_id: str, *, actor: m.Actor, method: str, render_sha256: str, outcome: str = "approved", note: str | None = None) -> Clip:
+        """Record an answer about exactly these bytes and move the clip. Outcomes: approved, rejected, revoked.
+
+        ``actor`` is who the caller authenticated and ``method`` is how (web_session, api_token, cli). Anyone may
+        reject or revoke; only a person can approve.
+        """
         target = {"approved": S.APPROVED, "rejected": S.REJECTED, "revoked": S.AWAITING_APPROVAL}.get(outcome)
         if target is None:
             raise ValueError("outcome must be approved, rejected or revoked")
-        if not approver.strip():
+        if not actor.name.strip():
             raise ValueError("an approval needs the name of the person who gave it")
+        if method == "unrecorded":
+            raise ValueError("an approval needs to say how the person was authenticated")
+        answer = Approval(id=0, clip_id=clip_id, render_sha256=render_sha256, outcome=outcome, actor=actor, method=method, note=note,
+                          created_at=self.clock())
         with self.tx() as c:
             clip = self.get(Clip, clip_id)
             if clip is None:
@@ -401,46 +413,49 @@ class Store:
                 raise ConflictError("the render changed after it was reviewed; look at the current one")
             if outcome == "revoked" and clip.state is not S.APPROVED:
                 raise ConflictError("only an approved clip can have its approval revoked")
-            c.execute("INSERT INTO approvals (clip_id, render_sha256, outcome, approver, note, created_at) VALUES (?,?,?,?,?,?)",
-                      (clip_id, render_sha256, outcome, approver, note, self.clock()))
+            c.execute("INSERT INTO approvals (clip_id, render_sha256, outcome, approver, actor_kind, method, note, created_at) VALUES (?,?,?,?,?,?,?,?)",
+                      (clip_id, render_sha256, outcome, actor.name, actor.kind, answer.method, note, answer.created_at))
             return self.set_clip_state(clip_id, target)
 
     def approval(self, clip_id: str) -> Approval | None:
         """The latest answer. Compare its render hash with what you are about to act on."""
         row = self.conn.execute("SELECT * FROM approvals WHERE clip_id=? ORDER BY id DESC LIMIT 1", (clip_id,)).fetchone()
-        return Approval(**dict(row)) if row else None
+        if row is None:
+            return None
+        d = dict(row)
+        return Approval(actor=m.Actor(name=d.pop("approver"), kind=d.pop("actor_kind")), **d)
 
     # -------------------------------------------------------------- audit, money, metrics
     def add_decision(self, subject: str, decision: m.Decision) -> int:
+        decision = _sound(decision)
         with self.tx() as c:
             return c.execute("INSERT INTO decisions (subject, action, outcome, json, created_at) VALUES (?,?,?,?,?)",
                              (subject, decision.action, decision.outcome, decision.model_dump_json(), self.clock())).lastrowid or 0
 
     def decisions(self, subject: str, limit: int = 100) -> list[m.Decision]:
         rows = self.conn.execute("SELECT json FROM decisions WHERE subject=? ORDER BY id DESC LIMIT ?", (subject, limit))
-        return [m.Decision.model_validate_json(r[0]) for r in rows]
+        return [load(m.Decision, r[0]) for r in rows]
 
     def add_ledger(self, entry: m.LedgerEntry) -> bool:
         """Append. True if new, False if this exact entry was already there. Same id with other content is an error."""
-        if entry.kind is m.LedgerKind.RECEIVED and not (entry.evidence or "").strip():
-            raise ValueError("money counts as received only with evidence (a statement, a payout id)")
+        entry = _sound(entry)
         with self.tx() as c:
             row = c.execute("SELECT json FROM ledger WHERE id=?", (entry.id,)).fetchone()
             if row:
-                if m.LedgerEntry.model_validate_json(row[0]) == entry:
+                if load(m.LedgerEntry, row[0]) == entry:
                     return False
                 raise ConflictError(f"ledger entry {entry.id} exists with other content; add a correcting entry")
-            c.execute("INSERT INTO ledger (id, kind, amount_micros, clip_id, campaign_id, source, occurred_at, evidence, json, created_at) "
-                      "VALUES (?,?,?,?,?,?,?,?,?,?)",
-                      (entry.id, entry.kind.value, entry.amount_micros, entry.clip_id, entry.campaign_id, entry.source,
-                       entry.occurred_at.timestamp(), entry.evidence, entry.model_dump_json(), self.clock()))
+            c.execute("INSERT INTO ledger (id, kind, earning_id, amount_micros, clip_id, campaign_id, source, occurred_at, evidence, external_ref, "
+                      "json, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+                      (entry.id, entry.kind.value, entry.earning_id, entry.amount_micros, entry.clip_id, entry.campaign_id, entry.source,
+                       entry.occurred_at.timestamp(), entry.evidence, entry.external_ref, entry.model_dump_json(), self.clock()))
         return True
 
     def ledger(self, *, limit: int = 1000, **where: Any) -> list[m.LedgerEntry]:
-        _only(where, {"kind", "clip_id", "campaign_id", "source"})
+        _only(where, {"kind", "earning_id", "clip_id", "campaign_id", "source", "external_ref"})
         sql, args = _where(where)
         rows = self.conn.execute(f"SELECT json FROM ledger{sql} ORDER BY seq LIMIT ?", (*args, limit))
-        return [m.LedgerEntry.model_validate_json(r[0]) for r in rows]
+        return [load(m.LedgerEntry, r[0]) for r in rows]
 
     def ledger_totals(self, **where: Any) -> dict[str, int]:
         """Micro-USD per kind. The kinds are never added together here: an estimate is not income."""
@@ -450,6 +465,7 @@ class Store:
         return {k.value: 0 for k in m.LedgerKind} | {r[0]: r[1] for r in rows}
 
     def add_metrics(self, snap: MetricsSnapshot) -> None:
+        snap = _sound(snap)
         with self.tx() as c:
             c.execute("INSERT INTO metrics (clip_id, platform, captured_at, views, qualified_views, json, created_at) VALUES (?,?,?,?,?,?,?) "
                       "ON CONFLICT DO UPDATE SET views=excluded.views, qualified_views=excluded.qualified_views, json=excluded.json",
@@ -458,7 +474,7 @@ class Store:
 
     def metrics(self, clip_id: str, platform: str | None = None) -> list[MetricsSnapshot]:
         sql, args = _where({"clip_id": clip_id} | ({"platform": platform} if platform else {}))
-        return [MetricsSnapshot.model_validate_json(r[0])
+        return [load(MetricsSnapshot, r[0])
                 for r in self.conn.execute(f"SELECT json FROM metrics{sql} ORDER BY captured_at", args)]
 
     def get_setting(self, key: str, default: Any = None) -> Any:
@@ -486,7 +502,7 @@ class Store:
             doomed = any(s in ("dead", "cancelled") for s in states.values())
             c.execute("INSERT INTO jobs (id, kind, payload, priority, state, max_attempts, run_after, dedupe_key, dead_reason, created_at, "
                       "updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
-                      (job_id, kind, json.dumps(payload or {}), priority, "dead" if doomed else "queued", max_attempts or self.max_attempts,
+                      (job_id, kind, json.dumps(payload or {}, allow_nan=False), priority, "dead" if doomed else "queued", max_attempts or self.max_attempts,
                        now + delay_s, dedupe_key, "dependency" if doomed else None, now, now))
             c.executemany("INSERT INTO job_deps VALUES (?,?)", [(job_id, d) for d in deps])
         return job_id
@@ -552,7 +568,7 @@ class Store:
         with self.tx() as c:
             self._owned(c, job)
             c.execute("UPDATE jobs SET state='done', result=?, error=NULL, lease_owner=NULL, lease_token=NULL, lease_until=NULL, updated_at=? WHERE id=?",
-                      (json.dumps(result), self.clock(), job.id))
+                      (json.dumps(result, allow_nan=False), self.clock(), job.id))
 
     def fail_job(self, job: Job, error: str, *, retry: bool = True, retry_after_s: float | None = None) -> str:
         """Returns the new state: ``queued`` (will retry after backoff) or ``dead`` (dead letter)."""
@@ -648,12 +664,19 @@ class Store:
             self.set_setting("queue.paused", sorted(now | {kind} if paused else now - {kind}))
 
     # -------------------------------------------------------------- stage runs
-    def begin_stage(self, stage: str, key: str, *, subject: str | None = None, lease_s: float | None = None) -> StageRun:
-        """``run.mine``: do the work. ``status == 'done'``: use ``run.output``. Otherwise someone else is on it."""
+    def begin_stage(self, stage: str, key: str, *, subject: str | None = None, lease_s: float | None = None, upgrade: bool = False) -> StageRun:
+        """``run.mine``: do the work. ``status == 'done'``: use ``run.output``. Otherwise someone else is on it.
+
+        ``upgrade=True`` also takes on a result that was finished ``degraded``. Its old output stays the answer if
+        the new attempt fails or dies.
+        """
         now = self.clock()
         with self.tx() as c:
             row = c.execute("SELECT * FROM stage_runs WHERE stage=? AND key=?", (stage, key)).fetchone()
-            if row and (row["status"] == "done" or (row["status"] == "running" and row["lease_until"] >= now)):
+            if row and row["status"] == "running" and row["lease_until"] < now and row["degraded"] and not upgrade:
+                c.execute("UPDATE stage_runs SET status='done' WHERE stage=? AND key=?", (stage, key))
+                row = c.execute("SELECT * FROM stage_runs WHERE stage=? AND key=?", (stage, key)).fetchone()
+            if row and ((row["status"] == "done" and not (upgrade and row["degraded"])) or (row["status"] == "running" and row["lease_until"] >= now)):
                 return _stage(row)
             c.execute("INSERT INTO stage_runs (stage, key, subject, status, token, attempt, lease_until, started_at) VALUES (?,?,?,'running',?,1,?,?) "
                       "ON CONFLICT DO UPDATE SET status='running', token=excluded.token, attempt=attempt+1, lease_until=excluded.lease_until, "
@@ -669,19 +692,23 @@ class Store:
                              (*args, run.stage, run.key, run.token)).rowcount:
                 raise LeaseLost(f"stage {run.stage} is no longer held by this worker")
 
-    def finish_stage(self, run: StageRun, output: Any) -> None:
-        text = output.model_dump_json() if isinstance(output, BaseModel) else json.dumps(output)
-        self._set_stage(run, "status='done', output=?, finished_at=?", text, self.clock())
+    def finish_stage(self, run: StageRun, output: Any, *, degraded: str | None = None) -> None:
+        """``degraded`` says what was missing, e.g. a model that was down. Such a result is used, and can be upgraded."""
+        text = _sound(output).model_dump_json() if isinstance(output, BaseModel) else json.dumps(output, allow_nan=False)
+        self._set_stage(run, "status='done', output=?, degraded=?, finished_at=?", text, degraded, self.clock())
 
     def fail_stage(self, run: StageRun, error: str) -> None:
-        self._set_stage(run, "status='failed', error=?, finished_at=?", error, self.clock())
+        self._set_stage(run, "status=CASE WHEN degraded IS NULL THEN 'failed' ELSE 'done' END, error=?, finished_at=?", error, self.clock())
 
     def renew_stage(self, run: StageRun, lease_s: float | None = None) -> None:
         self._set_stage(run, "lease_until=?", self.clock() + (lease_s or self.lease_s))
 
     def stage_runs(self, *, limit: int = 200, **where: Any) -> list[StageRun]:
+        degraded = where.pop("degraded", None)
         _only(where, {"stage", "subject", "status"})
         sql, args = _where(where)
+        if degraded is not None:
+            sql += f"{' AND' if sql else ' WHERE'} degraded IS {'NOT ' if degraded else ''}NULL"
         return [_stage(r) for r in self.conn.execute(f"SELECT * FROM stage_runs{sql} ORDER BY started_at DESC LIMIT ?", (*args, limit))]
 
     # -------------------------------------------------------------- permits
@@ -766,14 +793,15 @@ class Store:
             c.execute("INSERT INTO llm_holds VALUES (?,?,?,?,?)", (hold, task, micros, self.clock(), self.clock() + ttl_s))
         return hold
 
-    def add_usage(self, usage: m.Usage, *, call_id: str, route: str, requested_model: str, reported_model: str | None, mismatch: bool,
-                  billing: str, tokens_estimated: bool = False, error: str | None = None, hold: str | None = None) -> None:
+    def add_usage(self, usage: m.Usage, *, hold: str | None = None) -> None:
         """One row per request actually sent. Clears the hold in the same transaction."""
         with self.tx() as c:
-            c.execute("INSERT INTO llm_usage (call_id, task, route, provider, requested_model, reported_model, mismatch, billing, prompt_tokens, "
-                      "completion_tokens, tokens_estimated, cost_micros, wall_s, ok, error, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-                      (call_id, usage.task, route, usage.provider, requested_model, reported_model, int(mismatch), billing, usage.prompt_tokens,
-                       usage.completion_tokens, int(tokens_estimated), usage.cost_micros, usage.wall_s, int(usage.ok), error, self.clock()))
+            c.execute("INSERT INTO llm_usage (call_id, task, route, fallback_index, provider, requested_model, reported_model, mismatch, billing, "
+                      "prompt_tokens, completion_tokens, tokens_estimated, cost_micros, wall_s, ok, error, created_at) "
+                      "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                      (usage.call_id, usage.task, usage.route, usage.fallback_index, usage.provider, usage.requested_model, usage.reported_model,
+                       int(usage.model_mismatch), usage.billing, usage.prompt_tokens, usage.completion_tokens, int(usage.tokens_estimated),
+                       usage.cost_micros, usage.wall_s, int(usage.ok), usage.error, self.clock()))
             self.release_hold(hold)
 
     def release_hold(self, hold: str | None) -> None:
@@ -793,6 +821,14 @@ def _table(model: type[BaseModel]) -> _Table:
         return _TABLES[model]
     except KeyError:
         raise TypeError(f"{model.__name__} has its own method or is not stored") from None
+
+
+def _sound(obj: T) -> T:
+    """Check again what assignment and ``model_copy`` let through. Rows from a newer program are read-only here."""
+    version = getattr(obj, "schema_version", None)
+    if version and m.newer_than_this(version):
+        raise m.SchemaError(f"this {type(obj).__name__} was written by a newer program (schema {version}); saving it here would lose data")
+    return type(obj).model_validate(obj.model_dump())
 
 
 def _where(where: dict[str, Any]) -> tuple[str, list[Any]]:

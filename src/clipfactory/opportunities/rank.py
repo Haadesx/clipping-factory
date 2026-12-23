@@ -46,7 +46,7 @@ class Priors(M):
     acceptance_weight: float = Field(gt=0)               # worth this many observations
     reliability_mean: float = Field(ge=0, le=1)
     reliability_weight: float = Field(gt=0)
-    published_rate_weight: float = Field(default=0, ge=0)   # trust in an acceptance rate the campaign states
+    published_rate_weight: float = Field(default=0, ge=0)   # most trust in an acceptance rate the campaign states
     caution: float = Field(default=1.0, ge=0)            # standard errors taken off for the cautious figure
     unknown_budget_factor: float = Field(default=0.5, ge=0, le=1)
 
@@ -154,8 +154,11 @@ def assess(o: Opportunity, engine: RuleEngine, priors: Priors) -> Ranked:
         views, sigma = view_estimate(o.views, priors)
         mean, weight = priors.acceptance_mean, priors.acceptance_weight
         if campaign.acceptance_rate is not None and priors.published_rate_weight:
-            both = weight + priors.published_rate_weight
-            mean, weight = (mean * weight + campaign.acceptance_rate * priors.published_rate_weight) / both, both
+            stated = priors.published_rate_weight        # a rate from three submissions is worth three, not more
+            if campaign.acceptance_samples is not None:
+                stated = min(stated, campaign.acceptance_samples)
+            both = weight + stated
+            mean, weight = (mean * weight + campaign.acceptance_rate * stated) / both, both
         accepted = rate_estimate(o.acceptance, mean, weight, priors.caution)
         paid = rate_estimate(o.reliability, priors.reliability_mean, priors.reliability_weight, priors.caution)
         budget = priors.unknown_budget_factor if campaign.budget_remaining_micros is None else 1.0

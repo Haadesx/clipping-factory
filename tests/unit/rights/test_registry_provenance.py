@@ -1,7 +1,7 @@
 from datetime import timedelta
 
 import pytest
-from rights_factory import DAY, evidence, grant, source
+from rights_factory import DAY, evidence, grant, source, use
 
 from clipfactory.core.models import Creator
 from clipfactory.core.models import PermissionClass as P
@@ -116,9 +116,9 @@ def test_a_refusal_wins_where_it_applies(reg):
 
 
 def test_context_fills_in_the_paperwork(reg):
-    ctx = reg.context(source=source(grant_id=None), platform="youtube", today=DAY)
+    ctx = reg.context(source=source(), platform="youtube", today=DAY)
     assert ctx.grant.id == "g1" and ctx.creator.name == "One"
-    assert reg.context(source=source(grant_id="ghost"), today=DAY).grant is None
+    assert reg.context(source=source(), use=use(grant_id="ghost"), today=DAY).grant is None
 
 
 # -------------------------------------------------------------------- provenance

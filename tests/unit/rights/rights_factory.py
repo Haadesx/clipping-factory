@@ -11,6 +11,7 @@ from clipfactory.core.models import (
     PublishPackage,
     RightsGrant,
     Source,
+    SourceUse,
 )
 from clipfactory.rights import AccountFacts, ClipFacts, OperatorFacts, RuleContext
 
@@ -38,19 +39,24 @@ def campaign(**kw):
 
 
 def source(**kw):
-    base = dict(id="s1", path="/x.mp4", title="t", creator_id="c1", grant_id="g1", acquisition_method="local_file", sha256="a" * 64,
+    base = dict(id="s1", path="/x.mp4", title="t", creator_id="c1", acquisition_method="local_file", sha256="a" * 64,
                 duration_s=600, width=1920, height=1080, fps=30)
     return Source(**(base | kw))
 
 
+def use(**kw):
+    return SourceUse(**(dict(id="u1", source_id="s1", grant_id="g1", campaign_id="k1") | kw))
+
+
 def clip(**kw):
-    base = dict(id="clip1", duration_s=45, paid=True, synthetic_realistic=False, paid_label_set=True, qa_verdict="pass",
+    base = dict(id="clip1", duration_s=45, paid=True, synthetic_realistic=False, qa_verdict="pass",
                 human_approved=True)
     return ClipFacts(**(base | kw))
 
 
 def package(**kw):
-    base = dict(clip_id="clip1", platform="youtube", title="A title", description="Words", disclosure="Paid partnership", ai_label=False)
+    base = dict(clip_id="clip1", platform="youtube", title="A title", description="Words", disclosure="Paid partnership", ai_label=False,
+                paid_label=True)
     return PublishPackage(**(base | kw))
 
 
@@ -64,4 +70,6 @@ def good(**kw):
                 source=source(), candidate=candidate(), clip=clip(), package=package(),
                 account=AccountFacts(platform="youtube", posts_last_24h=0, followers=5000, region="US"),
                 operator=OperatorFacts(commercial_activation=True, publishing_enabled=True))
-    return RuleContext(**(base | kw))
+    facts = base | kw
+    facts.setdefault("use", use(campaign_id=facts["campaign"].id if facts["campaign"] else None))
+    return RuleContext(**facts)

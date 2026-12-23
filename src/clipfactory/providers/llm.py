@@ -58,20 +58,6 @@ from .tasks import TaskSpec, load_tasks
 IMAGE_TOKENS = 1200                                      # planning figure for one frame; the server's count replaces it
 
 
-class LLMUsage(Usage):
-    """Totals over every request this call made; ``provider`` and ``model`` are the ones that answered."""
-    call_id: str = ""
-    route: str = ""
-    billing: str = "api"
-    requested_model: str = ""
-    model_reported: bool = False                         # False: the provider does not say who answered
-    model_mismatch: bool = False
-    tokens_estimated: bool = False
-    unmeasured: bool = False                             # the task sets min_eval and this model has no score for it
-    repaired: bool = False
-    fallbacks: list[str] = []
-
-
 @dataclass(frozen=True)
 class Call:
     task: str
@@ -94,7 +80,7 @@ class _Job:
     cost_micros: int = 0
     wall_s: float = 0.0
     estimated: bool = False
-    answer: tuple[BaseModel, LLMUsage] | None = None
+    answer: tuple[BaseModel, Usage] | None = None
 
 
 class LLM:
@@ -125,7 +111,7 @@ class LLM:
         self.close()
 
     # -------------------------------------------------------------- public
-    def complete(self, task_name: str, variables: Mapping[str, Any] | BaseModel, images: Sequence[Any] | None = None) -> tuple[Any, LLMUsage]:
+    def complete(self, task_name: str, variables: Mapping[str, Any] | BaseModel, images: Sequence[Any] | None = None) -> tuple[Any, Usage]:
         job = self._prepare(Call(task_name, variables, images))
         for alias in job.chain:
             self._try(job, alias)
@@ -133,7 +119,7 @@ class LLM:
                 return job.answer
         raise self._give_up(job)
 
-    def complete_many(self, calls: Sequence[Call]) -> list[tuple[Any, LLMUsage] | Exception]:
+    def complete_many(self, calls: Sequence[Call]) -> list[tuple[Any, Usage] | Exception]:
         """Many calls with as few model swaps as possible; results in the order given, errors in place.
 
         Each round gives every open call its next model and works through them model by model, starting with the one
@@ -255,12 +241,12 @@ class LLM:
                              "\nSend the whole corrected JSON object again, and nothing else."}]
         job.attempts.append(Attempt(alias, "ok"))
         least = spec.quality.min_eval
-        job.answer = output, LLMUsage(
-            provider=model.provider, model=result.reported_model or model.model, task=spec.name, prompt_tokens=job.prompt_tokens,
+        job.answer = output, Usage(
+            provider=model.provider, task=spec.name, prompt_tokens=job.prompt_tokens,
             completion_tokens=job.completion_tokens, cost_micros=job.cost_micros, wall_s=round(job.wall_s, 3), ok=True, call_id=job.call_id,
-            route=alias, billing=model.billing, requested_model=model.model, model_reported=result.reported_model is not None,
+            route=alias, fallback_index=job.chain.index(alias), billing=model.billing, requested_model=model.model, reported_model=result.reported_model,
             model_mismatch=mismatch, tokens_estimated=job.estimated, unmeasured=least is not None and spec.name not in model.evals,
-            repaired=repairs > 0, fallbacks=[a.route for a in job.attempts[:-1]])
+            repaired=repairs > 0)
 
     def _send(self, job: _Job, alias: str, model: ModelConfig, messages: list[dict[str, str]]) -> tuple[ChatResult, bool]:
         """One answered request, retrying outages in place."""
@@ -351,10 +337,10 @@ class LLM:
         if mismatch and error is None and model.on_mismatch == "reject":
             error = ProviderError("model_mismatch", f"asked for {model.model}, the server answered with {reported}")
         self.store.add_usage(
-            Usage(provider=model.provider, model=reported or model.model, task=job.spec.name, prompt_tokens=prompt, completion_tokens=done,
-                  cost_micros=cost, wall_s=round(wall, 3), ok=error is None),
-            call_id=job.call_id, route=alias, requested_model=model.model, reported_model=reported, mismatch=mismatch, billing=model.billing,
-            tokens_estimated=estimated, error=f"{error.kind}: {error}"[:300] if error else None, hold=hold)
+            Usage(provider=model.provider, requested_model=model.model, reported_model=reported, model_mismatch=mismatch, task=job.spec.name,
+                  call_id=job.call_id, route=alias, fallback_index=job.chain.index(alias), billing=model.billing, prompt_tokens=prompt,
+                  completion_tokens=done, tokens_estimated=estimated, cost_micros=cost, wall_s=round(wall, 3), ok=error is None,
+                  error=f"{error.kind}: {error}"[:300] if error else None), hold=hold)
         job.prompt_tokens += prompt
         job.completion_tokens += done
         job.cost_micros += cost
