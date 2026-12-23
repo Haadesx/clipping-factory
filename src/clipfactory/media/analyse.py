@@ -1,0 +1,259 @@
+"""The ``analyse`` stage: one pass over the audio, one over the video, then join the two.
+
+``analyse(source, cfg) -> Analysis``. Memory does not grow with resolution, and only slowly with
+length: frames are dropped as soon as they are read, and audio stays on disk.
+
+Signals, all on ``hop_s`` (0.25 s) from time zero:
+
+=============  ==============================================================================
+loudness       momentary LUFS of the mono mix at 16 kHz (a guide; the renderer measures its own)
+energy         loudness ranked 0..1 inside this file
+excitement     HEURISTIC 0..1: delivery rising above the last minute's level
+laughter       HEURISTIC 0..1: laughter, applause or crowd-like sound; see laughter.py
+speech         share of the hop with speech, 0..1
+speech_rate    syllables a second over 3 s (only with a transcript)
+motion         0..1: mean luma change, cuts left out
+faces          number of tracked faces
+facecam        0..1 confidence that a small camera window sits over other content
+=============  ==============================================================================
+
+A facecam window is also returned as a Track with ``kind="object"``; nothing else uses that kind.
+"""
+from __future__ import annotations
+
+import logging
+import re
+import threading
+import time
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+from scipy.ndimage import uniform_filter1d
+
+from ..core.models import Analysis, Box, Source, Track, TrackPoint, Transcript, Word
+from . import diarize as di
+from . import ffmpeg as ff
+from .asr import default_models_dir, default_work_dir, load_section, speech_spans
+from .audio import excitement, extract_pcm, features, scale01, series, to_hop
+from .faces import (
+    Facecam,
+    FacecamFinder,
+    FaceConfig,
+    FaceModelMissing,
+    FaceScanner,
+    FaceTrack,
+    analysis_size,
+    build_tracks,
+)
+from .fingerprint import VideoHasher, audio_fingerprint
+from .laughter import laughter_score
+from .probe import probe
+from .scenes import SceneConfig, SceneDetector
+from .silence import find_silences
+from .speaker import STEP, FaceSpeaker, SpeakerConfig, map_speakers, turns_from_words
+
+log = logging.getLogger(__name__)
+HEURISTIC_SIGNALS = frozenset({"laughter", "excitement"})
+
+
+@dataclass(frozen=True)
+class AnalysisConfig:
+    hop_s: float = 0.25
+    long_side: int = 640
+    max_fps: float = 60.0                # cuts are exact to one frame up to this rate
+    faces: bool = True
+    diarize: bool = True
+    min_silence_s: float = 0.30
+    hwaccel: str | None = None           # "cuda" on the rig
+    threads: int = 2
+    models_dir: Path = field(default_factory=default_models_dir)
+    work_dir: Path = field(default_factory=default_work_dir)
+
+
+@dataclass
+class AnalysisReport:
+    """What Analysis has no field for."""
+    face_speakers: list[FaceSpeaker]
+    facecams: list[Facecam]
+    audio_fingerprint: str | None
+    video_hash: str | None
+    integrated_lufs: float | None
+    skipped: list[str]                   # parts that did not run, and why
+    seconds: dict[str, float]
+
+
+def syllables(word: str) -> int:
+    w = re.sub(r"[^a-z]", "", word.lower())
+    if not w:
+        return 1 if any(c.isalnum() for c in word) else 0
+    return max(1, len(re.findall(r"[aeiouy]+", w)) - (w.endswith("e") and not w.endswith("le")))
+
+
+def speech_rate(words: Sequence[Word], hops: int, hop_s: float, window_s: float = 3.0) -> np.ndarray:
+    """Syllables per second of window; pauses count, so a slow or halting speaker scores low."""
+    out = np.zeros(hops)
+    for w in words:
+        i = int((w.start + w.end) / 2 / hop_s)
+        if i < hops:
+            out[i] += syllables(w.text)
+    return uniform_filter1d(out, max(1, round(window_s / hop_s)), mode="constant") / hop_s
+
+
+def cover(spans: Sequence[tuple[float, float]], hops: int, hop_s: float) -> np.ndarray:
+    """Share of each hop inside ``spans``."""
+    fine = np.zeros(hops * 10, np.float32)
+    for a, b in spans:
+        fine[max(0, round(a / hop_s * 10)):round(b / hop_s * 10)] = 1
+    return fine.reshape(hops, 10).mean(axis=1)
+
+
+def to_model_track(t: FaceTrack, size: tuple[int, int], speaker: str | None, talking: np.ndarray | None) -> Track:
+    """Normalise, remove one-frame jitter, and drop points a straight line already predicts."""
+    w, h = size
+    g = np.array([(d.x, d.y, d.w, d.h) for d in t.points], float)
+    if len(g) >= 3:
+        inner = np.median(np.stack([g[:-2], g[1:-1], g[2:]]), axis=0)
+        g[1:-1] = inner
+
+    def score(at: float) -> float | None:
+        if talking is None:
+            return None
+        v = talking[min(len(talking) - 1, int(at / STEP))]
+        return None if np.isnan(v) else round(float(v), 2)
+
+    keep = [0]
+    marks = [score(d.t) for d in t.points]
+    for i in range(1, len(g)):
+        k = keep[-1]
+        moved = np.abs(g[i] - g[k]).max() > max(1.5, 0.06 * g[k][2])
+        changed = (marks[i] is None) != (marks[k] is None) or abs((marks[i] or 0) - (marks[k] or 0)) > 0.25
+        if moved or changed or t.points[i].t - t.points[k].t >= 0.8 or i == len(g) - 1:
+            if i - 1 > k and (moved or changed):          # so the change starts when it really did
+                keep.append(i - 1)
+            keep.append(i)
+    points = []
+    for i in keep:
+        x, y, bw, bh = g[i]
+        points.append(TrackPoint(t=round(t.points[i].t, 3), conf=round(t.points[i].conf, 2), speaking=marks[i],
+                                 box=Box(x=round(x / w, 4), y=round(y / h, 4), w=round(bw / w, 4), h=round(bh / h, 4))))
+    return Track(id=t.id, kind="face", speaker=speaker, points=points)
+
+
+def analyse_detailed(source: Source, cfg: Any = None, transcript: Transcript | None = None, *,
+                     cancel: threading.Event | None = None,
+                     on_progress: Callable[[float], None] | None = None) -> tuple[Analysis, AnalysisReport]:
+    c: AnalysisConfig = load_section(cfg, "analyse", AnalysisConfig)
+    shared = {"threads": c.threads, "models_dir": c.models_dir, "work_dir": c.work_dir}
+    whole = shared if cfg is None or isinstance(cfg, AnalysisConfig) else cfg
+    part = lambda name, cls: load_section(whole, name, cls)  # noqa: E731
+    info = probe(source.path)
+    work = c.work_dir / source.id
+    hops = max(1, int(np.ceil(info.duration_s / c.hop_s)))
+    skipped: list[str] = []
+    clock: dict[str, float] = {}
+    out = Analysis(source_id=source.id)
+    report = AnalysisReport([], [], None, None, None, skipped, clock)
+
+    # ------------------------------------------------ audio
+    turns: list[tuple[float, float, str]] = []
+    t0 = time.monotonic()
+    if info.audio:
+        pcm = extract_pcm(source.path, work, threads=c.threads, duration_s=info.duration_s, cancel=cancel)
+        f = features(pcm)
+        fit = lambda x: np.pad(x[:hops], (0, max(0, hops - len(x))), mode="edge") if len(x) else np.zeros(hops)  # noqa: E731
+        loud = fit(to_hop(f.loudness, c.hop_s))
+        speech = speech_spans(pcm, c.models_dir)
+        out.silences = find_silences(f, min_s=c.min_silence_s)
+        out.signals += [series("loudness", c.hop_s, loud, 1), series("energy", c.hop_s, scale01(loud)),
+                        series("excitement", c.hop_s, fit(excitement(f, c.hop_s))),
+                        series("laughter", c.hop_s, fit(laughter_score(f, c.hop_s))),
+                        series("speech", c.hop_s, cover(speech, hops, c.hop_s), 2)]
+        report.audio_fingerprint, report.integrated_lufs = audio_fingerprint(pcm), f.integrated_lufs
+        clock["audio"] = time.monotonic() - t0
+        t0 = time.monotonic()
+        if transcript and any(w.speaker for w in transcript.words):
+            turns = turns_from_words(transcript.words)
+        elif c.diarize:
+            dc = part("diarize", di.DiarizeConfig)
+            if di.available(dc):
+                turns = di.diarize_cached(pcm, dc, work)
+            else:
+                skipped.append("diarisation: models or sherpa-onnx missing")
+        clock["diarize"] = time.monotonic() - t0
+    else:
+        skipped.append("audio: the file has none")
+    if transcript:
+        out.signals.append(series("speech_rate", c.hop_s, speech_rate(transcript.words, hops, c.hop_s), 2))
+
+    # ------------------------------------------------ video
+    if info.video:
+        t0 = time.monotonic()
+        v = info.video                                    # joins and short tails skew the average rate slightly
+        steady = not v.vfr and abs(v.fps - v.nominal_fps) < 0.02 * v.nominal_fps
+        fps = min(v.nominal_fps if steady else v.fps, c.max_fps)
+        size = analysis_size(info.video.width, info.video.height, c.long_side)
+        scenes, hasher = SceneDetector(fps, SceneConfig()), VideoHasher()
+        scanner = cams = None
+        fc = part("faces", FaceConfig)
+        if c.faces:
+            try:
+                scanner, cams = FaceScanner(fps, fc), FacecamFinder(*size)
+            except FaceModelMissing as e:
+                skipped.append(f"faces: {e}")
+        n = 0
+        for t, frame in ff.video_frames(source.path, width=size[0], height=size[1], fps=fps, threads=c.threads,
+                                        hwaccel=c.hwaccel, cancel=cancel):
+            change = scenes.push(t, frame)
+            hasher.push(t, frame)
+            if scanner and cams:
+                cams.push(t, frame, scanner.push(t, frame, change))
+            n += 1
+            if on_progress and n % 250 == 0:
+                on_progress(min(1.0, t / info.duration_s))
+        if n == 0:
+            raise ff.CorruptMedia(f"no video frame could be decoded from {Path(source.path).name}")
+        end = (n - 1) / fps
+        if end < info.duration_s - max(2.0, 0.02 * info.duration_s) and (info.video.duration_s or info.duration_s) > end + 2:
+            skipped.append(f"video: decoding stopped at {end:.1f}s of {info.duration_s:.1f}s")
+        out.scene_cuts = scenes.finish()
+        motion = scenes.motion(c.hop_s, out.scene_cuts)
+        out.signals.append(series("motion", c.hop_s, np.pad(motion[:hops], (0, max(0, hops - len(motion))))))
+        report.video_hash = hasher.result()
+        clock["video"] = time.monotonic() - t0
+        if scanner and cams:
+            t0 = time.monotonic()
+            cams.close(end)
+            tracks = build_tracks(scanner.detections, scanner.scan_times, out.scene_cuts, fc)
+            report.face_speakers, talking = map_speakers(tracks, turns, info.duration_s, part("speaker", SpeakerConfig))
+            who = {d.track_id: d.speaker for d in report.face_speakers}
+            out.tracks = [to_model_track(t, size, who[t.id], talking.get(t.id)) for t in tracks]
+            count = np.zeros(hops)
+            for t in tracks:
+                count[int(t.start / c.hop_s):int(t.end / c.hop_s) + 1] += 1
+            report.facecams = cams.spans()
+            cam = np.zeros(hops)
+            for fcam in report.facecams:
+                cam[int(fcam.start / c.hop_s):int(fcam.end / c.hop_s) + 1] = fcam.conf
+                box = Box(x=round(fcam.x, 4), y=round(fcam.y, 4), w=round(fcam.w, 4), h=round(fcam.h, 4))
+                out.tracks.append(Track(id=len(out.tracks) + 1, kind="object", points=[
+                    TrackPoint(t=round(at, 3), box=box, conf=fcam.conf) for at in (fcam.start, fcam.end)]))
+            out.signals += [series("faces", c.hop_s, count, 0), series("facecam", c.hop_s, cam, 2)]
+            clock["join"] = time.monotonic() - t0
+    else:
+        skipped.append("video: the file has none")
+    for s in skipped:
+        log.warning("%s: %s", source.id, s)
+    if on_progress:
+        on_progress(1.0)
+    return out, report
+
+
+def analyse(source: Source, cfg: Any = None, transcript: Transcript | None = None) -> Analysis:
+    """The ``analyse`` stage. ``cfg`` is None, an AnalysisConfig, or the application config.
+
+    Pass the transcript when there is one: it adds ``speech_rate`` and keeps speaker names the same.
+    """
+    return analyse_detailed(source, cfg, transcript)[0]
