@@ -34,6 +34,7 @@ from .secretscan import scan
 
 ENV_PREFIX = "CLIPFACTORY__"
 FILE_ONLY_SWITCHES = ("publishing.enabled", "operator.commercial_activation")
+FILE_ONLY_SETTINGS = ("approval.credential_file",)      # who may approve is not the caller's choice
 _SECRET_NAME = re.compile(r"(?i)(api[_-]?key|secret|passw(or)?d|access[_-]?token|auth[_-]?token|credential)")
 _ENV_NAME = Annotated[str, Field(pattern=r"^[A-Za-z_][A-Za-z0-9_]*$")]
 
@@ -255,6 +256,54 @@ class LLMConfig(C):
         return self
 
 
+# ------------------------------------------------------------------ the worker
+_CLOCK = Annotated[str, Field(pattern=r"^([01]\d|2[0-3]):[0-5]\d-([01]\d|2[0-3]):[0-5]\d$")]
+
+
+class ResourcesConfig(C):
+    """What our own work may use. Other programs are only ever looked at, never stopped, started or swapped."""
+    threads: int = Field(0, ge=0, le=256, description="most threads one job may use; 0 = half of the cores")
+    light_jobs: int = Field(2, ge=1, le=16, description="small jobs beside the one heavy job")
+    nice: int = Field(10, ge=0, le=19)
+    gpu: Literal["off", "encode", "all"] = Field("encode", description="off; encode: NVENC only, when it works and there is room; all: speech and vision too")
+    vram_free_mb: int = Field(1500, ge=0, description="leave the GPU alone when less than this is free")
+    gpu_max_busy: int = Field(80, ge=0, le=100, description="leave the GPU alone when others keep it busier than this, in percent")
+    ram_free_mb: int = Field(2000, ge=0, description="start no heavy job with less memory available")
+    cpu_max_busy: int = Field(90, ge=1, le=100, description="wait while others use more of the CPU than this, in percent")
+    patience_s: float = Field(900.0, ge=0, description="stop waiting for a quiet CPU after this long and work at low priority")
+    windows: list[_CLOCK] = Field(default_factory=list, description='local times heavy work may start, e.g. "22:00-07:00"; empty = always')
+    yield_to_files: list[Path] = Field(default_factory=list, description="start nothing heavy while one of these files exists")
+    yield_to_programs: list[str] = Field(default_factory=list, description="start nothing heavy while a program with this name runs")
+
+
+class ApprovalConfig(C):
+    credential_file: Path | None = Field(None, description="default: <data_dir>/operator/approval.json; better outside, where the agent cannot write")
+    session_minutes: int = Field(60, ge=1, le=1440)
+
+
+class WatchFolder(C):
+    """Files that appear here are added under one permission."""
+    path: Path
+    creator_id: str
+    grant_id: str
+    campaign_id: str | None = None
+    niche: str | None = None
+    run: bool = Field(False, description="also start the pipeline")
+
+
+class PipelineConfig(C):
+    mode: Literal["production", "research"] = Field("production", description="research: local work on our own footage, nothing may be packaged")
+    platforms: list[str] = Field(default_factory=list, description="package for these; empty = the platform of the render profile")
+    watch: list[WatchFolder] = Field(default_factory=list)
+    settle_s: float = Field(10.0, ge=0, description="a watched file must have stopped changing for this long")
+    recheck_s: float = Field(300.0, gt=0, description="look again at blocked work this often")
+    stall_s: float = Field(300.0, gt=0, description="stop a job that neither reports progress nor uses the CPU for this long")
+    model_wait_s: float = Field(1800.0, gt=0, description="the same, for stages that may wait for a language model")
+    job_timeout_s: float = Field(6 * 3600.0, gt=0)
+    inline_ingest_mb: float = Field(150.0, ge=0, description="bigger files are copied and checked by the worker")
+    watts: float | None = Field(None, gt=0, description="measured draw of the machine while it works; without it electricity stays unknown")
+
+
 class Config(C):
     paths: PathsConfig = PathsConfig()
     db: DbConfig = DbConfig()
@@ -263,6 +312,9 @@ class Config(C):
     publishing: PublishingConfig = PublishingConfig()
     operator: OperatorConfig = OperatorConfig()
     llm: LLMConfig = LLMConfig()
+    resources: ResourcesConfig = ResourcesConfig()
+    approval: ApprovalConfig = ApprovalConfig()
+    pipeline: PipelineConfig = PipelineConfig()
     stages: dict[str, dict[str, Any]] = Field(
         default_factory=dict, description="settings owned and validated by each stage module, e.g. stages.render")
 
@@ -285,11 +337,15 @@ class Config(C):
             data = _read_yaml(path)
             base = path.resolve().parent
         _refuse_secret_values(data)
+        fixed = {name: _dig(data, name) for name in FILE_ONLY_SETTINGS}
         switches = {name: _dig(data, name) for name in FILE_ONLY_SWITCHES}
         _apply_env(data, env)
         for name, in_file in switches.items():
             if _dig(data, name) not in (in_file, False, None):
                 raise ConfigError(f"{name} can only be switched on in the config file, not from the environment")
+        for name, in_file in fixed.items():
+            if _dig(data, name) != in_file:
+                raise ConfigError(f"{name} can only be set in the config file, not from the environment")
         try:
             cfg = cls.model_validate(data)
         except ValidationError as e:
@@ -303,7 +359,10 @@ class Config(C):
         providers = {k: p.model_copy(update={"dir": fix(p.dir)}) if isinstance(p, ReplayProvider) else p
                      for k, p in self.llm.providers.items()}
         llm = self.llm.model_copy(update={"tasks_file": fix(self.llm.tasks_file or Path(tasks)), "providers": providers})
-        return self.model_copy(update={"paths": paths, "llm": llm})
+        approval = self.approval.model_copy(update={"credential_file": fix(self.approval.credential_file)})
+        resources = self.resources.model_copy(update={"yield_to_files": [fix(p) for p in self.resources.yield_to_files]})
+        pipeline = self.pipeline.model_copy(update={"watch": [w.model_copy(update={"path": fix(w.path)}) for w in self.pipeline.watch]})
+        return self.model_copy(update={"paths": paths, "llm": llm, "approval": approval, "resources": resources, "pipeline": pipeline})
 
     # -------------------------------------------------------------- hashing
     def section(self, dotted: str) -> Any:
