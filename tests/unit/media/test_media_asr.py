@@ -180,10 +180,10 @@ def test_unreadable_sidecars_are_typed(tmp_path, name, body):
 
 def test_transcribe_finds_a_sidecar_beside_the_source_and_round_trips(tmp_path):
     (tmp_path / "talk.srt").write_text("1\n00:00:01,000 --> 00:00:02,000\nHello there.\n")
-    tr = asr.transcribe(source(tmp_path / "talk.mp4"), AsrConfig(engine="sidecar"))
+    tr = asr.transcribe(source(tmp_path / "talk.mp4"), AsrConfig(engine="sidecar", diarize=False))
     assert tr.engine == "sidecar:srt" and tr.segments[0].text == "Hello there." and tr.speakers == []
     (tmp_path / "again.json").write_text(tr.model_dump_json())
-    again = asr.transcribe(source(tmp_path / "talk.mp4"), AsrConfig(sidecar=tmp_path / "again.json"))
+    again = asr.transcribe(source(tmp_path / "talk.mp4"), AsrConfig(sidecar=tmp_path / "again.json", diarize=False))
     assert again.words == tr.words
 
 
