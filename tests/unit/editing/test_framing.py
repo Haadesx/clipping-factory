@@ -1,9 +1,10 @@
 import pytest
-from build import ana, cand, face, say, src, tr
+from build import ana, cand, face, say, seen, src, tr
 
+from clipfactory.core.models import Cut
 from clipfactory.editing import build_plan, validate
 from clipfactory.editing.captions import anchor_at, place
-from clipfactory.editing.framing import box_at, face_cover, faces_on_screen
+from clipfactory.editing.framing import box_at, face_cover, faces_on_screen, shots
 from clipfactory.editing.styles import load_profile, load_style
 from clipfactory.editing.timeline import Timeline
 
@@ -156,7 +157,7 @@ def test_square_split_is_two_columns():
 def test_known_webcam_rectangle_is_never_left():
     cam = face(0, 0.05, y=0.75, w=0.06, h=0.14)
     box = [0.0125, 0.7074, 0.2708, 0.2704]
-    p = plan(say(LONG), ana(tracks=[cam]), style="gaming_stack", source=src(meta={"facecam_box": box}))
+    p = plan(say(LONG), seen("gameplay_facecam", box, tracks=[cam]), style="gaming_stack")
     top, game = p.layouts[0].panels
     for k in top.keys:
         assert k.box.x >= box[0] - 1e-6 and k.box.y >= box[1] - 1e-6 and k.box.x + k.box.w <= box[0] + box[2] + 1e-6 and k.box.y + k.box.h <= box[1] + box[3] + 1e-6
@@ -183,3 +184,46 @@ def test_title_that_repeats_the_opening_line_is_left_out():
     ws = say("The pump never makes any cold at all. It only moves the heat somewhere else in the room.")
     p = plan(ws, ana(tracks=[face(0, 0.45)]), hook="The pump never makes cold")
     assert not [o for o in p.overlays if o.style.get("role") == "hook"] and any("title left out" in n for n in p.notes)
+
+
+INSET, SLIDE = (0.77, 0.27, 0.21, 0.53), (0.03, 0.14, 0.72, 0.72)
+
+
+def test_a_new_slide_does_not_end_a_shot_but_a_camera_cut_does():
+    tl = Timeline([Cut(start=0, end=10)], 30)
+    for kind, want in (("slide", ["start"]), ("content", ["start"]), ("camera", ["start", "scene"]), (None, ["start", "scene"])):
+        assert [s.kind for s in shots(tl, ana(cuts=[{"t": 4.0, "kind": kind}]))] == want
+
+
+def test_the_slide_is_shown_without_the_webcam_beside_it():
+    p = plan(say(LONG), seen("screen_share", INSET, SLIDE, tracks=[face(0, 0.84, y=0.45, w=0.07, h=0.16)]), style="classroom_cards")
+    cam, slide = sorted(p.layouts[0].panels, key=lambda q: q.role != "facecam")
+    b = slide.keys[0].box
+    assert slide.role == "content" and b.w < 0.8 and b.x <= SLIDE[0] and b.x + b.w >= SLIDE[0] + SLIDE[2] and b.y <= SLIDE[1] and b.y + b.h >= SLIDE[1] + SLIDE[3]
+    c = cam.keys[0].box
+    assert cam.track_id == 0 and c.x > INSET[0] and c.x + c.w < INSET[0] + INSET[2]
+
+
+def test_a_photo_on_the_slide_is_not_a_second_speaker():
+    p = plan(say(LONG), seen("screen_share", INSET, SLIDE, tracks=[face(1, 0.17, y=0.37, w=0.05, h=0.11), face(0, 0.84, y=0.45, w=0.07, h=0.16)]), style="gaming_stack")
+    assert p.layouts[0].layout == "stack_content" and p.layouts[0].panels[0].track_id == 0
+
+
+def test_a_small_face_in_a_corner_is_a_facecam_only_when_the_shot_is_not_known_to_be_something_else():
+    corner = face(0, 0.05, y=0.75, w=0.06, h=0.14)
+    assert plan(say(LONG), ana(tracks=[corner]), style="gaming_stack").layouts[0].layout == "stack_content"
+    assert plan(say(LONG), seen("wide", tracks=[corner]), style="gaming_stack").layouts[0].layout == "single"
+
+
+def test_a_slide_without_a_speaker_keeps_its_full_width():
+    p = plan(say(LONG), seen("screen_share"), style="gaming_stack")
+    assert p.layouts[0].layout == "letterbox_blur" and p.layouts[0].panels[0].keys[0].box.w == 1
+
+
+def test_turns_from_the_analysis_name_the_speakers_of_a_plain_transcript():
+    w = say("This is the first of us talking for a good long time now.")
+    x = say("And now the other one of us answers for a good long time too.", start=w[-1].end + 0.2)
+    turns = [{"start": 0, "end": w[-1].end, "speaker": "A"}, {"start": x[0].start, "end": x[-1].end, "speaker": "B"}]
+    p = plan(w + x, ana(tracks=[face(0, 0.15, speaker="A"), face(1, 0.75, speaker="B")], turns=turns))
+    assert [s.panels[0].track_id for s in p.layouts] == [0, 1] and [s.panels[0].role for s in p.layouts] == ["speaker"] * 2
+    assert p.layouts[1].panels[0].keys[0].cause == "speaker"

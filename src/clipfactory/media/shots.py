@@ -190,11 +190,18 @@ class LayoutScanner:
             conf = round(min(1.0, 0.35 + 0.4 * border + 0.25 * proof), 2)
             regions += [Region(start=round(a, 3), end=round(b, 3), kind="facecam", box=self._norm(box), conf=conf) for a, b in where]
         shots = [self._shot(a, b, regions, level, tracks) for tracks in [track(camera)] for a, b in spans]
+        shown: dict[tuple[float, str], list[tuple[Shot, np.ndarray, bool]]] = {}
         for s in shots:
             cam = next((r for r in regions if r.kind == "facecam" and r.start <= s.start + 1e-3 and s.end <= r.end + 1e-3), None)
             if cam and s.kind in ("gameplay_facecam", "screen_share"):
-                box = self._rest(cam, [c.t for c in kinds if c.kind != "camera" and s.start < c.t < s.end], step, move, times, s)
-                regions.append(Region(start=s.start, end=s.end, kind="content" if s.kind == "gameplay_facecam" else "screen", box=box, conf=cam.conf))
+                inner = [d for c in kinds if c.kind != "camera" and s.start < c.t < s.end and (d := step(c.t)) is not None]
+                part = move[np.searchsorted(times, s.start): np.searchsorted(times, s.end)]
+                shown.setdefault((cam.box.x, s.kind), []).append((s, self._active(cam.box, inner, part), bool(inner)))
+        for (_, kind), rows in shown.items():            # one presenter's slides sit in one place, so shots share what they saw
+            box = _bounds(np.any([a for _, a, _ in rows], axis=0))
+            conf = 0.9 if box and any(cut for *_, cut in rows) else 0.4   # movement alone may miss parts that never change
+            regions += [Region(start=s.start, end=s.end, kind="content" if kind == "gameplay_facecam" else "screen",
+                               box=box or Box(x=0, y=0, w=1, h=1), conf=conf) for s, *_ in rows]
         regions.sort(key=lambda r: (r.start, r.kind))
         return Layout(kinds, regions, shots)
 
@@ -257,25 +264,18 @@ class LayoutScanner:
                             best = (score, (x0, y0, x1, y1))
         return best[1], round(min(1.0, best[0]), 3)
 
-    def _rest(self, cam: Region, inner: Sequence[float], step: Callable[[float], np.ndarray | None], move: np.ndarray, times: np.ndarray,
-              s: Shot) -> Box:
-        """Where things happen beside the webcam window: the slide, the game. The whole frame when nothing does."""
+    def _active(self, cam: Box, jumps: Sequence[np.ndarray], part: np.ndarray) -> np.ndarray:
+        """Which cells (64x36) beside the webcam window move or change with a new slide."""
         grid = (64, 36)
-        part = move[np.searchsorted(times, s.start): np.searchsorted(times, s.end)]
         part = part[~np.isnan(part[:, 0, 0])] if len(part) else part
-        act = cv2.resize((part > 0.5).mean(axis=0).astype(np.float32), grid, interpolation=cv2.INTER_NEAREST) > 0.02 if len(part) else np.zeros(grid[::-1], bool)
-        for c in inner:
-            d = step(c)
-            if d is not None:
-                act |= d > 6
-        b = cam.box
-        x0, x1, y0, y1 = int(b.x * grid[0]), int(np.ceil((b.x + b.w) * grid[0])), int(b.y * grid[1]), int(np.ceil((b.y + b.h) * grid[1]))
+        act = np.zeros(grid[::-1], bool)
+        if len(part):
+            act = cv2.resize((part > 0.5).mean(axis=0).astype(np.float32), grid, interpolation=cv2.INTER_NEAREST) > 0.02
+        for d in jumps:
+            act |= d > 6
+        x0, x1, y0, y1 = int(cam.x * grid[0]), int(np.ceil((cam.x + cam.w) * grid[0])), int(cam.y * grid[1]), int(np.ceil((cam.y + cam.h) * grid[1]))
         act[max(0, y0 - 1): y1 + 1, max(0, x0 - 1): x1 + 1] = False
-        rows, cols = np.flatnonzero(act.sum(axis=1) >= 2), np.flatnonzero(act.sum(axis=0) >= 2)
-        if len(rows) < 6 or len(cols) < 6:
-            return Box(x=0, y=0, w=1, h=1)
-        return Box(x=round(cols[0] / grid[0], 4), y=round(rows[0] / grid[1], 4), w=round((cols[-1] + 1 - cols[0]) / grid[0], 4),
-                   h=round((rows[-1] + 1 - rows[0]) / grid[1], 4))
+        return act
 
     def _shot(self, a: float, b: float, regions: Sequence[Region], level: Callable[..., float], tracks: Sequence[FaceTrack]) -> Shot:
         here = [t for t in tracks if min(t.end, b) - max(t.start, a) >= min(1.0, 0.5 * (b - a)) or (a <= t.start and t.end <= b)]
@@ -298,6 +298,14 @@ class LayoutScanner:
         else:
             kind = "talking_head" if n == 1 else "two_shot"
         return Shot(start=round(a, 3), end=round(b, 3), kind=kind, track_ids=ids, confidence=round(sure, 2))
+
+
+def _bounds(act: np.ndarray) -> Box | None:
+    rows, cols = np.flatnonzero(act.sum(axis=1) >= 2), np.flatnonzero(act.sum(axis=0) >= 2)
+    if len(rows) < 6 or len(cols) < 6:
+        return None
+    h, w = act.shape
+    return Box(x=round(cols[0] / w, 4), y=round(rows[0] / h, 4), w=round((cols[-1] + 1 - cols[0]) / w, 4), h=round((rows[-1] + 1 - rows[0]) / h, 4))
 
 
 def _inside(face: Box, box: Box) -> float:

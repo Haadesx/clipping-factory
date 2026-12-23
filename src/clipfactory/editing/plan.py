@@ -23,7 +23,16 @@ from . import fonts
 from .boundaries import clean_words, refine_window, tighten
 from .captions import GRIP, anchor, block_height, paginate, place
 from .emphasis import choose, score_words
-from .framing import Camera, face_cover, faces_on_screen, free_y, shots, turns, zoom_steps
+from .framing import (
+    Camera,
+    face_cover,
+    faces_on_screen,
+    free_y,
+    name_speakers,
+    shots,
+    turns,
+    zoom_steps,
+)
 from .styles import Profile, Style, load_profile, load_style
 from .textrules import core, ends_sentence, low
 from .timeline import Timeline, output_fps
@@ -49,6 +58,7 @@ def build_plan(candidate: Candidate, transcript: Transcript, analysis: Analysis,
     words = clean_words(transcript.words)
     start, end, i, j, notes = refine_window(candidate, words, sorted(analysis.scene_cuts), source.duration_s, st.tighten)
     edit = tighten(words[i:j], start, min(end, source.duration_s), analysis, st.tighten, fps)
+    edit.words = name_speakers(edit.words, [t for t in analysis.turns if t.end > start and t.start < end])
     tl = Timeline(edit.cuts, float(fps))
     scores = score_words(edit.words, analysis, emphasis)
     flags = choose(edit.words, scores, st.emphasis)
