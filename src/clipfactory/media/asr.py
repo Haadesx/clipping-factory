@@ -135,22 +135,25 @@ def tokens_to_words(tokens: Sequence[str], starts: Sequence[float], durations: S
     """Join sub-word tokens. A leading space or U+2581 begins a word; punctuation never extends one."""
     words: list[RawWord] = []
     lps: list[list[float]] = []
+    space = False
     for i, tok in enumerate(tokens):
         text = tok.replace("\u2581", " ")
-        if not text.strip():
+        if not text.strip():                              # a bare space still ends the word before it
+            space = True
             continue
         t0 = float(starts[i])
         nxt = float(starts[i + 1]) if i + 1 < len(starts) else t0 + 0.2
         t1 = t0 + float(durations[i]) if i < len(durations) else min(nxt, t0 + 0.4)
         spoken = any(ch.isalnum() for ch in text)
         lp = float(logprobs[i]) if i < len(logprobs) else None
-        if text[0] == " " or not words:
+        if text[0] == " " or not words or (space and spoken):
             words.append(RawWord(text.strip(), t0, t1))
             lps.append([])
         else:
             words[-1].text += text
             if spoken:
                 words[-1].end = max(words[-1].end, t1)
+        space = False
         if spoken and lp is not None:
             lps[-1].append(lp)
     for w, lp in zip(words, lps, strict=True):
@@ -372,7 +375,7 @@ def speech_spans(pcm: Pcm, models_dir: Path, *, threshold: float = 0.4) -> list[
             silero_vad=so.SileroVadModelConfig(model=str(model), threshold=threshold, min_silence_duration=0.25,
                                                min_speech_duration=0.1, window_size=512, max_speech_duration=25),
             sample_rate=SR, num_threads=1)
-        vad = so.VoiceActivityDetector(cfg, buffer_size_in_seconds=60)
+        vad = so.VoiceActivityDetector(cfg, buffer_size_in_seconds=300)
         out: list[tuple[float, float]] = []
 
         def drain() -> None:
@@ -507,6 +510,9 @@ def guard(phrases: Iterable[RawPhrase], speech: Sequence[tuple[float, float]], *
 
 
 # ---------------------------------------------------------------- word times
+PULLBACK_DB = 32.0
+
+
 def refine_times(words: list[RawWord], samples: np.ndarray, offset_s: float = 0.0) -> None:
     """Move word edges beside a pause to where the sound starts and stops. Edits in place.
 
@@ -522,6 +528,8 @@ def refine_times(words: list[RawWord], samples: np.ndarray, offset_s: float = 0.
     if top - floor < 15:                                  # music or noise under the voice
         return
     loud = db > floor + 0.30 * (top - floor)
+    # Over audible noise a word's tail sinks out of sight before it ends, so trust the engine's end more.
+    back = 25 if top - floor > PULLBACK_DB else 6
     for a, b in _short_runs(~loud, 3):                    # a stop consonant's closure is not a pause
         loud[a:b] = True
     for i, w in enumerate(words):
@@ -537,8 +545,9 @@ def refine_times(words: list[RawWord], samples: np.ndarray, offset_s: float = 0.
             down = np.flatnonzero(~loud[max(first, s - 15):s])
             new_s = max(first, s - 15) + int(down[-1]) + 1 if len(down) else s
         if not loud[e - 1]:
-            down = np.flatnonzero(loud[max(new_s + 5, e - 25):e])
-            new_e = max(new_s + 5, e - 25) + int(down[-1]) + 1 if len(down) else e
+            low = max(new_s + 5, e - back)
+            down = np.flatnonzero(loud[low:e])
+            new_e = low + int(down[-1]) + 1 if len(down) else (low if back < 25 else e)
         else:
             up = np.flatnonzero(~loud[e:min(last, e + 20)])
             new_e = e + int(up[0]) if len(up) else e
@@ -681,6 +690,19 @@ def _save(path: Path, data: Any) -> None:
     os.replace(tmp, path)
 
 
+def unheard(phrases: Sequence[RawPhrase], speech: Sequence[tuple[float, float]], total_s: float,
+            min_s: float = 1.0) -> list[tuple[float, float]]:
+    """Gaps between words that hold at least ``min_s`` of detected speech. Times are chunk-relative."""
+    ws = sorted((w.start, w.end) for p in phrases for w in p.words)
+    out, at = [], 0.0
+    for a, b in [*ws, (total_s, total_s)]:
+        inside = [(max(at, s), min(a, e)) for s, e in speech if min(a, e) > max(at, s)]
+        if sum(e - s for s, e in inside) >= min_s:
+            out.append((max(0.0, inside[0][0] - 0.15), min(total_s, inside[-1][1] + 0.15)))
+        at = max(at, b)
+    return out
+
+
 def transcribe_words(pcm: Pcm, engine: Transcriber, cfg: AsrConfig, cache: Path,
                      on_progress: Callable[[float], None] | None = None) -> tuple[list[RawWord], str | None, AsrReport]:
     t0 = time.monotonic()
@@ -691,7 +713,7 @@ def transcribe_words(pcm: Pcm, engine: Transcriber, cfg: AsrConfig, cache: Path,
         speech = speech_spans(pcm, cfg.models_dir)
         _save(spans_file, speech)
     chunks = plan_chunks(speech, cfg.chunk_s or engine.chunk_s, total_s=pcm.duration_s)
-    tag = hashlib.sha256(f"{engine.name}|{cfg.beam_size}|{cfg.compute_type}|{cfg.language}|v2".encode()).hexdigest()[:12]
+    tag = hashlib.sha256(f"{engine.name}|{cfg.beam_size}|{cfg.compute_type}|{cfg.language}|v4".encode()).hexdigest()[:12]
     words: list[RawWord] = []
     dropped: list[dict[str, Any]] = []
     language, reused = cfg.language, 0
@@ -708,6 +730,12 @@ def transcribe_words(pcm: Pcm, engine: Transcriber, cfg: AsrConfig, cache: Path,
                 log.warning("unreadable chunk cache %s; transcribing it again", file.name)
         if raw is None:
             raw = engine.transcribe_chunk(samples, language)
+            # Engines sometimes skip a whole phrase. Offer each skipped stretch once more, on its own.
+            for s, e in unheard(raw.phrases, [(x - a, y - a) for x, y in speech if y > a and x < b], b - a)[:4]:
+                again = engine.transcribe_chunk(samples[int(s * SR):int(e * SR)], language or raw.language)
+                for w in (w for p in again.phrases for w in p.words):
+                    w.start, w.end = w.start + s, min(e, w.end + s)
+                raw.phrases += again.phrases
             _save(file, asdict(raw))
         language = language or raw.language               # settle it once, or chunks disagree
         for p in raw.phrases:

@@ -31,6 +31,11 @@ def test_tokens_join_into_words_and_punctuation_adds_no_time():
     assert ws[0].prob == pytest.approx(np.exp(-0.1), abs=1e-3)
 
 
+def test_a_bare_space_token_ends_a_word():
+    ws = asr.tokens_to_words([" than", " ", "10", " years"], [0, 0.2, 0.3, 0.6], [0.1] * 4, [0] * 4)
+    assert [w.text for w in ws] == ["than", "10", "years"]
+
+
 def test_sentencepiece_marks_and_missing_durations():
     ws = asr.tokens_to_words(["▁go", "ing", "▁on"], [0.0, 0.2, 1.0], [], [])
     assert [w.text for w in ws] == ["going", "on"] and ws[0].end == pytest.approx(0.6) and ws[0].prob is None
@@ -194,7 +199,7 @@ class Fake:
             raise RuntimeError("crash")
         self.calls += 1
         self.langs.append(language)
-        return asr.ChunkResult([RawPhrase([R("hey", 0.3, 0.8, 0.9)])], "de")
+        return asr.ChunkResult([RawPhrase([R("hey", 0.3, 1.9, 0.9)])], "de")
 
 
 @pytest.fixture
@@ -212,6 +217,12 @@ def test_a_crash_costs_one_chunk(pcm, tmp_path):
     e = Fake()
     words, lang, rep = asr.transcribe_words(pcm, e, cfg, tmp_path / "c")
     assert rep.chunks_reused == 3 and e.calls == rep.chunks - 3 and len(words) == rep.chunks and lang == "de"
+
+
+def test_a_skipped_phrase_is_offered_again():
+    said = [RawPhrase([R("a", 0.2, 1.0), R("b", 6.0, 6.5)])]
+    assert asr.unheard(said, [(0, 2), (3, 5), (5.9, 7)], 10) == [(0.85, 6.15)]
+    assert asr.unheard(said, [(0, 1.5), (5.9, 7)], 10) == []
 
 
 def test_language_is_settled_by_the_first_chunk(pcm, tmp_path):

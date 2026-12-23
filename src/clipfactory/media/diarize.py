@@ -28,7 +28,7 @@ class DiarizeConfig:
     segmentation: str = "sherpa-onnx-pyannote-segmentation-3-0/model.onnx"
     embedding: str = "3dspeaker_speech_campplus_sv_en_voxceleb_16k.onnx"
     num_speakers: int | None = None      # set it when known: the count is what clustering gets wrong
-    threshold: float = 0.6               # higher merges more
+    threshold: float = 0.65              # higher merges more
     link_threshold: float = 0.55         # cosine distance under which voices in two windows are one
     window_s: float = 600.0
     min_on_s: float = 0.3

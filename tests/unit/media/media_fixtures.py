@@ -85,9 +85,10 @@ def wer(truth: str, got: str) -> float:
 
     def norm(t: str) -> list[str]:
         t = re.sub(r"(?<=\d),(?=\d)", "", t.lower())
+        t = re.sub(r"\$(\d+)", r"\1 dollars", t)
         for short, full in (("'re", " are"), ("'ve", " have"), ("'ll", " will"), ("n't", " not"), ("'m", " am")):
             t = t.replace("can't", "cannot").replace(short, full)
-        return " ".join(numbers.get(w, w) for w in re.findall(r"[a-z0-9']+", t.replace("$", ""))).split()
+        return " ".join(numbers.get(w, w) for w in re.findall(r"[a-z0-9']+", t)).split()
     a, b = norm(truth), norm(got)
     row = np.arange(len(b) + 1)
     for i, w in enumerate(a, 1):
