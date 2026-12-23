@@ -100,11 +100,18 @@ def test_a_clip_question_cannot_be_cleared_for_a_whole_permission(engine):
 def test_explain_reads_like_a_person_wrote_it(engine):
     text = engine.explain("publish", good(grant=grant(allows_monetization=None)))
     assert text.startswith("No, this cannot be published yet.")
-    assert "we do not know whether the permission lets us earn money" in text
+    assert "We do not know whether the permission lets us earn money" in text
     assert "What would make it allowed:" in text and "Who: the rights holder" in text
     assert "allows_monetization" not in text and "None" not in text
     assert engine.explain("publish", good()).startswith("Yes")
     assert engine.explain("publish", good(grant=grant(territory=["US"]))).startswith("A person needs to decide")
+
+
+def test_the_source_shown_belongs_to_the_platform_in_question(engine):
+    def source(platform):
+        ctx = good(platform=platform, grant=grant(platforms=["*"]), campaign=campaign(platforms=[platform]), clip=clip(duration_s=10_000))
+        return next(f.source_url for f in engine.evaluate("package", ctx).findings if f.rule.startswith("platform.clip_length"))
+    assert "google" in source("youtube_shorts") and "tiktok" in source("tiktok")
 
 
 def test_untrusted_names_cannot_add_lines_to_an_explanation(engine):
@@ -198,6 +205,7 @@ def test_bad_files_refuse_to_load(edit, message):
     (block("weather == 'sunny'"), "unknown name"),
     (block(reason="see {grant.nope}"), "placeholder"),
     (block(reason="broken {Grant"), "broken"),
+    (block().replace("basis: house_rule", "basis: official\n    source_fact: nope"), "not a platform fact"),
     (block(v=1) + block(v=2, start="2025-01-01"), "starts before"),
     ("defines:\n  a: b\n  b: a\n", "refers to itself"),
     ("defines:\n  grant: 'true'\n", "hides"),

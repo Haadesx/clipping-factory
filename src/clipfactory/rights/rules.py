@@ -59,6 +59,7 @@ class Rule(M):
     fix_by: FixBy | None = None
     basis: Literal["official", "law_guidance", "house_rule"]
     source_url: str | None = None
+    source_fact: str | None = None                       # or: the platform fact whose own source applies
     verified_on: date | None = None
     effective_from: date
     effective_to: date | None = None
@@ -70,8 +71,8 @@ class Rule(M):
                 raise ValueError("an allow rule cannot set on_unknown; missing facts never allow anything")
         elif not self.fix or not self.fix_by:
             raise ValueError("a block or escalate rule needs 'fix' and 'fix_by' so nobody is left guessing")
-        if self.basis != "house_rule" and not (self.source_url and self.verified_on):
-            raise ValueError("a rule resting on an outside source needs source_url and verified_on")
+        if self.basis != "house_rule" and not self.source_fact and not (self.source_url and self.verified_on):
+            raise ValueError("a rule resting on an outside source needs source_url and verified_on, or source_fact")
         if self.source_url and not self.source_url.startswith("https://"):
             raise ValueError("source_url must be an https address")
         if self.effective_to and self.effective_to < self.effective_from:
@@ -317,11 +318,12 @@ class RuleEngine:
                            fix="Repair the rule file and run the rule linter.", fix_by="operator")
         if missing:
             what = " or ".join(missing)
-            reason = f"{rule.title}: we do not know {what}, and an unknown does not count as a yes."
-            fix = f"Find out and record {what}. {fix or ''}".strip()
+            reason = f"We do not know {what}, so this cannot be ruled out: {rule.title[0].lower() + rule.title[1:]}."
+            fix = f"Find out and record {what}. If needed: {fix}"
         cleared = self._clearance(rule, ctx) if effect == "escalate" else None
+        fact = self.rules.facts.get(ctx.platform or "", {}).get(rule.source_fact or "")
         return Finding(rule=rule.ref, title=rule.title, scope=rule.scope, effect=effect, reason=reason, fix=fix,
-                       fix_by=rule.fix_by, source_url=rule.source_url, missing_facts=missing,
+                       fix_by=rule.fix_by, source_url=fact.source_url if fact else rule.source_url, missing_facts=missing,
                        cleared_by=cleared.by.name if cleared else None)
 
     @staticmethod

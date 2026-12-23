@@ -139,6 +139,8 @@ def lint(rules: RuleSet, on: date | None = None) -> list[Issue]:
                     field_type(path)
                 except ExprError as e:
                     add("error", r.ref, f"placeholder: {e}")
+        if r.source_fact and r.source_fact not in PlatformLimits.model_fields:
+            add("error", r.ref, f"source_fact '{r.source_fact}' is not a platform fact")
         used = set(names(rules.parsed[r.ref]))
         for d in list(used & set(rules.defines)):
             used |= set(names(rules.defines[d]))

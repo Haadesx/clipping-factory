@@ -45,8 +45,7 @@ rules:
     fix: "Turn on the paid promotion or paid partnership switch for this post."
     fix_by: factory
     basis: official
-    source_url: https://support.google.com/youtube/answer/154235?hl=en-GB
-    verified_on: 2026-12-23
+    source_fact: paid_label_required
     effective_from: 2026-12-23
 
   - id: disclosure.ai_label
@@ -59,8 +58,7 @@ rules:
     fix: "Turn the AI label on. Captions, cropping and sound clean-up do not need it."
     fix_by: factory
     basis: official
-    source_url: https://support.google.com/youtube/answer/14328491?hl=en-GB
-    verified_on: 2026-12-23
+    source_fact: ai_label_required
     effective_from: 2026-12-23
 
   # ---- platform limits ------------------------------------------------------------
@@ -98,7 +96,8 @@ rules:
     reason: "The clip is {clip.duration_s} seconds; {platform} takes at most {limits.max_duration_s} seconds."
     fix: "Recut the clip to fit."
     fix_by: factory
-    basis: house_rule
+    basis: official
+    source_fact: max_duration_s
     effective_from: 2026-12-23
 
   - id: platform.daily_volume
@@ -111,7 +110,8 @@ rules:
     reason: "This account made {account.posts_last_24h} posts in the last 24 hours; {platform} takes {limits.max_posts_per_day}."
     fix: "Schedule the post for later."
     fix_by: factory
-    basis: house_rule
+    basis: official
+    source_fact: max_posts_per_day
     effective_from: 2026-12-23
 
   - id: platform.reused_content
@@ -125,8 +125,7 @@ rules:
     fix: "Check that the clips add something of their own, then accept this once."
     fix_by: operator
     basis: official
-    source_url: https://support.google.com/youtube/answer/12504220?hl=en
-    verified_on: 2026-12-23
+    source_fact: reused_content_limits
     effective_from: 2026-12-23
 
   # ---- switches only a person can turn on ---------------------------------------------
