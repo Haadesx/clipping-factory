@@ -228,13 +228,13 @@ def set_path(doc, path, value):
 
 
 @pytest.mark.parametrize("path,value,message", [
-    ("status", "researched", "placeholder values"), ("views.sigma_log.low", 9, "low <= mode"),
+    ("status", "research", "placeholder values"), ("views.sigma_log.low", 9, "low <= mode"),
     ("clip_leakage.quality_check.high", 1.5, "between 0 and 1"), ("scenarios.0.streams", ["Z"], "unknown one"),
     ("scenarios.0.multipliers", {"views.nope": 2}, "unknown assumptions"), ("scenarios.0.multipliers", {"views.sigma_log": -1}, "negative"),
     ("scenarios.1.id", "very_low", "repeat"), ("checkpoints_days", [35], "whole periods"), ("streams.B.clip_share", None, "needs clip_share"),
     ("streams.E.actions_per_view", None, "actions_per_view"), ("streams.A.qualified_view_share", None, "qualified_view_share"),
-    ("streams.B.clip_share.mode", 0.8, "more than 1"), ("views.median_per_clip.basis", "official", "needs a source"), ("extra", 1, "extra"),
-    ("streams.C.min_views_per_clip", 5, "does not depend"), ("streams.A.ramp_days", {"low": 1, "mode": 1, "high": 1, "unit": "d", "basis": "estimate"}, "per_month"),
+    ("streams.B.clip_share.mode", 0.8, "more than 1"), ("views.median_per_clip.basis", "official", "name a source"), ("extra", 1, "extra"),
+    ("streams.C.min_views_per_clip", 5, "does not depend"), ("streams.A.ramp_days", {"low": 1, "mode": 1, "high": 1, "unit": "d", "basis": "placeholder"}, "per_month"),
 ])
 def test_bad_assumptions_are_refused(raw, tmp_path, path, value, message):
     doc = copy.deepcopy(raw)
