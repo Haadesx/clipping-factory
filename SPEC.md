@@ -43,5 +43,19 @@ Types: `src/clipfactory/core/models.py`. Stages talk only through these. Stored 
 - `finance/` `Ledger`, `payout(campaign, qualified_views, ...)`, `model` (scenario engine).
 - `opportunities/`, `distribution/`, `analytics/`, `orchestrator/`, `api/`, `cli.py`, `hermes/`.
 
+## Service object
+`clipfactory.service.Factory(cfg)` is the only way in. The CLI, HTTP API, MCP server and dashboard call it and nothing below it. Every method returns plain JSON-able data shaped `{ok, state, data, blocked_by: [{what, why, fix, who}], next: [command]}` and none raises for an expected refusal.
+
+- `add(path, *, creator_id, grant_id, campaign_id=None, title=None, niche=None, url=None, paid=False)` quarantine, probe, hash, rights gate, register `Source` + `SourceUse`
+- `run(use_id, *, clips=3, style="auto", profile="shorts", selector="auto")` enqueue the pipeline; returns the job id at once
+- `status(id=None)` everything, or one source, job or clip, with progress and paths to watch
+- `review(clip_id=None)` the approval queue or one clip with its quality report
+- `decide(clip_id, outcome, *, actor, reasons, note)` human actors only
+- `revise(clip_id, changes)` new plan and render from the same moment (style, bounds, captions, hook)
+- `retry(id)`, `pause(kind)`, `resume(kind)`, `cancel(id)`
+- `doctor()` what is missing or unhealthy, each with one fix
+- `report(kind)` quality | costs | throughput | rights | money | models
+- `opportunities()` ranked campaigns and sources with what blocks them
+
 ## Hard gates
 publish requires ALL of: global `publishing.enabled=true`, `RuleEngine` allow, QA pass, human approval record, and `operator.commercial_activation=true` (set by the operator only). Every default is false.
