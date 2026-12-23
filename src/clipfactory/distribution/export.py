@@ -91,6 +91,8 @@ def checklist(package: PublishPackage, spec: PlatformSpec, questions: list[Block
     if package.disclosure:
         do(f"Check that \"{package.disclosure}\" is readable in the picture itself. Without it, do not post.")
     for q in questions or []:
+        if q.what == "disclosure.ai_label" and package.ai_label is None:
+            continue                                     # asked in plainer words below
         do(f"Decide: {q.why} {q.fix}")
     if package.ai_label is None:
         do("Answer for yourself: does the clip show realistic scenes or voices that AI made? Captions and cropping do not count.")

@@ -72,13 +72,18 @@ class World:
         d = {"privacy": "private", "youtube": {"enabled": True, "account": "demo", "made_for_kids": False}} | distribution
         return config(self.tmp, publishing={"enabled": publishing}, operator={"commercial_activation": activation}, stages={"distribution": d})
 
+    def label(self, use):
+        """What the editor burns in when money is involved."""
+        box = m.Box(x=0.1, y=0.1, w=0.5, h=0.05)
+        return [m.Overlay(kind="disclosure", out_start=0, out_end=2, box=box, text="Ad")] if use.campaign_id or use.disclosure else []
+
     def add_clip(self, clip_id, sha, *, use=None, ready=True):
         n, use = clip_id, use or self.use
         put = self.store.put
         self.candidate = put(m.Candidate(id=f"cand-{n}", source_id="src", start=10, end=12, score=0.5, transcript_text=WORDS, hook_start=10, hook_end=11))
         words = [m.CaptionWord(text="hello", out_start=0, out_end=1)]
         self.plan = put(m.EditPlan(id=f"plan-{n}", candidate_id=f"cand-{n}", source_id="src", style="podcast_clean", profile="shorts", out_width=180,
-                                   out_height=320, fps=30, cuts=[m.Cut(start=10, end=12)], layouts=[],
+                                   out_height=320, fps=30, cuts=[m.Cut(start=10, end=12)], layouts=[], overlays=self.label(use),
                                    captions=[m.CaptionPage(out_start=0, out_end=1, lines=[words])]))
         clip = put(m.Clip(id=n, candidate_id=f"cand-{n}", source_id="src", use_id=use.id, plan_id=f"plan-{n}", campaign_id=use.campaign_id))
         self.render = put(m.RenderResult(plan_id=f"plan-{n}", path=str(self.file), sha256=sha, encoder="libx264", duration_s=2, width=180, height=320, fps=30,

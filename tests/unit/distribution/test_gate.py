@@ -170,6 +170,19 @@ def test_by_hand_with_money_needs_activation(ready):
     assert publish(w.store, w.engine, w.cfg, ManualExport(w.tmp / "out"), "clip2", "youtube").state == "exported"
 
 
+def test_a_paid_clip_needs_the_label_in_the_picture_too(ready):
+    w = ready
+    w.use = w.store.put(w.use.model_copy(update={"disclosure": "Ad"}))
+    w.add_clip("clip2", w.sha)
+    w.package("clip2")
+    w.approve("clip2")
+    w.store.put(w.plan.model_copy(update={"overlays": []}))
+    out = publish(w.store, w.engine, w.cfg, ManualExport(w.tmp / "o"), "clip2", "youtube")
+    assert out.state == "blocked" and [b.what for b in out.blocked_by] == ["disclosure"]
+    w.store.put(w.plan)
+    assert publish(w.store, w.engine, w.cfg, ManualExport(w.tmp / "o"), "clip2", "youtube").state == "exported"
+
+
 @pytest.mark.parametrize("name", [n for n in BREAKS if n not in ("publishing off", "activation off", "adapter off", "ai question open")])
 def test_by_hand_is_not_a_way_round(ready, name):
     breaker, expect = BREAKS[name]

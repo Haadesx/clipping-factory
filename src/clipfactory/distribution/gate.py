@@ -23,6 +23,7 @@ from ..core.models import (
     ClipState,
     Creator,
     Decision,
+    EditPlan,
     PublishPackage,
     RightsGrant,
     Source,
@@ -114,6 +115,11 @@ def check(store: Store, engine: RuleEngine, cfg: Config, clip_id: str, platform_
     if money and package is not None and not cfg.operator.commercial_activation:
         stop("operator.commercial_activation", "Money is attached to this clip and earning is not switched on.",
              "Only you can set operator.commercial_activation in the config file, once you know you may earn from this.")
+
+    plan = store.get(EditPlan, clip.plan_id) if clip.plan_id else None
+    if money and package is not None and not (plan and any(o.kind == "disclosure" and (o.text or "").strip() for o in plan.overlays)):
+        stop("disclosure", "Money is attached and the picture itself carries no ad label. A line in the text is not enough.",
+             "Render the clip again with its disclosure; it then needs a new approval.", "the factory")
 
     # ---- quality, approval, text
     if clip.state not in (ClipState.APPROVED, ClipState.PUBLISHED, ClipState.SUBMITTED):
