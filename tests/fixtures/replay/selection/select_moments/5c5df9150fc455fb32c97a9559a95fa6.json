@@ -1,0 +1,16 @@
+{
+ "request": {
+  "task": "select_moments",
+  "model": "dev-strong-baseline",
+  "about": "game_lantern_run, window 1: lines 36-95"
+ },
+ "result": {
+  "text": "{\"picks\": [{\"hook_sid\": 82, \"payoff_sid\": 94, \"end_sid\": 95, \"needs_context\": \"no\", \"kind\": \"humor\", \"strength\": 4, \"flags\": [], \"title\": \"40 hours in, a secret door\", \"why\": \"Builds up a treasure door and it is a hole. The turn is quick and needs no knowledge of the game.\"}, {\"hook_sid\": 38, \"payoff_sid\": 45, \"end_sid\": 50, \"needs_context\": \"no\", \"kind\": \"useful\", \"strength\": 4, \"flags\": [], \"title\": \"Don't look at the lantern\", \"why\": \"A clear tip with a visible result right after it.\"}]}",
+  "reasoning": "",
+  "reported_model": "dev-strong-baseline",
+  "prompt_tokens": null,
+  "cached_tokens": 0,
+  "completion_tokens": null,
+  "finish_reason": null
+ }
+}

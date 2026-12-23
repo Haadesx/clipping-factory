@@ -1,0 +1,16 @@
+{
+ "request": {
+  "task": "select_moments",
+  "model": "dev-strong-baseline",
+  "about": "pod_side_door, window 2: lines 82-141"
+ },
+ "result": {
+  "text": "{\"picks\": [{\"hook_sid\": 109, \"payoff_sid\": 122, \"end_sid\": 123, \"needs_context\": \"no\", \"kind\": \"emotion\", \"strength\": 5, \"flags\": [], \"title\": \"He asked me to tune every note but one\", \"why\": \"One stuck note, the reason it stays, and the tuner leaving it alone. Whole and moving.\"}, {\"hook_sid\": 82, \"payoff_sid\": 94, \"end_sid\": 96, \"needs_context\": \"no\", \"kind\": \"humor\", \"strength\": 5, \"flags\": [], \"title\": \"Number fourteen, not number forty\", \"why\": \"Wrong house, two hours, sandwiches, and the line that explains it all.\"}]}",
+  "reasoning": "",
+  "reported_model": "dev-strong-baseline",
+  "prompt_tokens": null,
+  "cached_tokens": 0,
+  "completion_tokens": null,
+  "finish_reason": null
+ }
+}

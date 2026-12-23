@@ -342,7 +342,7 @@ def select_detailed(transcript: Transcript, analysis: Analysis | None, source: S
             heard = {s.sid for w in ws if w not in failed for s in w.sentences}
             gaps = _runs([s.sid for w in failed for s in w.sentences if s.sid not in heard])
             drafts += pool.best(max(1, round(k * sum(b - a + 1 for a, b in gaps) / len(ss))), drafts, inside=gaps) if gaps else []
-        if c.selector == "hybrid":
+        if c.selector == "hybrid" and (drafts or failed):    # a model that read everything and found nothing is believed
             drafts += pool.best(c.extra_candidates, drafts)
 
     _score(sel, drafts, ss, source, path, c, llm)
@@ -377,7 +377,7 @@ def _score(sel: Selection, drafts: list[Draft], ss: Sequence[Sentence], source: 
         first = fuse({n: [d.ranks.get(n) for d in drafts] for n in ("model", "signals")}, dict(c.list_weights), c.rrf_k) or [0.0] * len(drafts)
         for d, x in zip(drafts, first, strict=True):
             d.score = x
-        finalists = sorted(drafts, key=lambda d: (-d.score, d.first))[:c.most_compared]
+        finalists = sorted(drafts, key=lambda d: (-d.score, -(d.quality or 0.0), d.first))[:c.most_compared]
         if llm and len(finalists) > 1 and c.pairs_each and (order := _judge(sel, llm, ss, finalists, source.niche, c)):
             for d, p in zip(finalists, order, strict=True):
                 d.ranks["judge"] = p

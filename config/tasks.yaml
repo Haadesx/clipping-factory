@@ -53,7 +53,7 @@ tasks:
     retries: 1
     max_cost_usd: 0.02
     daily_cost_usd: 0.50
-    quality: {min_eval: 0.5}
+    quality: {min_eval: 0.55}          # what the deterministic selector scores on dev; below it, asking is a loss
     validators:
       - {name: "clipfactory.intelligence.checks:known_sentences"}
       - {name: count_at_most, args: {field: picks, limit_from: max_items}}
@@ -89,7 +89,7 @@ tasks:
     retries: 1
     max_cost_usd: 0.005
     daily_cost_usd: 0.50
-    quality: {min_eval: 0.6}
+    quality: {min_eval: 0.6}           # share of pairs ordered like the labels; a coin gets 0.5
     system: |
       You compare two short clips cut from one long recording. The viewer sees only the clip and knows nothing else.
       The better clip opens on something a stranger wants to know, delivers it before it ends, and makes sense alone.

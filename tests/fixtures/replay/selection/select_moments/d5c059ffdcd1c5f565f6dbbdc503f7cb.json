@@ -1,0 +1,16 @@
+{
+ "request": {
+  "task": "select_moments",
+  "model": "dev-strong-baseline",
+  "about": "pod_side_door, window 1: lines 42-101"
+ },
+ "result": {
+  "text": "{\"picks\": [{\"hook_sid\": 81, \"payoff_sid\": 94, \"end_sid\": 96, \"needs_context\": \"no\", \"kind\": \"humor\", \"strength\": 5, \"flags\": [], \"title\": \"They delivered the piano to the wrong house\", \"why\": \"A short story with a clear turn: she let them carry it in, tune it and eat, and never said a word.\"}, {\"hook_sid\": 42, \"payoff_sid\": 48, \"end_sid\": 51, \"needs_context\": \"no\", \"kind\": \"surprise\", \"strength\": 4, \"flags\": [], \"title\": \"18 tons inside every piano\", \"why\": \"The figure builds line by line and lands on the plate that stops it folding.\"}]}",
+  "reasoning": "",
+  "reported_model": "dev-strong-baseline",
+  "prompt_tokens": null,
+  "cached_tokens": 0,
+  "completion_tokens": null,
+  "finish_reason": null
+ }
+}

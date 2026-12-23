@@ -4,7 +4,15 @@ import pytest
 
 from clipfactory.core.models import Actor, Candidate, Preference, ScorePart
 from clipfactory.intelligence.config import WEIGHTS
-from clipfactory.intelligence.learning import Pair, Review, edges_from_trims, from_preferences, from_reviews, learn, learned_signals
+from clipfactory.intelligence.learning import (
+    Pair,
+    Review,
+    edges_from_trims,
+    from_preferences,
+    from_reviews,
+    learn,
+    learned_signals,
+)
 from clipfactory.intelligence.rank import Vote, fuse, pairs, places, strengths
 
 

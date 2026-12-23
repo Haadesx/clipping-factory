@@ -12,17 +12,19 @@ from .signals import NAMES
 STAGE = Stage("select", 1, ("stages.select",))           # inputs: Transcript, Analysis, Source; model: fingerprints() in selection.py
 Selector = Literal["deterministic", "single_llm", "hybrid"]
 
+# Set on the three dev fixtures by averaging the best 60 of 1,500 random settings and rounding towards the first guess.
+# Fifteen moments cannot tell neighbouring weights apart; learning.py replaces them once people have chosen between clips.
 WEIGHTS: dict[str, float] = {
-    "hook_words": 1.0, "stands_alone": 1.0, "ends_complete": 1.0, "payoff_words": 1.0, "topic_edges": 1.0, "energy_change": 0.5,
+    "hook_words": 2.0, "stands_alone": 1.0, "ends_complete": 1.25, "payoff_words": 0.5, "topic_edges": 0.75, "energy_change": 0.25,
     "laughter_after": 0.5, "rate_contrast": 0.25, "loudness_contrast": 0.25, "little_dead_air": 0.25, "rare_words": 0.5, "picture_change": 0.0,
-    "game_reaction": 0.75, "teaching_shape": 0.75, "length_fit": 0.75,
+    "game_reaction": 0.5, "teaching_shape": 0.75, "length_fit": 0.5,
 }
 
 
 class SelectConfig(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    selector: Selector = "hybrid"
+    selector: Selector = "single_llm"                    # hybrid did not clearly beat it on dev at seven times the calls; docs/SELECTION.md
     min_s: float = Field(12.0, gt=0)
     max_s: float = Field(75.0, gt=0)
     preferred_s: float = Field(35.0, gt=0, description="for the deterministic selector only")
@@ -36,7 +38,7 @@ class SelectConfig(BaseModel):
     most_compared: int = Field(12, ge=2)
     pairs_each: int = Field(4, ge=0, description="other candidates each one is compared with, each pair in both orders")
     rrf_k: float = Field(10.0, gt=0)
-    list_weights: dict[Literal["judge", "model", "signals"], float] = {"judge": 1.0, "model": 1.0, "signals": 0.5}
+    list_weights: dict[Literal["judge", "model", "signals"], float] = {"judge": 1.0, "model": 1.0, "signals": 0.0}   # signals above 0 made it worse on dev
     # edges
     lead_s: float = Field(0.15, ge=0, le=1)
     tail_s: float = Field(0.5, ge=0.3, le=0.8, description="air after the payoff or the laugh")

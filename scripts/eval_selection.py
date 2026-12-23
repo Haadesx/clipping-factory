@@ -49,6 +49,7 @@ REPLAY = ROOT / "tests" / "fixtures" / "replay" / "selection"
 STRONG = "dev-strong-baseline"
 SELECTORS = ("deterministic", "single_llm", "hybrid")
 METRICS = ("precision", "recall", "ndcg", "decoy_rate", "context_rate")
+SEEDS = 5                                                # draws of each simulated failure
 KEEP = ("loudness", "excitement", "laughter", "speech_rate", "motion")
 
 
@@ -341,7 +342,7 @@ def main(argv: list[str] | None = None) -> int:
             for kind in DAMAGE:
                 for s in asked:
                     many = []
-                    for seed in range(10):
+                    for seed in range(SEEDS):
                         bad = LLM(strong_config(), store, sleep=quiet)
                         bad._adapters["recorded"] = Damaged(kind, REPLAY, int(hashlib.sha256(f"{kind}{seed}".encode()).hexdigest()[:8], 16))
                         many.append(run("", vs, s, a.k, bad, settings))

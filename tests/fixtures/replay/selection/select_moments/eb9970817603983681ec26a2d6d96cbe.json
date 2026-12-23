@@ -1,0 +1,16 @@
+{
+ "request": {
+  "task": "select_moments",
+  "model": "dev-strong-baseline",
+  "about": "game_lantern_run, window 3: lines 107-166"
+ },
+ "result": {
+  "text": "{\"picks\": [{\"hook_sid\": 119, \"payoff_sid\": 130, \"end_sid\": 132, \"needs_context\": \"no\", \"kind\": \"emotion\", \"strength\": 5, \"flags\": [], \"title\": \"Why this game makes me so angry\", \"why\": \"A question, a brother's eleven weeks in hospital, and why the bats mattered. Complete and honest.\"}]}",
+  "reasoning": "",
+  "reported_model": "dev-strong-baseline",
+  "prompt_tokens": null,
+  "cached_tokens": 0,
+  "completion_tokens": null,
+  "finish_reason": null
+ }
+}

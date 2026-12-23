@@ -1,0 +1,16 @@
+{
+ "request": {
+  "task": "select_moments",
+  "model": "dev-strong-baseline",
+  "about": "pod_side_door, window 3: lines 119-178"
+ },
+ "result": {
+  "text": "{\"picks\": [{\"hook_sid\": 137, \"payoff_sid\": 150, \"end_sid\": 153, \"needs_context\": \"no\", \"kind\": \"useful\", \"strength\": 4, \"flags\": [], \"title\": \"Say the price and stop talking\", \"why\": \"A question, a rule in one sentence, and why the silence works.\"}, {\"hook_sid\": 162, \"payoff_sid\": 168, \"end_sid\": 170, \"needs_context\": \"no\", \"kind\": \"surprise\", \"strength\": 3, \"flags\": [], \"title\": \"I tell most beginners to quit\", \"why\": \"A hard opening that he turns round himself: quit the teacher, not the piano. Must keep the turn.\"}]}",
+  "reasoning": "",
+  "reported_model": "dev-strong-baseline",
+  "prompt_tokens": null,
+  "cached_tokens": 0,
+  "completion_tokens": null,
+  "finish_reason": null
+ }
+}

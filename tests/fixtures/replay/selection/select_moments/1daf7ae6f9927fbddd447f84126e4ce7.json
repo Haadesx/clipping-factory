@@ -1,0 +1,16 @@
+{
+ "request": {
+  "task": "select_moments",
+  "model": "dev-strong-baseline",
+  "about": "talk_calendar, window 2: lines 82-141"
+ },
+ "result": {
+  "text": "{\"picks\": [{\"hook_sid\": 115, \"payoff_sid\": 122, \"end_sid\": 123, \"needs_context\": \"no\", \"kind\": \"emotion\", \"strength\": 5, \"flags\": [], \"title\": \"The birthday that didn't exist\", \"why\": \"A strict father, a drawer of cards, and a turn that changes the whole story.\"}, {\"hook_sid\": 94, \"payoff_sid\": 105, \"end_sid\": 107, \"needs_context\": \"no\", \"kind\": \"useful\", \"strength\": 4, \"flags\": [], \"title\": \"Never look up the length of a month again\", \"why\": \"A trick anybody can do at once, with the step people get wrong.\"}, {\"hook_sid\": 84, \"payoff_sid\": 91, \"end_sid\": 93, \"needs_context\": \"no\", \"kind\": \"surprise\", \"strength\": 4, \"flags\": [], \"title\": \"In January we are closest to the sun\", \"why\": \"A fact against intuition, a proof and a plain explanation.\"}, {\"hook_sid\": 129, \"payoff_sid\": 136, \"end_sid\": 136, \"needs_context\": \"no\", \"kind\": \"surprise\", \"strength\": 3, \"flags\": [], \"title\": \"Sixteen sunrises a day\", \"why\": \"A nice puzzle about whose morning it is, with a mild answer.\"}]}",
+  "reasoning": "",
+  "reported_model": "dev-strong-baseline",
+  "prompt_tokens": null,
+  "cached_tokens": 0,
+  "completion_tokens": null,
+  "finish_reason": null
+ }
+}
