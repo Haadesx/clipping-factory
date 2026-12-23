@@ -706,7 +706,7 @@ def unheard(phrases: Sequence[RawPhrase], speech: Sequence[tuple[float, float]],
 def transcribe_words(pcm: Pcm, engine: Transcriber, cfg: AsrConfig, cache: Path,
                      on_progress: Callable[[float], None] | None = None) -> tuple[list[RawWord], str | None, AsrReport]:
     t0 = time.monotonic()
-    spans_file = cache / ("speech-silero.json" if (cfg.models_dir / SILERO).is_file() else "speech-energy.json")
+    spans_file = cache / ("speech_silero.json" if (cfg.models_dir / SILERO).is_file() else "speech_energy.json")
     if spans_file.is_file():
         speech = [tuple(s) for s in json.loads(spans_file.read_text())]
     else:
