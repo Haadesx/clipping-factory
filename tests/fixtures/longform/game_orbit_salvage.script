@@ -1,0 +1,192 @@
+# Gaming stream: top-down arena game, solo streamer talking to chat, facecam top-right, busy HUD.
+@id game_orbit_salvage
+@title Orbit Salvage: one ship, forty waves
+@niche gaming
+@split holdout
+@scene game_orbit
+@speaker rafe name="Rafe" voice=am_eric speed=1.06
+---
+* game menu
+rafe: Alright, we're live. We're live? Chat, tell me if you can hear me. Give me a, give me something. Okay, good. People can hear me.
+rafe: Welcome to the stream. We are playing Orbit Salvage. It's one ship, it's forty waves, and I've never seen wave thirty. I've heard it's nice.
+rafe: Quick bit of admin. The schedule has changed. It's Mondays and Wednesdays now, because on Fridays I've got five a side football, and I'm, um, I'm terrible at it, but they need a body.
+* game calm
+rafe: So we start off nice and slow. These little grey ones are scrap. You fly over the scrap, you pick up the scrap, you get points. The red ones are not scrap. Do not fly over the red ones.
+* pause 1.8
+* pause 3.0
+rafe: Lovely. There's a nice big bit over there. Come here. Come to me. That's rent, that is.
+* pause 3.5
+rafe: What did I have for dinner? Somebody's asking. I had toast. Don't, don't look at me like that. It was good toast. It had things on it.
+* pause 1.8
+* game hit
+rafe(gain=2): Oh, come on. That was a red one. I literally just said that.
+* pause 1.4
+<<start m1 kind=humor strength=4 | Self-own story that builds and lands; no gameplay knowledge needed>>
+<<hook>>
+rafe(gain=1): So I got recognised in public for the first time this week, and it was awful.
+rafe: I'm in the supermarket, and this kid comes up, he's about twelve, and he goes, are you Rafe? From the stream? And I thought, this is it. This is fame. So I did the voice. I was like, yeah, what's up, legend?
+rafe: And he looks at me, and he looks at my basket, and it is just toast bread, and one single onion. And he goes, my dad said you'd be taller.
+* laugh who=rafe dur=1.4 gap=0.0 gain=1
+rafe(gain=2): His dad watches! His dad has opinions!
+<<payoff>>
+rafe(gap=0.4): And then he asked me to reach something on the top shelf. And I couldn't.
+* laugh who=rafe dur=1.6 gap=-0.1 gain=2
+<<end m1>>
+rafe: I had to get a member of staff. So, hello to his dad. I hope you're well. I hope you're very tall.
+* pause 1.8
+* pause 2.5
+rafe: Somebody's asking about the chair. It's just a chair. It squeaks. If you hear a squeak, that's not a mouse, that's me leaning.
+* pause 3.5
+rafe: Okay, wave six. Wave six is fine. We're good at wave six. Let me pick an upgrade. Um, do we want the shield, or do we want the magnet? Shield, magnet, shield, magnet.
+* pause 1.4
+rafe: Chat says magnet. Chat always says magnet. We're getting the magnet.
+* game calm
+* pause 2.0
+<<start d1 kind=loud_empty strength=2 decoy | Screaming through an easy wave; loudest sustained audio, nothing changes>>
+* game swarm dur=18
+rafe(gain=7, speed=1.16): Here they come! Here they come! Oh, look at them all! Look at them! Boom! Boom! Boom! Get out of here!
+* sfx kind=explosion dur=1.3 gap=-1.2 gain=1
+rafe(gain=7, speed=1.16, gap=-0.5): Boom! And you! And you! And your friend! Yes! Yes! Let's go! Let's go, let's go, let's go!
+* sfx kind=explosion dur=1.3 gap=-0.8 gain=1
+* sfx kind=explosion dur=1.5 gap=-0.6 gain=1
+rafe(gain=7, speed=1.16, gap=-0.8): Come on! Come on, then! Is that all of you? Is that it? Whoa! Whoa! Boom!
+<<end d1>>
+* game calm
+rafe(gap=0.9): Yeah, so, that's wave seven. It's quite an easy one. I just like the noise.
+* pause 1.6
+* pause 3.0
+rafe: Right, so, um, over here we've got, what's that, that's a fuel can. We don't need fuel. I don't think this ship even uses fuel. I've never checked.
+* pause 3.0
+rafe: Does anybody know if you can recycle a kettle? I've got a dead kettle. It's just sitting there. It's looking at me.
+* pause 2.0
+<<start m2 kind=tip strength=4 | Clear general advice from failure, shown in the game, with a reason>>
+<<hook>>
+rafe(gain=1): I got twice as good at this game when I stopped shooting.
+rafe: I'm serious. Everybody's first instinct is to kill everything. So you're always turning towards the danger, and you're always in the middle. And in the middle, it comes from everywhere.
+* game demo dur=10
+rafe: So look. I'm not touching the trigger. I'm just drawing a big circle, around the outside. And they all follow me, and they all end up in one clump, right behind me. And then, one shot.
+* sfx kind=explosion dur=1.4 gap=0.2 gain=0
+<<payoff>>
+rafe(gap=0.1, gain=1): Move first, shoot second. Every time I die, it's because I did it the other way round.
+<<end m2>>
+rafe: That's free. That's a free lesson. Normally that costs, um, also nothing.
+* pause 1.8
+* game hit
+rafe(gain=2): And then I immediately got hit. Great. Great teaching. Ignore that.
+* pause 1.6
+<<start d2 kind=misleading strength=4 decoy context_risk | Sounds like he is quitting for good; it is a bit about one weapon>>
+rafe(speed=0.97, gain=0): So, guys, I'm done. I've thought about it for a long time, and I'm quitting. This is the last time. I'm not doing it any more.
+<<end d2>>
+<<clear d2>>
+rafe(gap=0.9, gain=1): Using the laser. I'm quitting the laser. Look at chat! Look at you all panicking! No, no, I'm not going anywhere. I've got nowhere to go. I just hate the laser.
+rafe: It overheats. It's a bad laser. My brother likes the laser. My brother also likes pineapple in things, so, there you go.
+* pause 2.0
+rafe: It's a bad laser. Um, we're going back to the little pellets. Honest work.
+* pause 2.0
+rafe: Um, hello to the new people. You've joined at a very average time. Nothing's happening. I'm collecting rubbish, in space.
+* pause 3.5
+rafe: Oh, and the sound was a bit low last week. I've turned it up. Or I've turned it down. One of the two. I've moved it.
+* pause 3.0
+rafe: Wave twelve. Okay. It gets a bit busier now. I might go quiet, and if I go quiet, it's not because I'm sad. It's because I'm counting.
+* pause 5.0
+rafe: And that's fine. That's fine. Pick that up. Thank you very much. Lovely bit of scrap.
+* pause 1.8
+<<start d3 kind=hype_no_payoff strength=1 decoy | Promises a secret boss; it is only the pause menu>>
+* game swarm dur=8
+rafe(gain=4, speed=1.12): Wait, wait, wait! Chat! Chat! Did you see that? Oh my days! I think we just found something! I think that's the secret boss! Nobody has ever found the secret boss!
+* game pause
+rafe(gap=1.2, gain=-1, speed=0.98): No. No, I pressed pause. That's, that's the pause menu.
+<<end d3>>
+* game calm
+rafe: It does have a skull on it, in fairness. Why does the pause menu have a skull on it?
+* pause 1.8
+<<start m3 kind=emotional strength=4 | A viewer message that turned into a friendship; quiet tone against game noise>>
+<<hook>>
+rafe(gain=-1, speed=0.99): For the first year of doing this, I had one viewer.
+rafe(gain=-1, speed=0.99): One. I could see the number. It just said one. And I assumed it was me, on my other screen. So I was just talking to nobody, for about ten months.
+* pause 0.8
+rafe(gain=-1, speed=0.98): And one night I said, right, that's it, this is the last one, nobody's here. And a message came up. The first message I ever got. And it said, I'm here. I'm a night nurse. I have you on in my break.
+* pause 1.0
+rafe(gain=-2, speed=0.97): Ten months. She'd just never wanted to interrupt.
+<<payoff>>
+* pause 0.9
+rafe(gain=-1, speed=0.98): So if you've only got one, talk to the one. That's all I've got to say about that.
+<<end m3>>
+* pause 1.2
+rafe: She's in chat now, actually. Hello, Pim. She's a moderator. She's very strict.
+* pause 1.8
+* pause 3.0
+rafe: What are we on? We're on sixteen? Seventeen? The number's right there, Rafe. It's at the top. It says sixteen.
+* pause 4.0
+rafe: There's a cat outside. Sorry. There's just a cat on the wall, looking in. Hello. No? Okay. He's gone. He wasn't impressed.
+* pause 3.5
+rafe: Um, okay. Wave nineteen. I've lost one ship. I've got two ships left. We're doing, we're doing okay. It's not pretty.
+* pause 2.0
+* game hit
+rafe(gain=4, speed=1.1): No! No, not the, ah! Okay. One ship. Last ship. It's fine. It's fine. Is it fine?
+* pause 1.6
+<<start m4 kind=surprise strength=3 | A tiny odd fact about how the game was made, with a payoff visible on screen>>
+<<hook>>
+rafe(gain=1): You know the explosion noise in this game? It's a bag of crisps.
+rafe: It is! The person who made it told me. It's one person, in a flat, with a microphone, stamping on a bag of crisps. Every ship you've ever blown up. Listen.
+* sfx kind=explosion dur=1.5 gap=0.3 gain=2
+<<payoff>>
+rafe(gap=0.4, gain=1): Crisps! You'll never not hear it now. I'm so sorry.
+<<end m4>>
+rafe: I think it was salt and vinegar. I don't know why that matters. It feels like it matters.
+* pause 3.0
+rafe: Okay, this bit's always a bit of a slog. It's just waves and waves of the little orange ones. I'm going to, um, I'm just going to get on with it.
+* pause 5.0
+rafe: Still going. Still here. How's everyone doing? Good? You're all very quiet. I'm very quiet. It's a quiet one.
+* pause 4.0
+* game last_life dur=40
+rafe(gain=1): Okay. Here we go. Wave twenty nine. This is the furthest I've ever been. This is where I always die.
+* pause 1.8
+<<start m5 kind=clutch strength=5 | Last ship, shield gone, squeezes through a closing gap, clears the wave; huge release>>
+<<hook>>
+rafe(gain=2, speed=1.1): I've got no shield, no bombs, and one ship. And they're closing the circle. They're closing the circle!
+* pause 1.4
+rafe(gain=1, speed=1.1): Don't shoot. Don't shoot. Move first. Move first.
+* pause 1.8
+rafe(gain=3, speed=1.14): There's a gap. There's a gap! It's tiny! It's closing! It's closing!
+* pause 0.6
+* game squeeze
+* sfx kind=whoosh dur=0.8 gain=2
+rafe(gain=7, speed=1.14, gap=-0.2): I'm through! I'm through! They're all behind me! They're all in one clump! And, shoot!
+* game win
+* sfx kind=explosion dur=1.8 gap=-0.1 gain=3
+* sfx kind=win dur=2.0 gap=-0.9 gain=2
+rafe(gain=8, speed=1.14, gap=-1.9): Yes! Yes! Get in! Get in! Wave thirty! We're on wave thirty! Oh my days!
+<<payoff>>
+* laugh who=rafe dur=1.6 gap=-0.1 gain=3
+rafe(gain=5, speed=1.08): I nearly threw the controller! I've got one ship, and no shield, and I didn't even breathe!
+<<end m5>>
+* game calm
+* pause 1.0
+rafe(gain=1): Oh, I'm sweating. I'm genuinely sweating. Pim says breathe. Thank you, Pim.
+* pause 1.6
+rafe: Let me just wipe my hands. Hold on. That's disgusting. Don't look at that.
+* pause 2.5
+rafe: So this is wave thirty. It is nice. It's got stars. They've put more stars in.
+* pause 1.2
+* game hit
+* game over
+rafe(gap=0.4, gain=-1): And I'm dead.
+* pause 1.5
+<<start d4 kind=needs_context strength=2 decoy context_from=m1 | Callback to the supermarket story>>
+rafe(gain=1): Do you know what it was? I wasn't tall enough.
+* laugh who=rafe dur=1.5 gap=0.0 gain=2
+rafe(gain=2): Tell your dad! Tell your dad I got to wave thirty!
+<<end d4>>
+* pause 1.0
+rafe: Okay, that's going to do it. That's a new record. I'm going to go and have, um, more toast, probably.
+<<start m6 kind=disagreement strength=3 | Takes on a chat message about easy mode; clear stance, reason, joke to finish>>
+<<hook>>
+rafe(gain=1): Oh, hang on, no. Somebody's just said that easy mode isn't really playing the game. I'm not having that.
+rafe(gain=2, speed=1.08): My mum plays on easy mode. My mum has got bad wrists, and she has finished more games than anyone in this chat. She's finished them! She's seen the endings! You've got two hundred games, and you've seen the first hour of all of them.
+rafe(gap=0.5, gain=1): You bought it. You play it. If you're having fun, you're doing it properly.
+<<payoff>>
+rafe(gap=0.4, gain=1): And if my mum was here, she'd ban you.
+<<end m6>>
+rafe: She's not here. Pim's here. Pim, use your judgement.
+rafe: Right, that's me. Monday. Same place. Bring snacks. Um, if anybody works out the kettle thing, let me know. Good night. Good night. How do I end this? There it is.

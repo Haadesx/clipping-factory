@@ -1,0 +1,163 @@
+# Educational screen-share. Terminal output was produced by CPython 3.12 and is checked by a test.
+@id talk_numbers
+@title Why computers are bad at small change
+@niche education
+@split holdout
+@scene talk_screen
+@speaker owen name="Owen Pell" voice=bm_george speed=1.02
+@speaker tamsin name="Tamsin, moderator" voice=af_kore speed=1.0 offscreen
+---
+* term clear
+owen: Okay, I think that's sharing. Can you see my screen? Tamsin, can you see my screen?
+tamsin(gain=-4): We can see it. It's very small, though.
+owen: It's very small. Okay. Let me, um, make that bigger. There. How's that?
+tamsin(gain=-4): That's better. Thank you.
+owen: Brilliant. So, hi, I'm Owen. I look after billing systems, which I know sounds thrilling. This is a lunchtime session, so please eat, I won't be offended. Um, keep yourself on mute if you're eating something crunchy.
+owen: It's being recorded. If you need to drop off, drop off. Questions in the chat, and Tamsin will shout at me.
+tamsin(gain=-4): I will shout at him.
+owen: She will. So, today is about numbers. And why, um, why the computer is a bit rubbish with small change.
+<<start d1 kind=hype_no_payoff strength=1 decoy | Big talk about a secret trick, then it is postponed and never shown>>
+owen(gain=3, speed=1.08): Now, at the end, I'm going to show you one trick that will absolutely blow your mind! It is unbelievable! Every single one of you is going to want to stay for this!
+owen(gap=0.5, gain=-1, speed=0.97): Um, actually, no, I took that out, because it didn't work this morning. So, never mind. Forget the trick.
+<<end d1>>
+tamsin(gain=-3): Great sell.
+owen: Thank you, Tamsin. Right. Let's just start.
+* pause 0.4
+<<start m1 kind=surprise strength=5 | Asks the simplest sum there is and shows the computer getting it wrong, then explains why>>
+<<hook>>
+owen(gain=1): I'm going to ask a computer that cost me two thousand pounds to add nought point one and nought point two.
+* term type 0.1 + 0.2
+* pause 1.6
+* term out 0.30000000000000004
+* pause 0.5
+owen(gap=0.1): Nought point three, nought nought nought nought, and then, right at the end, a four. Where did the four come from?
+owen: It's not a bug, and it's not this computer. Yours does it too. The computer counts in twos, not in tens. And one tenth, in twos, never ends. It's like writing a third as nought point three three three. At some point you have to stop writing.
+<<payoff>>
+owen: So it stops. It rounds. And that four at the end is the bit of paper it ran out of.
+<<end m1>>
+owen: And, um, if you want to see what it really stored, you can ask it. This is the actual number that's in there when you type nought point one.
+* term type from decimal import Decimal
+* term out
+* term type Decimal(0.1)
+* pause 1.2
+* term out Decimal('0.1000000000000000055511151231257827021181583404541015625')
+* pause 0.8
+owen: Which is, uh, long. It's long. I'm not going to read it out. I did read it out once, and people left.
+owen: Halves are fine, though. Halves, quarters, eighths. Anything you can make by folding a piece of paper in half.
+* term type 0.5 + 0.25 == 0.75
+* pause 0.8
+* term out True
+owen: There you go. True. Exactly true. No funny business.
+* pause 0.4
+<<start d2 kind=misleading strength=3 decoy context_risk | The claim is presented as fact, then immediately called wrong; harmful alone>>
+owen(gain=2): So computers can't do maths. Floating point is broken, it has always been broken, and you should never trust a number that comes out of a computer.
+<<end d2>>
+<<clear d2>>
+owen(gap=0.7): That's what people say when they see this. And it's completely wrong. It's not broken. It does exactly what it promises, every time, on every machine. It promises you about sixteen good digits. We just never read the promise.
+owen: Sixteen digits is, it's plenty. It's plenty for building a bridge. It's a problem when you compare things, and it's a problem when you count money.
+owen: Um, sorry, I just need to move this window. There's a little box in the way, and I can't, hold on. It's following me. Okay. It's gone to the other side. That's fine. It can live there.
+* pause 0.8
+tamsin(gain=-3): There's a question. Somebody is asking if this is only Python.
+owen: No, it's nearly everything. It's a standard. It's from nineteen eighty five. So your phone does it, your browser does it, the, um, the thermostat probably does it.
+<<start m2 kind=emotional strength=4 | A first-job story with stakes, a turn and a lesson from a person rather than a rule>>
+<<hook>>
+owen(speed=0.98): In my first job, I spent two nights looking for one penny.
+owen: We sent out about nine thousand invoices, and the total was a penny out. One penny. And I was twenty three, and I was sure they'd fire me, so I didn't tell anyone. I just stayed. I had a sleeping bag under the desk.
+owen(speed=0.95, gain=-1): On the second night, the cleaner, she was called Bea, she asked me what I'd lost. And I said, a penny. And she put her hand in her pocket, and she put a penny on my desk.
+* pause 0.7
+owen(speed=0.95): And I laughed for about ten minutes, and then I went home, and in the morning I told my boss. And he said, oh, yes, it does that.
+<<payoff>>
+* pause 0.5
+owen(speed=0.94): Two nights. All I had to do was say it out loud. I've still got the penny.
+<<end m2>>
+tamsin(gap=0.4, gain=-3): That's actually lovely.
+owen: It's on the shelf. It's up there. You can't see it. It's, uh, behind the plant.
+* pause 0.4
+owen: So let me show you what happened, because it's, um, it's quite easy to do. I add ten pence, ten times. That should be one pound.
+* term type t = 0.0
+* term out
+* term type for _ in range(10): t += 0.1
+* term out
+* term type t
+* pause 0.8
+* term out 0.9999999999999999
+owen: Nought point nine nine nine nine nine, and so on. Not one. And if your code says, is the total equal to one, the answer is no.
+<<start m3 kind=tip strength=5 | The single most useful rule in the talk, with a demonstration>>
+<<hook>>
+owen(gain=1): If you only remember one thing, never store money as pounds. Store it as pennies.
+owen: Don't write nineteen pounds ninety nine as nineteen point nine nine. Write one thousand, nine hundred and ninety nine. A whole number. Whole numbers don't have this problem at all. Not a small problem. None.
+* term type 1999 * 3
+* pause 0.6
+* term out 5997
+owen: Three of them. Five thousand, nine hundred and ninety seven. Exactly. You only put the dot back in at the very end, when a human wants to look at it.
+<<payoff>>
+owen: Count in pennies, and show in pounds. That's it. That would have saved me two nights and a sleeping bag.
+<<end m3>>
+tamsin(gain=-3): Somebody's asked, what if you need to split a bill three ways?
+owen: Oh, good question. So, you can't split a penny. If it's ten pounds between three, somebody pays three pounds thirty four, and the other two pay three pounds thirty three. You just have to decide who. We always pick the first person. Sorry to the first person.
+owen: Um, some currencies don't have pennies, or they've got three decimal places, so check that. But the idea's the same. Smallest unit, whole number.
+<<start d3 kind=loud_empty strength=1 decoy | Notification noise, shouting and fumbling; loud and fast but empty>>
+* sfx kind=alarm dur=2.4 gain=-3
+owen(gain=6, speed=1.12, gap=-1.6): Oh, no! No, no, no! Sorry! Sorry, that's my alarm! That's the alarm on my phone! Where is it? Where's the phone?
+* sfx kind=alarm dur=2.4 gain=-2
+tamsin(gain=4, gap=-2.2, speed=1.08): It's very loud! Owen! It's really, really loud!
+owen(gain=6, speed=1.12, gap=-0.6): I know it's loud! I can hear that it's loud! It's under the, it's under something! Got it! Got it! It's off!
+<<end d3>>
+owen: That was my lunch alarm. To remind me to eat lunch. At which I'm now talking.
+tamsin(gain=-3): Very efficient.
+<<start m4 kind=humor strength=4 | Quick comic two-hander about a value called not a number, with a visible punchline on screen>>
+<<hook>>
+owen: There is a number in here called not a number.
+tamsin(gap=0.3, gain=-2): Is it a number?
+owen(gap=0.1): So, let's ask. What type of thing is not a number?
+* term type type(float('nan'))
+* pause 0.6
+* term out <class 'float'>
+owen(gap=0.3): It's a number.
+* laugh who=tamsin dur=1.4 gap=-0.1 gain=-1
+tamsin(gain=-1): Not a number is a number?
+owen(gain=1): Not a number is a number! And it gets worse. Is it equal to itself?
+* term type float('nan') == float('nan')
+* pause 0.6
+* term out False
+<<payoff>>
+owen(gap=0.3): It doesn't even believe in itself.
+* laugh who=tamsin dur=2.0 gap=0.0 gain=2
+* laugh who=owen dur=1.2 gap=-1.4 gain=0
+<<end m4>>
+tamsin(gain=-3): I feel sorry for it now.
+owen: Everybody does. There is a good reason for it. It's so that errors don't quietly match each other. But, um, yes. Poor thing.
+* pause 0.4
+owen: Right, rounding. Quick one. What's two and a half, rounded? At school I was told, half goes up. So, three.
+* term type round(2.5), round(3.5)
+* pause 1.0
+* term out (2, 4)
+owen: Two. And three and a half goes to four. It goes to the nearest even number. If you always go up, then over a million sums you drift up. This way, it evens out. It's, um, it's literally evens.
+<<start m5 kind=surprise strength=4 | Scientists renamed human genes because of a spreadsheet; self-contained and surprising>>
+<<hook>>
+owen(gain=1): This next one is my favourite. Scientists had to rename human genes, because of a spreadsheet.
+tamsin(gap=0.3, gain=-2): They did not.
+owen: They did! There was a gene whose short name was March one. As in M, A, R, C, H, and a one. You type that into a spreadsheet, and it goes, ah, lovely, a date. And it changes it to the first of March. And it doesn't tell you.
+owen: And in twenty sixteen, somebody went and checked the published papers that came with those gene lists, and around one in five had errors like that in them. Real papers. In journals.
+owen: So in twenty twenty, the committee that names genes gave up, and changed the names.
+<<payoff>>
+owen(gap=0.4): It was easier to rename bits of the human body than to fix the spreadsheet.
+<<end m5>>
+tamsin(gap=0.2, gain=-2): That's incredible. That's really depressing, and incredible.
+owen: That's my whole job. Depressing, and incredible.
+* pause 0.5
+owen: And then, um, very briefly, big numbers. If you go up far enough, it stops being able to count by one.
+* term type 2.0**53 + 1 == 2.0**53
+* pause 0.8
+* term out True
+owen: So that says nine thousand million million, plus one, is the same as itself. It's run out of digits. If you've got very long customer numbers, store them as text. Please.
+<<start d4 kind=needs_context strength=2 decoy context_from=m2 | Callback to the cleaner's penny; no meaning without the earlier story>>
+owen(gain=1): And if you do lose a penny, don't get a sleeping bag. Just ask Bea.
+* laugh who=tamsin dur=1.3 gap=0.0 gain=0
+tamsin(gain=1): Just ask Bea! Everybody needs a Bea!
+<<end d4>>
+owen: Um, what else have I got? I had a slide about dates, but, honestly, dates are a whole other lunch. Dates are a bad lunch. We'll do dates in the spring.
+owen: I think that's time. Is that time?
+tamsin(gain=-3): That's time. There's one more in the chat, and it just says, hungry.
+owen: That's fair. That's not really a question. Um, the notes are in the usual folder. I'll fix the font size next time. Thanks, everyone. Bye. How do I, how do I stop this? Is it the red one?
+tamsin(gain=-3): It's the red one.

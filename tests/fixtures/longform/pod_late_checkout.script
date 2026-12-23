@@ -1,0 +1,169 @@
+# Two-person podcast, one locked wide shot, no cuts.
+@id pod_late_checkout
+@title Late Checkout: the bakery that sold too much
+@niche podcast
+@split holdout
+@scene podcast_wide
+@speaker imogen name="Imogen Vale" voice=bf_emma speed=1.0
+@speaker dez name="Dez Marlow" voice=am_fenrir speed=1.02
+---
+imogen: Good evening, or good morning, or whatever it is where you are. This is Late Checkout. I'm Imogen Vale, and we've got one camera tonight, because the other camera is, well, it's in a bag, on a bus, somewhere.
+dez: Goodbye, camera.
+imogen: Goodbye, camera. If you find it, it's a small black bag with a sticker of a lemon on it. Um, please send it home.
+imogen: My guest is Dez Marlow. Dez had a bakery, and now Dez does not have a bakery, and he has very kindly agreed to talk about the bit in the middle.
+dez: That's the nicest anyone has ever put it.
+imogen: So, how are you? How was the journey?
+dez: It was fine. It was, um, two trains. The first train was late, so I ran for the second train, and then the second train was also late, so I'd run for nothing. I was just sweaty on a platform.
+imogen: Classic. Did you eat?
+<<mark sandwich>>
+dez: I had half of a sandwich. I'm saving the other half. It's in my coat.
+* laugh who=imogen dur=1.0 gap=-0.1 gain=-3
+imogen: We may come back to the sandwich. So, take us to the beginning. Where was the shop?
+dez: It was on a corner, opposite a dentist, which, uh, looking back, was either very smart or very stupid. It used to be a key cutting place. It was tiny. You could touch both walls. I could, anyway.
+imogen: And you'd baked before?
+dez: I'd worked in kitchens, yeah. Never on my own. I had some savings, I had a loan, and I had a very old oven called Brenda.
+imogen: Of course you did.
+* pause 0.4
+<<start m1 kind=surprise strength=5 | Paradox stated up front (the best month killed the shop) then explained step by step>>
+<<hook>>
+dez(gain=1): The thing nobody believes is that our best month ever is what killed us.
+imogen(gap=0.25): Your best month?
+dez: December. We sold more in that month than in the whole of the summer. There were queues. People were taking pictures of the queue. I thought, this is it. We've made it.
+dez: But the big orders were offices, and offices pay you in sixty days. The flour man wants paying on Friday. The butter wants paying on Friday. I'd hired two people, and they, quite reasonably, also wanted paying on Friday.
+imogen(gap=-0.2, gain=-3): Oh no.
+dez: So the more we sold, the less money we had. Every single order made it worse. I was standing in a full shop, with a queue out of the door, looking at my phone, and there was eleven pounds in the account.
+imogen(gap=0.4, gain=2): Eleven pounds!
+<<payoff>>
+dez(gap=0.15): We didn't go bust because nobody came. We went bust because everybody came at once.
+<<end m1>>
+imogen(gap=0.6): That's horrible. That's genuinely horrible. I didn't know that could happen.
+dez: Neither did I! There's a, there's a word for it. Overtrading. Somebody told me the word about three months after I needed it.
+imogen: That's when you always get the word.
+dez: Yeah. Exactly. That's when the word turns up.
+* pause 0.5
+imogen: I should do the boring bit. If you like the show, tell a friend. If you don't like the show, tell an enemy. There's a newsletter. It comes out on Thursdays, or, it's supposed to come out on Thursdays.
+dez: What's in it?
+imogen: Um. Links, mostly. Links, and an apology for last Thursday.
+<<start d1 kind=hype_no_payoff strength=1 decoy | Announces a shocking secret; the secret is trivial and the thread is dropped>>
+dez(gain=3, speed=1.08): Oh! Oh, I have to tell you this! This is insane. You are not going to believe this. This is the craziest thing that has ever happened to me!
+imogen(gap=0.05, gain=3, speed=1.05): What? What is it? Tell me!
+dez(speed=0.95): So on the train, right, there was a man, and he had a hat. And I thought, I know that hat. And, um. And then he got off.
+imogen(gap=0.9): And?
+dez(gain=-1): No, that's it. It was a different hat, I think.
+<<end d1>>
+imogen: Wow. Okay. We'll edit that. We won't edit that.
+dez: It felt bigger on the train.
+<<start m2 kind=humor strength=4 | Escalating kitchen disaster with a sharp last line>>
+<<hook>>
+imogen: What was the worst thing you ever sold somebody?
+dez(gap=0.4): I sold a man a wooden spoon.
+imogen(gap=0.2): In a bakery?
+dez: Inside a loaf. I'd been up since two in the morning. I'm mixing the sourdough, the phone rings, I put the spoon down, I pick the dough up, and I do not think about that spoon again for nine hours.
+* laugh who=imogen dur=1.3 gap=-0.15 gain=0
+dez: And then this man comes back in, very calm, and he puts the loaf on the counter, and there's a handle sticking out of it. Like a lolly.
+imogen(gap=0.05, gain=3): No! What did you say?
+<<payoff>>
+dez(gap=0.3): I said, that's four pounds extra.
+* laugh who=imogen dur=2.4 gap=-0.05 gain=3
+* laugh who=dez dur=1.5 gap=-1.8 gain=1
+<<end m2>>
+imogen: Did he pay?
+dez: He bought another one. He became a regular. He used to tap them first.
+imogen: He used to tap them. Oh, that's good.
+* pause 0.5
+imogen: So, um, a listener called Bram has written in. Bram says, love the show, what's that humming noise? And Bram, we don't know. We think it's the fridge. It might be the building.
+dez: I can hear it now.
+imogen: You can always hear it, once you've heard it. I'm so sorry, everybody.
+dez: It's sort of a B flat.
+imogen: It is a B flat. Nobody's ever said that before. We had a man in to look at the fridge, and he said, that's a fridge.
+* pause 0.6
+imogen: Uh, let me look at my notes. I've written, ask about yeast. I don't know why I've written that. Do you have anything to say about yeast?
+dez: It's alive. It's in a good mood when it's warm. That's really all I've got.
+imogen: Same as me, then.
+dez: Same as everyone.
+<<start d2 kind=misleading strength=3 decoy context_risk | Clipped alone it reads as advice to stop paying staff; he is describing the mistake he made>>
+imogen: So when it got bad, what did you do?
+dez(gain=1): I stopped paying my staff. It's the easiest money you'll ever save. You just look sad and say, next week, and they say, okay.
+<<end d2>>
+<<clear d2>>
+dez(gap=0.7, gain=-2, speed=0.94): And that's the thing I'm most ashamed of. It was two weeks. I paid it all back, I sold the van to do it, but I should never, ever have done that. If you can't make payroll, you're already closed. You just haven't told anybody.
+imogen(gain=-1): Did they forgive you?
+dez: One of them did. One of them didn't, and she's right.
+* pause 0.7
+<<start m3 kind=emotional strength=5 | Last day of the shop; quiet, specific, complete>>
+<<hook>>
+dez(speed=0.92, gain=-2): On the last day, I didn't tell anyone it was the last day.
+imogen(gap=0.5, gain=-4): Why not?
+dez(speed=0.9, gain=-2): I couldn't say it out loud. So I just opened up as normal. And there was a little girl who used to come in every Saturday, with her granddad, and she always had the same thing. A cinnamon bun, cut in half, so they could share it.
+* pause 0.5
+dez(speed=0.9, gain=-3): And she paid with her own money, in coins, and she counted it all out on the counter, and she said, see you next week.
+* pause 1.1
+dez(speed=0.86, gain=-4): And I said, see you next week.
+* pause 1.4
+imogen(speed=0.9, gain=-4): Oh, Dez.
+<<payoff>>
+dez(gap=0.5, speed=0.9, gain=-3): I locked the door, and I sat on the floor next to the oven until it went cold.
+<<end m3>>
+* pause 1.2
+imogen(gain=-2): Thank you for telling me that.
+dez(gain=-2): Yeah. No. It's, um. It's all right. It was a while ago.
+imogen: Do you want the other half of your sandwich?
+<<start d3 kind=needs_context strength=2 decoy context_from=sandwich | Laugh depends on the sandwich set up in the first minutes>>
+dez(gain=2): I do, actually! I've been thinking about it the whole time! It's still in the coat!
+* laugh who=imogen dur=1.9 gap=-0.1 gain=3
+imogen(gap=-0.3, gain=2): Of course it is! Go on! Go and get it!
+* laugh who=dez dur=1.2 gap=-0.4 gain=1
+<<end d3>>
+* pause 0.8
+imogen: He's got it. He's got the sandwich. For anybody just listening, there is now a sandwich.
+dez: It's a bit flat.
+<<start m4 kind=tip strength=5 | One memorable rule with the reason and an example of using it>>
+imogen: If somebody listening is about to open a shop tomorrow, what do you tell them?
+<<hook>>
+dez(gain=1): Write down the day you'll quit, before you open the door.
+imogen(gap=0.3): That sounds like planning to fail.
+dez: It's the opposite. Write it on paper. If there's less than this much in the bank on this date, I stop. And give it to somebody who loves you and isn't scared of you. For me that's my sister.
+dez: Because on the day, you won't be able to do it. You'll be tired, you'll be proud, and you'll say, one more month. I said one more month five times. One more month cost me more than the whole shop did.
+imogen(gap=0.4): So you decide while you're calm.
+<<payoff>>
+dez: You decide while you're calm, because the person who has to do it won't be.
+<<end m4>>
+imogen: That's, um. I'm writing that down. I'm actually writing that down.
+dez: Do you want me to say it again?
+imogen: No, I've got it. Decide while you're calm. Something, something, sister.
+* pause 0.5
+<<start d4 kind=loud_empty strength=1 decoy | Shouting about the kettle; loud and fast with nothing in it>>
+imogen(gain=6, speed=1.12): Oh, the kettle! The kettle! It's the kettle! Is it the kettle?
+dez(gain=6, speed=1.12, gap=-0.4): It's the kettle! It's boiling! It's right there! It's going everywhere!
+imogen(gain=6, gap=-0.5, speed=1.1): Get the plug! The plug! Pull the plug! No, the other plug!
+dez(gain=6, gap=-0.5, speed=1.1): Got it! Got it, got it! Okay! Okay! It's off! It's off!
+<<end d4>>
+imogen: So that was the kettle.
+dez: That was the kettle. We're fine.
+<<start m5 kind=disagreement strength=3 | Clear opposing views on passion; ends in a joke at both their expense>>
+<<hook>>
+imogen(gain=1): I still think you should only do a thing like that if you love it.
+dez(gap=0.1, gain=1): No. Sorry. No. I think that's terrible advice. I loved it, and that's why I didn't look at the numbers. If I'd been a bit bored, I'd have been fine.
+imogen(gain=1): But if you're bored, you don't get up at two in the morning!
+dez(gap=0.05, gain=1): You do if there's a wage! Nurses get up. Bus drivers get up. Nobody asks the bus driver if this is his passion.
+imogen(gap=0.3): Would you do it again, though?
+dez(gap=1.0, gain=-1): Tomorrow. I'd do it tomorrow.
+<<payoff>>
+imogen(gap=0.1, gain=3): Because you love it!
+* laugh who=dez dur=1.5 gap=0.05 gain=2
+dez(gap=-0.2): Oh, that's not fair.
+<<end m5>>
+imogen: I rest my case. I don't usually get to do that.
+dez: You've been waiting for that.
+imogen: Since about ten past. So what now? What are you doing these days?
+dez: I teach. Two evenings a week, in a community kitchen. It's mostly bread. There's a man in the class called Terry who is, um, very keen on seeds.
+imogen: We all know a Terry.
+dez: Everybody knows a Terry. He brings his own seeds. He's got a little tin. And, um, there's a lady who only wants to make flat things, so we do a lot of flat things.
+imogen: What counts as a flat thing?
+dez: Pizza. Pitta. Things that went wrong. And I do the accounts for a friend's café, which, yes, I know. I know.
+imogen: No, I think that's perfect. That's exactly who should do it.
+* pause 0.4
+imogen: Right, um, we've got a train to catch. You've got a train to catch. I live here. Thank you so much for doing this.
+dez: Thanks for having me. Sorry about the crumbs.
+imogen: If you've seen the camera, lemon sticker, small black bag. If you are the camera, come home. Good night, everybody.
+dez: Night. Check your loaves.
