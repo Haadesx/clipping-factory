@@ -412,12 +412,12 @@
       "creator_id": null,
       "url": "https://contentrewards.com/c/campaigns/8b5b59b6-2171-4353-a148-f8b52c4b0dba",
       "status": "active",
-      "rate_per_1k_micros": 1000000,
+      "rate_per_1k_micros": 500000,
       "flat_fee_micros": null,
       "budget_total_micros": 7500000000,
-      "budget_remaining_micros": 4927280000,
-      "min_views": 3000,
-      "max_payout_per_clip_micros": 300000000,
+      "budget_remaining_micros": 4858630000,
+      "min_views": 5000,
+      "max_payout_per_clip_micros": 200000000,
       "max_payout_per_participant_micros": null,
       "platform_fee_bps": 1000,
       "platforms": [
@@ -440,7 +440,7 @@
       "max_duration_s": null,
       "acceptance_rate": null,
       "payout_delay_days": 10,
-      "rules_text": "Run by ClipLaunch on Content Rewards. Rate is before the 10% creator fee. Minimum payout $3.00 per clip per platform, so about 3,000 views are needed before anything is paid (derived). Listing page showed a $0.50-$1.50 range the same day. YouTube minimum is $4.00. 122 clippers joined. Brief files and some rules are locked until a clipper joins, so AI, automation and cross-posting terms are unknown unless stated here. One post may be submitted to one campaign only, within 30 minutes of posting.",
+      "rules_text": "Run by ClipLaunch on Content Rewards. Rate is before the 10% creator fee. Rates differ by platform: TikTok and Instagram $1.50 (minimum $3.00, cap $300, so about 2,000 views); YouTube $0.50 (minimum $2.50, cap $200, so about 5,000 views). The numeric fields hold the lowest rate, YouTube. Corrected 2026-12-23 from a live read of the page. 122 clippers joined. Brief files and some rules are locked until a clipper joins, so AI, automation and cross-posting terms are unknown unless stated here. One post may be submitted to one campaign only, within 30 minutes of posting.",
       "evidence": [
         {
           "url": "https://contentrewards.com/c/campaigns/8b5b59b6-2171-4353-a148-f8b52c4b0dba",
@@ -2123,7 +2123,7 @@
       "max_duration_s": null,
       "acceptance_rate": null,
       "payout_delay_days": null,
-      "rules_text": "Pool split by share of approved views; no pay under 1,000,000 approved views per clipper. AI rule conflicts: the requirements say \"Video can feature AI Generated content\" but the closing rules ban AI-generated content, so AI permission is recorded as unknown. The rules page read was a stored copy from 2026-10-27; the listing page shows it live and closing 21 January 2027. A related $25,000 pool drew about 284M views, about $0.09 per 1,000. Fresh accounts are allowed and explained on the page. Submit within 30 minutes. Videos that miss any requirement are not approved.",
+      "rules_text": "Pool split by share of approved views; no pay under 1,000,000 approved views per clipper. AI rule conflicts: the requirements say \"Video can feature AI Generated content\" but the closing rules ban AI-generated content, so AI permission is recorded as unknown. A live read on 2026-12-23 confirms both AI statements. The Content Rewards page says it launched the day before, with 541 creators, and shows no end date; 21 January 2027 came from a listing and was not reconfirmed. The previous $25,000 round reached 439.4M views and 3,584 creators, about $0.057 per 1,000 before the fee. Fresh accounts are allowed and explained on the page. Submit within 30 minutes. Videos that miss any requirement are not approved.",
       "evidence": [
         {
           "url": "https://reachclipping.com/Lacy",

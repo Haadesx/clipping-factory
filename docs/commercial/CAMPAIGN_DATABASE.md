@@ -27,7 +27,7 @@ The marketplace takes 10% of creator earnings on per-view and pool campaigns. [S
 | [Gurudev Podcast Clipping](https://contentrewards.com/c/campaigns/cfdca3fe-26df-4679-bae7-7ed4542a2703) | Gurudev / Art of Living | $1.25 | $7,036.01 / $9,600 | 1,000 | $250 | IG,YT,X | none stated | UNKNOWN | none stated |
 | [$10,000 TimTheTatMan Gaming Campaign](https://contentrewards.com/c/campaigns/4e8f7d3a-4582-4323-a4e9-56b8a5403ab5) | TimTheTatMan | $1.00 | $7,512.90 / $10,000 | 10,000 | $750 | TT,IG,YT,X | none stated | UNKNOWN | none stated |
 | [Topps Pool Campaign](https://contentrewards.com/c/campaigns/a963538b-9765-494b-a1e1-2aa50628879e) | Topps | pool | UNKNOWN / $10,000 | UNKNOWN | UNKNOWN | TT,IG,YT | none stated | UNKNOWN | 2027-01-15 |
-| [Terror on Tubi Clipping](https://contentrewards.com/c/campaigns/8b5b59b6-2171-4353-a148-f8b52c4b0dba) | Tubi | $1.00 | $4,927.28 / $7,500 | 3,000 | $300 | TT,IG,YT | none stated | UNKNOWN | none stated |
+| [Terror on Tubi Clipping](https://contentrewards.com/c/campaigns/8b5b59b6-2171-4353-a148-f8b52c4b0dba) | Tubi | $0.50 YT; $1.50 TT, IG | $4,858.63 / $7,500 | 5,000 YT; 2,000 TT, IG | $200 YT; $300 TT, IG | TT,IG,YT | none stated | UNKNOWN | none stated |
 | [TUCKER CARLSON CLIPPING](https://contentrewards.com/c/campaigns/d286059b-767b-4b53-a807-8a965c3b6fca) | Not stated (Tucker Carlson video) | $1.00 | $5,000 / $5,000 | 3,000 | $150 | TT,IG,YT | none stated | UNKNOWN | none stated |
 | [Samsung Galaxy Foldable Phone Clipping Campaign](https://contentrewards.com/c/campaigns/491167cf-de51-4f1a-aa8a-e2d5dd1b3dad) | Samsung (promoted brand; sponsor not named outright) | $2.00 | $3,218.66 / $15,000 | 1,000 | $500 | TT,IG,YT | 20%+ US, UK, AU audience | UNKNOWN | none stated |
 | [Sad Baby X Nook Nooks Clipping](https://contentrewards.com/c/campaigns/b069e7cb-f580-48b5-9a0c-87b9f74678a5) | Sad Baby / Nook Nooks (toys) | $1.75 | $10,410.57 / $20,000 | 1,000 | $500 | TT,IG | none stated | UNKNOWN | none stated |
@@ -184,7 +184,7 @@ Paused Content Rewards campaigns with public results: [S1] (2026-12-23, high)
 ## Competition
 
 - FACT: the median listed campaign had 41 creators, and median spend per creator was $32. [S5] (2026-12-23, high)
-- FACT: pools pay far less per view. Lacy's $25,000 pool drew 2,784 creators and about 284M views, or about $0.09 per 1,000. CORE's $20,000 pool worked out at about $0.10. [S20] (2026-12-23, medium)
+- FACT: pools pay far less per view. Lacy's $25,000 pool stood at 2,784 creators and about 284M views in one marketplace snapshot, about $0.09 per 1,000. The round that closed on 21 December had 3,584 creators, 29,249 approved clips and 439.4M views the day before: $0.057 per 1,000, or $0.051 after the fee. A new $30,000 round opened about 22 December and showed 541 creators within a day. CORE's $20,000 pool worked out at about $0.10. [S20] (2026-12-23, medium)
 - REPORTED: Vyro launched at $3 per 1,000 views and now lets each campaign set its own rate. [S21] (2026-12-23, medium) An agency founder has said a million views can cost "a hundred dollars to a thousand dollars", which is $0.10 to $1.00 per 1,000. [S22] (2026-12-23, medium)
 - REPORTED by the vendor: over 3 million people signed up and about 600,000 have posted. [S23] (2026-12-23, low)
 - REPORTED by the vendor: the top 20 campaigns took 79% of views, at about $0.55 per 1,000. [S23] (2026-12-23, medium)

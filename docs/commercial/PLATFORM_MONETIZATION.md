@@ -31,9 +31,9 @@ Long-form YouTube pays $1,250-5,500 per million views in case 3 and $0 expected 
 
 | Platform | To start earning | What ends it for a clip channel | Posting by API |
 |---|---|---|---|
-| YouTube | Until 2027-01-31: 1,000 subscribers and 4,000 hours or 10M Shorts views in 90 days. From 2027-02-01 new entrants: 8,000 hours or 20M Shorts views, and Shorts pool pay needs 10M qualified views per 90 days | Reused content (whole channel), spam policy on mass low-change uploads, reach cuts on re-uploads | 100 uploads a day by default. Since 2026-11-02 a missing privacy value publishes **publicly**: always set it |
+| YouTube | Until 2027-01-31: 1,000 subscribers and 4,000 hours or 10M Shorts views in 90 days. From 2027-02-01 new entrants: 8,000 hours or 20M Shorts views, and Shorts pool pay needs 10M qualified views per 90 days | Reused content (whole channel), spam policy on mass low-change uploads, reach cuts on re-uploads | 100 uploads a day by default. Since 2026-11-02 a missing privacy value publishes **publicly** unless the channel's own settings say private: always set it |
 | TikTok | 10,000 followers, 100,000 views in 30 days, videos over one minute | Unoriginal content is ineligible for For You | Tools that upload to accounts "you or your team manages" are not accepted; unaudited clients post privately only |
-| Instagram | Limited, invitation-only bonus; 5M views in 3 months | Ten unenhanced reposts in 30 days removes the account from recommendations, unless licensed | 100 posts per 24 h (the page also says 50) |
+| Instagram | Limited, invitation-only bonus; 5M views in 3 months | Ten unenhanced reposts in 30 days removes the account from recommendations; only publishers Instagram has itself identified as licensed are exempt | 100 posts per 24 h (the page also says 50) |
 | Facebook | Invitation only | Templated or automated mass production; "coordinated distribution of content, often for compensation" | 30 reels per 24 h, Pages only, 3-90 s |
 | X | 500 verified followers, Premium, 500,000 verified Home impressions in 90 days | Content "created or posted using automated means" is ineligible; similar posts across accounts are banned | $0.015 a post, $0.20 with a link |
 | Snapchat | 50,000 followers, 15,000 view hours in 28 days, Snap Star | Reactions need your face on screen | Allowlist only |

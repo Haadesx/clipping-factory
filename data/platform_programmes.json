@@ -773,7 +773,7 @@
   "rpm_high_usd": null,
   "rpm_confidence": null,
   "retroactive": false,
-  "reused_content_rule": "Original content only; aggregator accounts excluded. 10 or more unenhanced posts of others' content in 30 days removes the account from recommendations, except with a licence or explicit permission. Branded, boosted and collaborative reels do not earn.",
+  "reused_content_rule": "Original content only; aggregator accounts excluded. 10 or more unenhanced posts of others' content in 30 days removes the account from recommendations; the only exception is publishers Instagram has itself identified as holding licences or explicit permission. Branded, boosted and collaborative reels do not earn.",
   "ai_label_rule": "Realistic AI content needs a disclosure or it is ineligible for recommendations (since 2026-12-02). Minor AI edits are exempt.",
   "api_rule": "100 API posts per account per 24 h (the page also says 50 in its carousel section). Professional accounts only. is_paid_partnership and branded_content_sponsor_ids need Facebook Login; is_ai_generated is available.",
   "disclosure_rule": "Paid partnership label required on branded content.",

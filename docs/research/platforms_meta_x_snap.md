@@ -9,7 +9,7 @@ Tags: FACT (documented), REPORTED (journalism or a named case), ANECDOTE (self-r
 
 1. **A new account that gets 1,000,000 views on ordinary streamer clips is paid $0 by every platform here.** Instagram, Facebook and Snapchat are invite-only, X needs an application, and all four rule out re-uploads with light edits. [S1, S3, S5, S9, S13, S14] (high)
 2. **Being monetised does not fix it.** The originality rules turn on what is added, not on who is posting. Captions, borders, speed changes, music, watermarks, intros, splicing and narrating what is on screen are each named by Meta as *not* enough. [S5] (high)
-3. **Permission alone does not fix platform pay either.** It removes the copyright problem, and on Instagram it lifts the reach penalty. It does not make a clip "original" for payment. [S5, S6, S12] (medium: our reading of the rules together)
+3. **Permission alone does not fix platform pay either.** It removes the copyright problem. It does not lift Instagram's reach penalty by itself: the exception covers only publishers Instagram has itself identified. It does not make a clip "original" for payment. [S5, S6, S12] (medium: our reading of the rules together)
 4. **Where platform pay is possible it is small.** Our estimate for 1M total views on eligible, transformative content is about $100 on Facebook and $90 on X. [section 4] (low)
 5. **Campaign money is roughly ten times larger per view.** Median listed rates are $1.00 (Facebook), $1.25 (Instagram) and $1.50 (X) per 1,000 views, but the median cap is $150 per clip on Facebook and X. One viral clip therefore earns about $135 after a 10% fee, not $1,000 or more. [S30, S31, S32, S33] (medium: vendor marketplace data)
 
@@ -32,7 +32,7 @@ Tags: FACT (documented), REPORTED (journalism or a named case), ANECDOTE (self-r
 
 - **Eligibility (FACT, high) [S3]:** 18+; located and tax-resident in Japan, South Korea or the US; professional account; "a minimum of 5 million views within the previous 3 consecutive calendar months"; "not be an aggregator account". "Not all eligible creators will be selected."
 - **Followers:** no minimum stated.
-- **Aggregator (FACT, high) [S6]:** posting others' content without material enhancement "10 or more times in the last 30 days" removes the *account* from recommendations. Eligibility returns 30 days after the last unoriginal post. **Exception: publishers with licensing agreements or explicit creator permission are not affected.** How Instagram verifies that permission is UNKNOWN.
+- **Aggregator (FACT, high) [S6]:** posting others' content without material enhancement "10 or more times in the last 30 days" removes the *account* from recommendations. Eligibility returns 30 days after the last unoriginal post. **Exception, narrow:** the rule "will not impact a set of publishers we've identified who have licensing agreements and/or explicit permissions" from creators. Holding permission is not enough; Instagram must have identified you, and no way to apply was found (UNKNOWN). Assume a new clip account is not covered.
 - **Duplicates [S6] (high):** "the original content will directly replace the reposted content in recommendations", matched by audio and visual signals.
 - **Originality [S7, S8, S9] (high):** stitching clips or adding a watermark is not a material edit. Commentary, a storyline, creative graphics or voiceover that adds something can be. The April 2026 update extended the penalties from reels to photos and carousels.
 - **Earning rules [S3] (high):** only original content counts. **Branded content, boosted content and collaborative reels are excluded**, so the bonus and a paid campaign cannot both pay on the same reel. Each reel earns for up to 28 days. Repeat views, logged-out views and views from the profile page do not qualify.
@@ -139,7 +139,7 @@ Case 3 is conditional on already being accepted. **A brand-new account cannot be
 
 1. **Template and automation rules.** Facebook demonetises templated or automated output [S2]. X excludes content "created or posted using automated means" [S13].
 2. **Light edits never count** on Facebook, Instagram, X or Snapchat. Captions plus reframing is exactly what they name or describe.
-3. **Instagram's 10-in-30 rule** hides the whole account from recommendations unless there is a licence or explicit permission [S6]. This also cuts campaign views, not just platform pay.
+3. **Instagram's 10-in-30 rule** hides the whole account from recommendations. A licence does not lift it unless Instagram has identified you as an exempt publisher [S6]. This also cuts campaign views, not just platform pay.
 4. **No double pay.** Instagram excludes branded content from the bonus [S3]. Facebook treats compensated coordinated distribution as a monetisation breach [S2].
 5. **Similar clips across several X accounts are banned** [S26, S41].
 6. **Per-clip caps** make one viral clip worth about $135 to $270 in a typical campaign.

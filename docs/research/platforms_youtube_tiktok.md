@@ -89,7 +89,7 @@ Current page text [S1], FACT high:
 - Multiple channels are not banned as such in the pages opened, but penalties follow the owner across channels [S1].
 
 ### 3.9 YouTube Data API: the brief's premise is out of date
-- FACT high: on 2026-11-02 uploads from unverified projects became "no longer restricted to private viewing mode", reversing the 2020 rule, and "the uploaded video's privacy status defaults to public" when none is given [S11]. The compliance page confirms "you don't need an audit to upload public or unlisted videos within your default quota." [S29]
+- FACT high: on 2026-11-02 uploads from unverified projects became "no longer restricted to private viewing mode", reversing the 2020 rule, and "the uploaded video's privacy status defaults to public" when none is given, though "certain uploads might default to private based on creator account settings" [S11]. The compliance page confirms "you don't need an audit to upload public or unlisted videos within your default quota." [S29]
 - FACT high: default quota is 100 `videos.insert` calls a day in its own bucket, 100 `search.list` calls, and 10,000 units for everything else [S30]. The old "1,600 units per upload, about 6 a day" is dead. More quota needs an audit [S29].
 - **Action: always send `privacyStatus` explicitly and fail closed if it is missing.** An uploader that relied on the old lock as a safety net will now publish.
 
