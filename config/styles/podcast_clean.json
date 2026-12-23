@@ -57,7 +57,8 @@
     "shadow_blur": 14,
     "shadow_alpha": 0.62,
     "min_page_s": 0.9,
-    "dim": 1.0
+    "dim": 1.0,
+    "scrim": 0.22
   },
   "emphasis": {
     "min_score": 2.6,
@@ -77,7 +78,8 @@
       "min_gap_s": 7.0,
       "max_hold_s": 4.0
     },
-    "min_hold_s": 1.6
+    "min_hold_s": 1.6,
+    "letterbox_y": 0.42
   },
   "hook": {
     "design": "scrim_left",
@@ -101,7 +103,8 @@
       },
       "framing": {
         "eye_y": 0.34,
-        "face_h": 0.34
+        "face_h": 0.34,
+        "letterbox_y": 0.5
       },
       "hook": {
         "size": 58,
@@ -121,7 +124,8 @@
       },
       "framing": {
         "two_speakers": "switch",
-        "eye_y": 0.36
+        "eye_y": 0.36,
+        "letterbox_y": 0.5
       },
       "hook": {
         "size": 60,

@@ -15,6 +15,8 @@ AUX = {"is", "are", "was", "were", "be", "been", "am", "has", "have", "had", "do
        "should", "may", "might", "must", "not", "isn't", "don't", "can't", "won't", "it's", "that's", "i'm", "you're", "we're", "they're"}
 PRONOUNS = {"i", "you", "he", "she", "it", "we", "they", "me", "him", "us", "them", "what", "there", "here"}
 WEAK = ARTICLES | PREPOSITIONS | CONJUNCTIONS | AUX | PRONOUNS
+VAGUE = {"part", "thing", "things", "way", "time", "stuff", "kind", "lot", "bit", "just", "really", "very", "like", "know", "mean", "going",
+         "gonna", "somewhere", "something", "anything", "everything", "someone", "back", "then", "well", "also", "even", "still", "right"}
 CONTRAST = {"never", "nothing", "nobody", "only", "zero", "none", "worst", "best", "biggest", "wrong", "impossible", "instead", "free",
             "opposite", "secret"}
 NUMBER_WORDS = {"zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen",

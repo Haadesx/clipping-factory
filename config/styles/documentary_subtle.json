@@ -35,7 +35,7 @@
   "captions": {
     "mode": "quiet",
     "case": "sentence",
-    "size": 60,
+    "size": 58,
     "max_words": 10,
     "target_words": 7,
     "max_lines": 2,
@@ -46,7 +46,7 @@
       "single": 0.6,
       "split2": 0.5,
       "stack_content": 0.5,
-      "letterbox_blur": 0.615,
+      "letterbox_blur": 0.612,
       "full": 0.6
     },
     "shadow": 2,
@@ -54,7 +54,8 @@
     "shadow_alpha": 0.8,
     "min_page_s": 1.2,
     "tail_s": 0.5,
-    "dim": 0.5
+    "dim": 0.5,
+    "scrim": 0.42
   },
   "emphasis": {
     "min_score": 2.6,
@@ -70,7 +71,7 @@
   },
   "framing": {
     "two_speakers": "switch",
-    "wide_keep": 0.82,
+    "wide_keep": 1.0,
     "punch": {
       "mode": "push",
       "scale": 1.05,
@@ -78,7 +79,8 @@
     },
     "min_hold_s": 2.5,
     "dead_zone": 0.2,
-    "move_s": 1.1
+    "move_s": 1.1,
+    "letterbox_y": 0.408
   },
   "hook": {
     "design": "chapter",
@@ -104,7 +106,8 @@
       },
       "framing": {
         "eye_y": 0.34,
-        "face_h": 0.32
+        "face_h": 0.32,
+        "letterbox_y": 0.5
       },
       "hook": {
         "size": 60,
@@ -126,6 +129,9 @@
         "size": 66,
         "y": 0.6,
         "max_chars_line": 28
+      },
+      "framing": {
+        "letterbox_y": 0.5
       }
     }
   }

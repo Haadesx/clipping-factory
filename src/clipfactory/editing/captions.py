@@ -10,7 +10,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from functools import cache
 
-from clipfactory.core.models import CaptionPage, CaptionWord, Word
+from clipfactory.core.models import CaptionPage, CaptionWord, EditPlan, Word
 
 from . import fonts
 from .styles import Font, Profile, Style
@@ -98,7 +98,9 @@ def break_lines(words: Sequence[CaptionWord], bond: Sequence[bool], style: Style
         cost = 0.0
         widths = []
         for ln in lines:
-            _, w = _line_ems(ln, style, profile)
+            em, w = _line_ems(ln, style, profile)
+            if em < c.size * profile.unit * 0.8:         # a long quantity: breaking before the unit beats tiny type
+                cost += 40.0
             chars = sum(len(display(x.text, style)) for x in ln) + len(ln) - 1
             if w > limit + 0.5 or (chars > c.max_chars_line and not _rigid(ln)):
                 cost = INF
@@ -106,18 +108,22 @@ def break_lines(words: Sequence[CaptionWord], bond: Sequence[bool], style: Style
         if cost >= INF:
             continue
         if cut < n and not forced:
-            cost += 0.6 + (60 if bond[cut - 1] else 0)
+            cost += 0.6 + (30 if bond[cut - 1] else 0)
             cost += 1.6 if low(words[cut - 1].text) in WEAK else 0
             cost -= 0.8 if ends_clause(words[cut - 1].text) or ends_sentence(words[cut - 1].text) else 0
             cost += abs(widths[0] - widths[1]) / limit * 1.2 + (0.35 if widths[0] > widths[1] else 0)
+            cost += 2.2 * sum(len(ln) == 1 and widths[k] < limit * 0.35 for k, ln in enumerate(lines))   # no orphans
         if best is None or cost < best[0] - 1e-9:
             best = (cost, lines)
     return best
 
 
 def paginate(words: Sequence[CaptionWord], style: Style, profile: Profile, fps: float, out_duration: float,
-             forced: Sequence[float] = ()) -> list[CaptionPage]:
-    """Optimal page breaks by dynamic programming over a phrase cost. ``forced`` are output times that must break."""
+             breaks: Sequence[tuple[float, bool]] = ()) -> list[CaptionPage]:
+    """Optimal page breaks by dynamic programming over a phrase cost.
+
+    ``breaks`` are (output time, block moves) of layout changes. A page prefers to end there, strongly so when
+    the caption block sits elsewhere in the next layout, but a phrase is not torn apart for it."""
     n, c = len(words), style.captions
     if not n:
         return []
@@ -126,8 +132,7 @@ def paginate(words: Sequence[CaptionWord], style: Style, profile: Profile, fps: 
 
     def must(k: int) -> bool:                            # a page cannot run from word k to word k + 1
         a, b = words[k], words[k + 1]
-        return (a.speaker != b.speaker or b.out_start - a.out_end > 0.9
-                or any(a.out_start < t <= b.out_start + 1e-6 and a.out_end <= t + 0.05 for t in forced))
+        return a.speaker != b.speaker or b.out_start - a.out_end > 0.9
 
     def end_cost(k: int) -> float:
         if k == n - 1:
@@ -148,6 +153,8 @@ def paginate(words: Sequence[CaptionWord], style: Style, profile: Profile, fps: 
         cost, lines = got
         cost += ((len(span) - c.target_words) / max(1, c.target_words)) ** 2 * 2.2
         cost += 3.0 * sum(ends_sentence(w.text) for w in span[:-1])
+        cost += 1.1 * sum(ends_clause(w.text) for w in span[:-1])
+        cost += sum(3.5 if moves else 0.6 for t, moves in breaks if span[0].out_end < t < span[-1].out_start + 0.02)
         until = starts[j + 1] if j + 1 < n and starts[j + 1] - span[-1].out_end < 0.5 else span[-1].out_end + c.tail_s
         dur = max(0.05, until - span[0].out_start)
         if dur < c.min_page_s:
@@ -216,8 +223,27 @@ def anchor(style: Style, layout: str) -> float:
     return a.get(layout, a["single"])
 
 
-def place(page: CaptionPage, style: Style, profile: Profile, layout: str) -> PlacedPage:
-    """Exact word positions in output pixels, kept inside the profile's safe area."""
+def anchor_at(plan: EditPlan, style: Style, page: CaptionPage) -> float:
+    """Block centre for a page. ``plan.audio["caption_y"]`` holds [out start, y] steps chosen to keep clear of
+    faces; it lives there only until CaptionPage has a field for it."""
+    t = (page.out_start + page.out_end) / 2
+    steps = plan.audio.get("caption_y")
+    if steps:
+        return float([y for at, y in steps if at <= t + 1e-6][-1])
+    span = next((s for s in plan.layouts if s.out_start <= t < s.out_end), plan.layouts[-1])
+    return anchor(style, span.layout)
+
+
+def block_height(style: Style, profile: Profile) -> float:
+    """Height of a full block (all lines) as a share of the frame."""
+    c, em = style.captions, style.captions.size * profile.unit
+    cap = fonts.cap_height(style.fonts.caption, em)
+    big = c.emphasis_scale if c.stack_emphasis else 1.0
+    return (cap * (c.max_lines - 1 + big) + (c.line_height * em - cap) * (c.max_lines - 1) + 0.3 * em) / profile.height
+
+
+def place(page: CaptionPage, style: Style, profile: Profile, y: float) -> PlacedPage:
+    """Exact word positions in output pixels around the block centre ``y``, kept inside the safe area."""
     c, s = style.captions, profile.safe
     rows = []
     for line in page.lines:
@@ -229,7 +255,7 @@ def place(page: CaptionPage, style: Style, profile: Profile, layout: str) -> Pla
     lead = c.line_height * em0 - fonts.cap_height(style.fonts.caption, em0)
     height = sum(caps) + lead * (len(rows) - 1)
     desc = 0.22 * rows[-1][1]
-    top = anchor(style, layout) * profile.height - (height + desc) / 2
+    top = y * profile.height - (height + desc) / 2
     top = max(min(top, profile.height - s.bottom - height - desc), float(s.top))
     out: list[Placed] = []
     base = top + caps[0]

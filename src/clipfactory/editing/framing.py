@@ -23,6 +23,7 @@ GAP_PX = 6                    # line between stacked panels, on a 1080 px short 
 SWITCH_LEAD_S = 0.10          # cut to a speaker just before the first word, as a vision mixer would
 FACECAM_MAX_H = 0.36          # a face smaller than this, parked near an edge, is a facecam
 STEP_S = 0.1
+WEBCAM_SLACK = 1.8            # a webcam is small in the source: a soft face beats showing the desktop around it
 
 
 @dataclass
@@ -134,11 +135,11 @@ class Camera:
     def _min_h(self, dest: Box, slack: float = 1.0) -> float:
         return min(1.0, dest.h * self.profile.height / (self.source.height * self.cfg.max_upscale * slack))
 
-    def base_window(self, face: Box | None, dest: Box, wanted: float | None = None) -> tuple[float, float]:
+    def base_window(self, face: Box | None, dest: Box, wanted: float | None = None, slack: float = 1.0) -> tuple[float, float]:
         aspect = dest.w * self.profile.width / (dest.h * self.profile.height)
         h = 1.0
         if face:
-            h = min(1.0, max(self._min_h(dest), face.h / (wanted or self.cfg.face_h)))
+            h = min(1.0, max(self._min_h(dest, slack), face.h / (wanted or self.cfg.face_h)))
         return _window(aspect, self.src_aspect, h)
 
     def _aim(self, face: Box, w: float, h: float, others: Sequence[Box], eye_y: float) -> tuple[float, float]:
@@ -155,15 +156,20 @@ class Camera:
 
     # ---------------------------------------------------------- paths
     def path(self, track: Track | None, shot: Shot, f0: int, f1: int, dest: Box, zoom: float, push: float = 1.0,
-             eye_y: float | None = None, wanted: float | None = None, centre: Box | None = None) -> list[CropKey]:
-        """Keys for one uncut run. Holds; pans only when the face leaves the dead zone and stays out."""
+             eye_y: float | None = None, wanted: float | None = None, centre: Box | None = None, bounds: Box | None = None, slack: float = 1.0) -> list[CropKey]:
+        """Keys for one uncut run. Holds; pans only when the face leaves the dead zone and stays out.
+
+        ``bounds`` is a region the window may not leave, such as the webcam rectangle inside a game capture."""
         cfg = self.cfg
         eye = cfg.eye_y if eye_y is None else eye_y
         a = shot.src0 + (f0 - shot.f0) / self.fps
         b = shot.src0 + (f1 - shot.f0) / self.fps
         face = median_box(track, a, min(b, a + 1.2)) if track else None
-        w, h = self.base_window(face, dest, wanted)
-        floor_h = self._min_h(dest, 1.25)
+        w, h = self.base_window(face, dest, wanted, slack)
+        if bounds:
+            k = min(bounds.w / w, bounds.h / h)
+            w, h = w * k, h * k
+        floor_h = self._min_h(dest, 1.25 * slack) if not bounds else h / 1.3
         z = min(zoom, max(1.0, h / floor_h)) if zoom > 1 else 1.0
         w, h = w / z, h / z
         t0, t1 = self.tl.t(f0), self.tl.t(f1)
@@ -173,6 +179,10 @@ class Camera:
             y = min(max(c.y + c.h / 2 - h / 2, 0.0), 1 - h)
             keys = [CropKey(out_t=t0, box=Box(x=x, y=y, w=w, h=h), ease="hold")]
             return self._push(keys, t1, push)
+        if bounds:
+            x, y = self._aim(face, w, h, (), eye)
+            x, y = min(max(x, bounds.x), bounds.x + bounds.w - w), min(max(y, bounds.y), bounds.y + bounds.h - h)
+            return [CropKey(out_t=t0, box=Box(x=x, y=y, w=w, h=h), ease="hold")]
         others = [m for t in shot.faces if track and t.id != track.id and (m := median_box(t, a, b))]
         x, y = self._aim(face, w, h, others, eye)
         keys = [CropKey(out_t=t0, box=Box(x=x, y=y, w=w, h=h), ease="hold")]
@@ -354,14 +364,17 @@ class Camera:
             top, bot = Box(x=0, y=0, w=1, h=h), Box(x=0, y=h + gap, w=1, h=h)
             return [Panel(dest=d, keys=self._keys(runs, d, t, True, eye_y=0.40, wanted=0.40)) for d, t in zip((top, bot), b.tracks, strict=True)]
         if b.layout == "stack_content":
-            if cfg.content_fit == "contain":             # the content keeps its whole width; the face takes the rest
-                share = 1 - self.profile.width / self.src_aspect / self.profile.height - gap
-            else:
-                share = cfg.facecam_share
-            face_h, rest = share, 1 - share - gap
-            fy, cy = (0.0, face_h + gap) if cfg.facecam_on == "top" else (rest + gap, 0.0)
+            cam = self.facecam_box()
+            native = self.profile.width / self.src_aspect / self.profile.height   # content at full width, uncropped
+            head = cfg.header if cfg.content_fit == "contain" else 0.0
+            rest = native if cfg.content_fit == "contain" else 1 - cfg.facecam_share - gap
+            face_h = 1 - rest - gap - (head + gap if head else 0.0)
+            y0 = head + gap if head else 0.0
+            fy, cy = (y0, y0 + face_h + gap) if cfg.facecam_on == "top" else (y0 + rest + gap, y0)
             fd, cd = Box(x=0, y=fy, w=1, h=face_h), Box(x=0, y=cy, w=1, h=rest)
-            return [Panel(dest=fd, keys=self._keys(runs, fd, b.tracks[0], True, eye_y=0.42, wanted=0.46)),
+            # Without a known webcam rectangle, stay so tight on the face that the desktop around it cannot show.
+            face_kw = {"bounds": cam, "eye_y": 0.44} if cam else {"wanted": 0.62, "eye_y": 0.44, "slack": WEBCAM_SLACK}
+            return [Panel(dest=fd, keys=self._keys(runs, fd, b.tracks[0], True, **face_kw)),
                     Panel(dest=cd, keys=self._keys(runs, cd, None, False, centre=self._content_box(b.tracks[0], runs, cd)))]
         if b.layout == "letterbox_blur":
             x = (1 - cfg.wide_keep) / 2
@@ -375,14 +388,20 @@ class Camera:
             return [Panel(dest=FULL, keys=self._keys(runs, FULL, None, True, centre=group))]
         return [Panel(dest=FULL, keys=self._keys(runs, FULL, b.tracks[0] if b.tracks else None, True))]
 
+    def facecam_box(self) -> Box | None:
+        """The webcam rectangle, when the analyser or the operator recorded it as [x, y, w, h] in source shares."""
+        v = self.source.meta.get("facecam_box")
+        return Box(**dict(zip("xywh", map(float, v), strict=True))) if v else None
+
     def _content_box(self, cam_id: int, runs, dest: Box) -> Box | None:
         """Aim the content crop at the middle of the frame, sliding off the facecam if it would show twice."""
-        cam = median_box(self.by_id[cam_id], runs[0][0].src0, runs[0][0].src1)
+        known = self.facecam_box()
+        cam = known or median_box(self.by_id[cam_id], runs[0][0].src0, runs[0][0].src1)
         w, _ = self.base_window(None, dest)
         if cam is None or w > 0.95:
             return None
         x = (1 - w) / 2
-        pad = cam.w * 0.9
+        pad = 0.004 if known else cam.w * 2.0            # house rule: a webcam picture is up to five faces wide
         left, right = cam.x - pad, cam.x + cam.w + pad
         if right <= x or left >= x + w:
             return None
@@ -452,3 +471,57 @@ def turns(words: Sequence[Word], tl: Timeline) -> list[tuple[float, float, str |
         else:
             out.append((a, b, w.speaker))
     return out
+
+
+def crop_at(keys: Sequence[CropKey], t: float) -> Box:
+    """The window at an output time, by the same rules the renderer uses."""
+    i = max((n for n, k in enumerate(keys) if k.out_t <= t + 1e-6), default=0)
+    a = keys[i]
+    if a.ease == "hold" or i + 1 >= len(keys):
+        return a.box
+    b = keys[i + 1]
+    u = min(max((t - a.out_t) / max(b.out_t - a.out_t, 1e-6), 0.0), 1.0)
+    if a.ease == "smooth":
+        u = u * u * (3 - 2 * u)
+    return Box(**{k: getattr(a.box, k) + (getattr(b.box, k) - getattr(a.box, k)) * u for k in "xywh"})
+
+
+def faces_on_screen(layouts: Sequence[LayoutSpan], analysis: Analysis, tl: Timeline, a: float, b: float) -> list[Box]:
+    """Where faces are in the output frame between two output times, sampled every quarter second."""
+    out: list[Box] = []
+    n = max(2, int((b - a) / 0.25))
+    for k in range(n):
+        t = a + (b - a) * (k + 0.5) / n
+        span = next((s for s in layouts if s.out_start <= t < s.out_end), None)
+        if span is None:
+            continue
+        for p in span.panels:
+            win = crop_at(p.keys, t)
+            for tr in analysis.tracks:
+                f = box_at(tr, tl.to_src(t)) if tr.kind == "face" else None
+                if f is None:
+                    continue
+                x0, x1 = max(f.x, win.x), min(f.x + f.w, win.x + win.w)
+                y0, y1 = max(f.y, win.y), min(f.y + f.h, win.y + win.h)
+                if x1 - x0 < f.w * 0.4 or y1 - y0 < f.h * 0.4 or p.fit != "cover":
+                    continue
+                sx, sy = p.dest.w / win.w, p.dest.h / win.h
+                out.append(Box(x=p.dest.x + (x0 - win.x) * sx, y=p.dest.y + (y0 - win.y) * sy, w=(x1 - x0) * sx, h=(y1 - y0) * sy))
+    return out
+
+
+def free_y(h: float, x0: float, x1: float, want: float, lo: float, hi: float, faces: Sequence[Box], bands: Sequence[tuple[float, float]]) -> float:
+    """The height nearest ``want`` where a title of height ``h`` covers no face and no caption."""
+    best = (1e9, want)
+    y = lo
+    while y <= max(lo, hi - h) + 1e-9:
+        cost = abs(y - want) * 0.6
+        for f in faces:
+            ov = max(0.0, min(y + h, f.y + f.h) - max(y, f.y + f.h * 0.06)) * max(0.0, min(x1, f.x + f.w) - max(x0, f.x))
+            cost += 40.0 * ov / max(f.w * f.h, 1e-6) / max(1, len(faces))
+        for a, b in bands:
+            cost += 60.0 * max(0.0, min(y + h, b) - max(y, a))
+        if cost < best[0] - 1e-9:
+            best = (cost, y)
+        y += 0.004
+    return best[1]

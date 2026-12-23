@@ -19,9 +19,12 @@ class S(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
 
+_HERE = Path(__file__).resolve().parents[3]
+
+
 def root() -> Path:
     env = os.environ.get("CLIPFACTORY_ROOT")
-    return Path(env) if env else Path(__file__).resolve().parents[3]
+    return Path(env) if env else _HERE
 
 
 class Font(S):
@@ -66,6 +69,7 @@ class Captions(S):
     min_page_s: float = 0.7
     tail_s: float = 0.35
     lead_frames: int = 2
+    scrim: float = 0.0                                   # soft dark bed behind the block, so bright footage cannot swallow it
     dim: float = 1.0                                     # opacity of words not yet spoken
 
 
@@ -100,7 +104,9 @@ class Framing(S):
     facecam_share: float = 0.38                          # share of height given to the face in a stack
     facecam_on: Literal["top", "bottom"] = "top"
     content_fit: Literal["cover", "contain"] = "cover"
+    header: float = 0.0                                  # share of height kept as a title band above uncropped content
     no_face: Literal["letterbox_blur", "center"] = "letterbox_blur"
+    letterbox_y: float = 0.5                             # centre of the picture in letterbox_blur
     wide_keep: float = 1.0                               # share of source width shown in letterbox_blur
     eye_y: float = 0.36
     face_h: float = 0.26                                 # wanted face height as a share of the crop
@@ -116,6 +122,7 @@ class Hook(S):
     size: float = 76
     max_s: float = 3.2
     min_s: float = 1.6
+    stay: bool = False                                   # with a header band, the title stays for the whole clip
     y: float = 0.2
     max_chars_line: int = 22
 

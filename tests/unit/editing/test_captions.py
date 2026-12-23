@@ -35,8 +35,8 @@ def test_pages_keep_every_word_in_order_on_two_lines_inside_the_safe_area(style,
         assert b.out_start >= a.out_end - 1e-9
     for p in got:
         assert 1 <= len(p.lines) <= st.captions.max_lines
-        for lay in ("single", "split2", "stack_content", "letterbox_blur", "full"):
-            box = place(p, st, pr, lay)
+        for y in (0.0, 0.3, 0.5, 0.62, 1.0):
+            box = place(p, st, pr, y)
             assert box.x0 >= pr.safe.left - 1 and box.x1 <= pr.width - pr.safe.right + 1
             assert box.y0 >= pr.safe.top - 1 and box.y1 <= pr.height - pr.safe.bottom + 1
 
@@ -44,7 +44,10 @@ def test_pages_keep_every_word_in_order_on_two_lines_inside_the_safe_area(style,
 @pytest.mark.parametrize("style", names("styles"))
 def test_names_and_numbers_are_never_split(style):
     got, *_ = pages(style)
-    texts = [" ".join(w.text for w in ln) for p in got for ln in p.lines]
+    texts = [" ".join(w.text for ln in p.lines for w in ln) for p in got]
+    lines = [" ".join(w.text for w in ln) for p in got for ln in p.lines]
+    for keep in ("Marie Curie", "Dr. Smith", "New York", "3 p.m."):
+        assert any(keep in t for t in lines), (keep, lines)
     for keep in ("Marie Curie", "minus twenty-six Celsius,", "$4.5 million dollars", "Dr. Smith", "New York", "3 p.m."):
         assert any(keep in t for t in texts), (keep, texts)
 
@@ -72,18 +75,18 @@ def test_speakers_never_share_a_page():
         assert len({w.speaker for ln in p.lines for w in ln}) == 1
 
 
-def test_forced_break():
+def test_a_page_ends_where_the_block_moves():
     st, pr = load_style("podcast_clean"), load_profile("shorts")
-    c = caps("we went there and came back")
-    t = c[2].out_start - 0.01
-    got = paginate(c, st, pr, 30, 5, [t])
-    assert any(p.lines[0][0].text == "there" for p in got)
+    c = caps("we went over there and then came back home")
+    t = c[4].out_start - 0.01
+    got = paginate(c, st, pr, 30, 5, [(t, True)])
+    assert any(p.lines[0][0].text == "and" for p in got)
 
 
 def test_one_huge_word_is_shrunk_to_fit():
     st, pr = load_style("kinetic_bold"), load_profile("shorts")
     c = [CaptionWord(text="Donaudampfschifffahrtsgesellschaft", out_start=0, out_end=1, emphasis=True)]
-    box = place(paginate(c, st, pr, 30, 2)[0], st, pr, "single")
+    box = place(paginate(c, st, pr, 30, 2)[0], st, pr, 0.6)
     assert box.x0 >= pr.safe.left and box.x1 <= pr.width - pr.safe.right
 
 

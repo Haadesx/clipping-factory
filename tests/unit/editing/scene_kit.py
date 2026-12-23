@@ -10,21 +10,31 @@ import cv2
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
-from clipfactory.core.models import Analysis, Box, Segment, SignalSeries, Source, Track, TrackPoint, Transcript, Word
+from clipfactory.core.models import (
+    Analysis,
+    Box,
+    Segment,
+    SignalSeries,
+    Source,
+    Track,
+    TrackPoint,
+    Transcript,
+    Word,
+)
 
 W, H, FPS, SR = 1920, 1080, 30, 48000
 SS = 2
 
 
 def _host(skin, hair, top, style, mouth: float, blink: bool) -> np.ndarray:
-    """A head-and-shoulders figure, 760x900, drawn at 2x and reduced. Returns premultiplied RGBA float."""
-    im = Image.new("RGBA", (760 * SS, 900 * SS), (0, 0, 0, 0))
+    """A head-and-shoulders figure, 760x1300, drawn at 2x and reduced. Returns premultiplied RGBA float."""
+    im = Image.new("RGBA", (760 * SS, 1300 * SS), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
     e = lambda x0, y0, x1, y1, c: d.ellipse([v * SS for v in (x0, y0, x1, y1)], fill=c)  # noqa: E731
     dark = tuple(int(v * 0.82) for v in skin)
     if style == "long":
         d.rounded_rectangle([v * SS for v in (212, 150, 548, 640)], 150 * SS, fill=tuple(int(v * 0.85) for v in hair))
-    d.rounded_rectangle([v * SS for v in (60, 640, 700, 1100)], 190 * SS, fill=top)
+    d.rounded_rectangle([v * SS for v in (60, 640, 700, 1600)], 190 * SS, fill=top)
     d.polygon([(v[0] * SS, v[1] * SS) for v in ((300, 640), (460, 640), (380, 740))], fill=tuple(int(v * 0.7) for v in top))
     d.rounded_rectangle([v * SS for v in (322, 520, 438, 690)], 50 * SS, fill=dark)
     e(236, 330, 276, 420, dark)
@@ -53,10 +63,10 @@ def _host(skin, hair, top, style, mouth: float, blink: bool) -> np.ndarray:
     e(214, 300, 262, 430, (30, 32, 38))
     e(498, 300, 546, 430, (30, 32, 38))
     shade = Image.new("L", im.size, 0)
-    ImageDraw.Draw(shade).ellipse([v * SS for v in (420, 120, 900, 1000)], fill=70)
+    ImageDraw.Draw(shade).ellipse([v * SS for v in (420, 120, 900, 1500)], fill=70)
     shade = shade.filter(ImageFilter.GaussianBlur(60 * SS))
-    arr = np.asarray(im.resize((760, 900), Image.LANCZOS)).astype(np.float32) / 255
-    sh = np.asarray(shade.resize((760, 900), Image.LANCZOS)).astype(np.float32)[..., None] / 255
+    arr = np.asarray(im.resize((760, 1300), Image.LANCZOS)).astype(np.float32) / 255
+    sh = np.asarray(shade.resize((760, 1300), Image.LANCZOS)).astype(np.float32)[..., None] / 255
     arr[..., :3] *= (1 - sh) * arr[..., 3:]
     return arr
 
@@ -91,7 +101,7 @@ def studio() -> np.ndarray:
 
 
 def _paste(dst: np.ndarray, spr: np.ndarray, x: float, y: float, s: float) -> None:
-    w, h = int(760 * s) + 2, int(900 * s) + 2
+    w, h = int(760 * s) + 2, int(1300 * s) + 2
     x0, y0 = math.floor(x), math.floor(y)
     m = np.array([[s, 0, x - x0], [0, s, y - y0]], np.float32)
     a = cv2.warpAffine(spr, m, (w, h), flags=cv2.INTER_AREA if s < 1 else cv2.INTER_LINEAR)
@@ -247,8 +257,8 @@ def podcast(dest: Path, x: np.ndarray, words: list[Word], cut_every: float = 14.
             blink = (f + 37 * k) % 118 < 4
             sway = 9 * math.sin(t * 0.9 + k * 2) + 4 * math.sin(t * 2.3 + k)
             nod = 6 * math.sin(t * 1.7 + k) + 5 * talk
-            s = 1.12 if close else 0.80
-            px, py = (620, 90) if close else ((150, 330) if k == 0 else (1160, 330))
+            s = 1.25 if close else 0.92
+            px, py = (540, -30) if close else ((130, 120) if k == 0 else (1110, 120))
             if not close and k == 1 and 8 < t < 12:      # leans in, to give the crop something to follow
                 px -= 170 * min(1.0, (t - 8) / 0.8) * (1.0 if t < 11 else 12 - t)
             _paste(fr, sp[k][int(blink)][round(talk * 4)], px + sway * s, py + nod * s, s)
@@ -300,7 +310,7 @@ def game(dest: Path, x: np.ndarray, words: list[Word]) -> tuple[Source, Analysis
         cv2.fillPoly(fr, [np.array([[1010, y], [880, y - 46], [905, y], [880, y + 46]])], (0.75, 0.97, 0.30), cv2.LINE_AA)
         cv2.line(fr, (870, y), (870 - 90 - int(40 * abs(math.sin(t * 30))), y), (1.0, 0.65, 0.25), 14, cv2.LINE_AA)
         for k in range(4):
-            ex = int((1900 - (t * 520 + k * 520) % 2200))
+            ex = int(1900 - (t * 520 + k * 520) % 2200)
             ey = int(420 + 130 * k % 420 + 60 * math.sin(t * 2 + k))
             cv2.circle(fr, (ex, ey), 30, (1.0, 0.30, 0.42), -1, cv2.LINE_AA)
             cv2.circle(fr, (ex, ey), 14, (1.0, 0.85, 0.85), -1, cv2.LINE_AA)

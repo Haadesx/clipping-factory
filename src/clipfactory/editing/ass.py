@@ -17,9 +17,8 @@ import numpy as np
 from clipfactory.core.models import CaptionPage, EditPlan, Overlay
 
 from . import fonts
-from .captions import Placed, PlacedPage, place
+from .captions import Placed, PlacedPage, anchor_at, max_width, place
 from .styles import Font, Profile, Style
-from .validate import layout_at
 
 _M709 = np.array([[0.2126, 0.7152, 0.0722], [-0.114572, -0.385428, 0.5], [0.5, -0.454153, -0.045847]])
 _M601 = np.array([[0.299, 0.587, 0.114], [-0.168736, -0.331264, 0.5], [0.5, -0.418688, -0.081312]])
@@ -91,11 +90,13 @@ class Script:
         self.add(layer, f0, f1, rf"\an{an}{pos}{tags}\p4", path)
 
     def render(self) -> str:
+        # Shapes carry no font of their own; naming one of ours keeps libass from opening a system font.
+        base = next(iter(self.used.values())).family if self.used else "Arial"
         head = ("[Script Info]\nScriptType: v4.00+\n"
                 f"PlayResX: {self.w}\nPlayResY: {self.h}\nWrapStyle: 2\nScaledBorderAndShadow: yes\n\n[V4+ Styles]\n"
                 "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, "
                 "ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\n"
-                "Style: D,Arial,40,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,0,0,5,0,0,0,1\n\n[Events]\n"
+                f"Style: D,{base},40,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,0,0,5,0,0,0,1\n\n[Events]\n"
                 "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n")
         return head + "\n".join(self.events) + "\n"
 
@@ -112,11 +113,19 @@ def build(plan: EditPlan, style: Style, profile: Profile) -> Script:
             if w.speaker not in speakers:
                 speakers.append(w.speaker)
     for pg in plan.captions:
-        lay = layout_at(plan, (pg.out_start + pg.out_end) / 2).layout
-        placed = place(pg, style, profile, lay)
+        placed = place(pg, style, profile, anchor_at(plan, style, pg))
         _MODES[style.captions.mode](s, pg, placed, style, profile, speakers)
+    if style.captions.scrim > 0:
+        _bed(s, plan, style, profile)
+    cards = [(round(o.out_start * s.fps), round(o.out_end * s.fps)) for o in plan.overlays if o.style.get("role") == "card"]
     for o in plan.overlays:
-        if o.kind == "progress":
+        if o.style.get("design") == "header":
+            at = round(o.out_start * s.fps)              # the band shows one thing at a time: the title or a card
+            for a, b in [*cards, (round(o.out_end * s.fps),) * 2]:
+                if a > at:
+                    _hook(s, o.model_copy(update={"out_start": at / s.fps, "out_end": a / s.fps}), style, profile)
+                at = max(at, b)
+        elif o.kind == "progress":
             _progress(s, o, style, plan)
         elif o.kind == "disclosure":
             _disclosure(s, o, style, profile)
@@ -126,6 +135,24 @@ def build(plan: EditPlan, style: Style, profile: Profile) -> Script:
 
 
 # -------------------------------------------------------------------- captions
+def _bed(s: Script, plan: EditPlan, style: Style, p: Profile) -> None:
+    """One soft dark shape per run of pages at the same height. On dark footage it cannot be seen."""
+    runs: list[list[float]] = []
+    for pg in plan.captions:
+        f0, f1, y = round(pg.out_start * s.fps), round(pg.out_end * s.fps), anchor_at(plan, style, pg)
+        box = place(pg, style, p, y)
+        if runs and f0 - runs[-1][1] <= s.fps * 0.6 and abs(runs[-1][2] - y) < 1e-6:
+            r = runs[-1]
+            r[1], r[3], r[4] = f1, min(r[3], box.y0), max(r[4], box.y1)
+        else:
+            runs.append([f0, f1, y, box.y0, box.y1])
+    b, w = 34 * p.unit, max_width(style, p)
+    x = p.safe.left if style.captions.align == "left" else (p.width - w) / 2
+    for f0, f1, _, y0, y1 in runs:
+        s.shape(2, int(f0), int(f1), x - 0.4 * b, y0 - 0.5 * b, _rrect(w + 0.8 * b, y1 - y0 + b, 0.6 * b),
+                rf"\bord0\blur{b:.0f}{_c(1, style.palette['ink'])}{_a(style.captions.scrim)}\fad(180,180)")
+
+
 def _frames(s: Script, pg: CaptionPage) -> tuple[int, int]:
     return round(pg.out_start * s.fps), round(pg.out_end * s.fps)
 
@@ -281,7 +308,11 @@ def _hook(s: Script, o: Overlay, style: Style, p: Profile) -> None:
     def centre(k: int, lead: float) -> float:
         return fonts.box_centre_from_baseline(font, em, base(k, lead))
 
-    if design in ("scrim_left", "chapter"):
+    if design == "header":                               # the lesson title on its own band, up for the whole clip
+        for k, t in enumerate(lines):
+            s.text(5, f0, f1, font, em, rf"\an4\pos({x:.2f},{centre(k, 1.16):.2f})\bord0{_c(1, pal['text'])}", t)
+        s.shape(5, f0, f1, x - 34 * u, y - 4 * u, _rrect(10 * u, cap + (len(lines) - 1) * em * 1.16 + 8 * u, 0), rf"\bord0{_c(1, pal['accent'])}")
+    elif design in ("scrim_left", "chapter"):
         lead = 1.18
         tall = cap + (len(lines) - 1) * em * lead
         _scrim(s, f0, f1, y - 60 * u, tall + 130 * u, style, p, 0.62 if design == "scrim_left" else 0.5)

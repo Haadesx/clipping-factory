@@ -5,9 +5,9 @@ from typing import Literal
 
 from pydantic import BaseModel
 
-from clipfactory.core.models import EditPlan, LayoutSpan, Source
+from clipfactory.core.models import EditPlan, Source
 
-from .captions import display, place
+from .captions import anchor_at, display, place
 from .styles import Style, load_profile, load_style
 from .timeline import Timeline, rational_fps
 
@@ -29,10 +29,6 @@ class PlanError(ValueError):
     def __init__(self, problems: list[Problem]):
         self.problems = problems
         super().__init__("; ".join(f"{p.code}{f' @{p.at:.2f}s' if p.at is not None else ''}: {p.detail}" for p in problems))
-
-
-def layout_at(plan: EditPlan, t: float) -> LayoutSpan:
-    return next((s for s in plan.layouts if s.out_start - EPS <= t < s.out_end - EPS), plan.layouts[-1])
 
 
 def check(plan: EditPlan, source: Source | None = None, style: Style | None = None) -> list[Problem]:
@@ -150,7 +146,7 @@ def check(plan: EditPlan, source: Source | None = None, style: Style | None = No
             for w in ln:
                 if w.out_start < t - MAX_WPS_GAP or w.out_end > pg.out_end + MAX_WPS_GAP:
                     err("caption_gap", f"{w.text!r} is spoken at {w.out_start:.2f}-{w.out_end:.2f} outside its page", t)
-        box = place(pg, st, prof, layout_at(plan, (t + pg.out_end) / 2).layout)
+        box = place(pg, st, prof, anchor_at(plan, st, pg))
         if box.x0 < safe.left - 1 or box.x1 > prof.width - safe.right + 1 or box.y0 < safe.top - 1 or box.y1 > prof.height - safe.bottom + 1:
             err("caption_unsafe", f"box {box.x0:.0f},{box.y0:.0f}-{box.x1:.0f},{box.y1:.0f} leaves the safe area", t)
 

@@ -1,7 +1,17 @@
 """Short builders for plan tests."""
 from __future__ import annotations
 
-from clipfactory.core.models import Analysis, Box, Candidate, Segment, Source, Track, TrackPoint, Transcript, Word
+from clipfactory.core.models import (
+    Analysis,
+    Box,
+    Candidate,
+    Segment,
+    Source,
+    Track,
+    TrackPoint,
+    Transcript,
+    Word,
+)
 
 
 def say(text: str, start: float = 0.5, rate: float = 0.3, speaker: str | None = None, gaps: dict[int, float] | None = None) -> list[Word]:

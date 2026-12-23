@@ -11,6 +11,7 @@ from .textrules import (
     CONTRAST,
     SCALES,
     UNITS,
+    VAGUE,
     WEAK,
     bonds,
     core,
@@ -54,11 +55,11 @@ def score_words(words: Sequence[Word], analysis: Analysis, supplied: Sequence[st
             s += 2.2
         if c in CONTRAST:
             s += 2.0
-        if c not in WEAK and len(c) >= 4:
+        if c not in WEAK and c not in VAGUE and len(c) >= 4:
             s += 0.4 + min(len(c), 10) * 0.06            # content words win ties over short glue
             if ends_sentence(w.text):
                 s += 0.7                                 # English puts the new information last
-            s += max(0.0, min(loud[i], 3.0)) * 0.7
+            s += max(0.0, min(loud[i] - 1.0, 2.0)) * 0.6
         out.append(0.0 if c in WEAK and c not in wanted else round(s, 4))
     return out
 

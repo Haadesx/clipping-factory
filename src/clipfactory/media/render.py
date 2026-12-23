@@ -343,7 +343,7 @@ def _to_709(info: dict[str, str]) -> str:
     return f"scale=in_color_matrix={src}:out_color_matrix=bt709:in_range={rng}:out_range=tv:flags=bicubic+accurate_rnd,format=yuv420p"
 
 
-def filtergraph(plan: EditPlan, source: Source, tl: Timeline, first: int, info: dict[str, str], ass_path: str, fonts_dir: str, interp: str) -> str:
+def filtergraph(plan: EditPlan, source: Source, tl: Timeline, first: int, info: dict[str, str], ass_path: str, fonts_dir: str, interp: str, canvas: str = "#0B0B0F", letterbox_y: float = 0.5) -> str:
     """``first`` is the source frame (at output rate) that the seek lands on, half a frame early unless it is 0."""
     W, H, fps = plan.out_width, plan.out_height, tl.fps
     rate = f"{fps.numerator}/{fps.denominator}"
@@ -381,12 +381,12 @@ def filtergraph(plan: EditPlan, source: Source, tl: Timeline, first: int, info: 
                 if p.fit == "cover":
                     g.append(f"{cut},{crop_chain(m, dw, dh, source.width, source.height, interp)},setsar=1[c{t}_{k}]")
                 else:
-                    g.append(_blurred(cut, m, dw, dh, source, f"{t}_{k}"))
+                    g.append(_blurred(cut, m, dw, dh, source, f"{t}_{k}", letterbox_y))
             g.append("".join(f"[c{t}_{k}]" for k in range(len(runs))) + f"concat=n={len(runs)}:v=1:a=0,setpts=N/({rate})/TB[o{t}]")
         if plain:
             g.append(f"[o{i}_0]null[z{i}]")
         else:
-            g.append(f"color=c=0x0B0B0F:s={W}x{H}:r={rate}:d={float(Fraction(f1 - f0) / fps):.6f},format=yuv420p[b{i}_0]")
+            g.append(f"color=c=0x{canvas.lstrip('#')}:s={W}x{H}:r={rate}:d={float(Fraction(f1 - f0) / fps):.6f},format=yuv420p[b{i}_0]")
             for j, p in enumerate(s.panels):
                 x0, y0 = round(p.dest.x * W / 2) * 2, round(p.dest.y * H / 2) * 2
                 g.append(f"[b{i}_{j}][o{i}_{j}]overlay={x0}:{y0}:shortest=1:format=yuv420[b{i}_{j + 1}]")
@@ -397,17 +397,18 @@ def filtergraph(plan: EditPlan, source: Source, tl: Timeline, first: int, info: 
     return ";\n".join(g)
 
 
-def _blurred(cut: str, m: Move, dw: int, dh: int, source: Source, tag: str) -> str:
-    """The whole crop in the frame, over its own soft, darkened enlargement."""
+def _blurred(cut: str, m: Move, dw: int, dh: int, source: Source, tag: str, y_share: float) -> str:
+    """The whole crop in the frame, over its own soft enlargement, dark enough for white type on any footage."""
     w, h, x, y = _px(m.a, source.width, source.height)
     k = min(dw / w, dh / h)
     fw, fh = min(_even(w * k), dw), min(_even(h * k), dh)
     bw, bh = (w, _even(w * dh / dw)) if w / h < dw / dh else (_even(h * dw / dh), h)
     sw, sh = _even(dw / 12), _even(dh / 12)
+    top = min(max(round((dh * y_share - fh / 2) / 2) * 2, 0), dh - fh)
     return (f"{cut},crop={w}:{h}:{x}:{y},split=2[fa{tag}][ba{tag}];"
-            f"[ba{tag}]crop={bw}:{bh},scale={sw}:{sh}:flags=area,gblur=sigma=5,eq=brightness=-0.10:saturation=0.85,scale={dw}:{dh}:flags=bicubic,setsar=1[bb{tag}];"
+            f"[ba{tag}]crop={bw}:{bh},scale={sw}:{sh}:flags=area,gblur=sigma=6,lutyuv=y='16+(val-16)*0.40':u='128+(val-128)*0.75':v='128+(val-128)*0.75',scale={dw}:{dh}:flags=bicubic,setsar=1[bb{tag}];"
             f"[fa{tag}]scale={fw}:{fh}:flags=lanczos,setsar=1[fb{tag}];"
-            f"[bb{tag}][fb{tag}]overlay={(dw - fw) // 2 // 2 * 2}:{(dh - fh) // 2 // 2 * 2}:format=yuv420,setsar=1[c{tag}]")
+            f"[bb{tag}][fb{tag}]overlay={(dw - fw) // 2 // 2 * 2}:{top}:format=yuv420,setsar=1[c{tag}]")
 
 
 def _fesc(p: str) -> str:
@@ -506,7 +507,7 @@ def render(plan: EditPlan, source: Source, out_dir: str | Path, cfg: Any = None,
         first = min(round(p.src0 * float(fps)) for p in tl.pieces)
         last = max(p.src1 for p in tl.pieces)
         graph = tmp / "graph.txt"
-        graph.write_text(filtergraph(plan, source, tl, first, probe_colour(source.path, rc), str(tmp / "captions.ass"), str(fdir), rc.move_interpolation))
+        graph.write_text(filtergraph(plan, source, tl, first, probe_colour(source.path, rc), str(tmp / "captions.ass"), str(fdir), rc.move_interpolation, st.palette.get("canvas", "#0B0B0F"), st.framing.letterbox_y))
         seek = max(0.0, (first - 0.5) / float(fps))      # half a frame early, so rounding cannot skip the first frame
         part = tmp / "video.mp4"
         th = ["-threads", str(rc.threads)] if rc.threads else []
