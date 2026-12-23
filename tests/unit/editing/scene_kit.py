@@ -212,7 +212,7 @@ def signals(x: np.ndarray, sid: str, tracks: list[Track], cuts: list[float]) -> 
             if (i - a) * hop >= 0.15:
                 sil.append((a * hop, i * hop))
             a = None
-    return Analysis(source_id=sid, scene_cuts=cuts, tracks=tracks, silences=sil, signals=[SignalSeries(name="loudness", hop_s=hop, values=db)])
+    return Analysis(source_id=sid, cuts=cuts, tracks=tracks, silences=sil, signals=[SignalSeries(name="loudness", hop_s=hop, values=db)])
 
 
 def transcript(words: list[Word], sid: str) -> Transcript:

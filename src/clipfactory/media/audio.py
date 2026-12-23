@@ -193,5 +193,5 @@ def excitement(f: Features, hop_s: float) -> np.ndarray:
     return np.where(audible, np.clip(0.7 * rise + 0.3 * active, 0, 1), 0.0)
 
 
-def series(name: str, hop_s: float, x: np.ndarray, digits: int = 3) -> SignalSeries:
-    return SignalSeries(name=name, hop_s=hop_s, values=[round(float(v), digits) for v in x])
+def series(name: str, hop_s: float, x: np.ndarray, digits: int = 3, method: str | None = None) -> SignalSeries:
+    return SignalSeries(name=name, hop_s=hop_s, method=method, values=[round(float(v), digits) for v in x])

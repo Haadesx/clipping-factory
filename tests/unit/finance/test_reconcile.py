@@ -39,7 +39,7 @@ def test_exact_match_posts_once_even_across_overlapping_statements(led):
     post(led, again)
     assert led.totals().received_micros == 30 * D
     entry = led.repo.entries()[4]
-    assert entry.evidence == "payout:demo:p1" and entry.occurred_at.date().isoformat() == "2026-11-20" and "sha256" in entry.memo
+    assert entry.external_ref == "demo:p1" and entry.earning_id == "e1" and entry.occurred_at.date().isoformat() == "2026-11-20" and "sha256" in entry.evidence
 
 
 @pytest.mark.parametrize("row,want", [

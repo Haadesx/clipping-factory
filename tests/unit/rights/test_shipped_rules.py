@@ -2,7 +2,7 @@
 from datetime import timedelta
 
 import pytest
-from rights_factory import DAY, campaign, candidate, clip, evidence, good, grant, package, source
+from rights_factory import DAY, campaign, candidate, clip, evidence, good, grant, package, source, use
 
 from clipfactory.core.models import PermissionClass as P
 from clipfactory.rights import ACTIONS, AccountFacts, OperatorFacts, RuleContext
@@ -14,7 +14,10 @@ CC = dict(permission=P.CAMPAIGN_CONDITIONAL, campaign_id="k1")
 CASES = [
     ("rights.grant.missing", "ingest", "block", dict(grant=None)),
     ("rights.grant.wrong_source", "ingest", "block", dict(source=source(creator_id="other"))),
-    ("rights.grant.wrong_source", "render", "block", dict(source=source(grant_id="g2"))),
+    ("rights.grant.wrong_source", "render", "block", dict(use=use(grant_id="g2"))),
+    ("rights.use.wrong_campaign", "render", "block", dict(use=use(campaign_id="k2"))),
+    ("rights.use.wrong_campaign", "publish", "block", dict(use=use(campaign_id=None))),
+    ("rights.use.wrong_campaign", "publish", "block", dict(use=use(), campaign=None)),
     ("rights.grant.prohibited", "ingest", "block", dict(grant=grant(permission=P.PROHIBITED))),
     ("rights.grant.unclear", "ingest", "block", dict(grant=grant(permission=P.UNCLEAR))),
     ("rights.grant.unclear", "ingest", "block", dict(grant=grant(permission=P.DIRECT_PERMISSION_REQUIRED))),
@@ -74,7 +77,7 @@ CASES = [
     ("disclosure.paid_missing", "publish", "block", dict(package=package(disclosure=None))),
     ("disclosure.paid_missing", "submit", "block", dict(package=package(disclosure="  "))),
     ("disclosure.paid_missing", "package", "block", dict(campaign=None, clip=clip(paid=None), package=package(disclosure=None))),
-    ("disclosure.platform_switch", "publish", "block", dict(clip=clip(paid_label_set=False))),
+    ("disclosure.platform_switch", "publish", "block", dict(package=package(paid_label=False))),
     ("disclosure.ai_label", "publish", "block", dict(clip=clip(synthetic_realistic=True))),
     ("disclosure.ai_label", "publish", "block", dict(clip=clip(synthetic_realistic=None))),
     ("platform.not_chosen", "package", "block", dict(platform=None)),

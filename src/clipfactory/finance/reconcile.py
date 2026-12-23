@@ -1,7 +1,7 @@
 """Compare what the ledger expects with what a payout statement says.
 
 Reads a CSV export. Nothing is posted until ``post`` is called, and re-importing a statement, or an
-overlapping one, never counts a payment twice: the evidence is the provider's own payout id.
+overlapping one, never counts a payment twice: ``external_ref`` is the provider's own payout id.
 """
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ from pydantic import Field
 
 from clipfactory.core.models import LedgerKind, M, now
 
-from .ledger import STAGES, Ledger, LedgerError, Position, split_id
+from .ledger import STAGES, Ledger, LedgerError, Position
 from .money import parse_usd, usd
 
 Outcome = Literal["exact", "short", "over", "reversal", "already_recorded", "changed_after_recording", "unknown", "ambiguous",
@@ -128,18 +128,18 @@ def read_statement(data: str | bytes | Path, fmt: StatementFormat) -> Statement:
     return Statement(provider=fmt.provider, file_sha256=hashlib.sha256(raw).hexdigest(), records=records, errors=errors)
 
 
-def evidence_key(provider: str, payout_id: str) -> str:
-    return f"payout:{provider}:{payout_id}"
+def payout_ref(provider: str, payout_id: str) -> str:
+    return f"{provider}:{payout_id}"
 
 
 def reconcile(ledger: Ledger, statement: Statement, *, overdue_after_days: int = 45, on: datetime | None = None) -> Reconciliation:
     """Match rows to earnings by our reference, else by clip and campaign. Never by amount, which would guess."""
     moment = on or now()
     positions = {p.earning_id: p for p in ledger.positions()}
-    recorded: dict[tuple[str | None, bool], dict[str, int]] = {}
+    recorded: dict[tuple[str, bool], dict[str, int]] = {}
     for e in ledger.repo.entries():
-        if e.kind == LedgerKind.RECEIVED:
-            recorded.setdefault((e.evidence, e.amount_micros > 0), {})[split_id(e.id)[0]] = e.amount_micros
+        if e.kind == LedgerKind.RECEIVED and e.external_ref and e.earning_id:
+            recorded.setdefault((e.external_ref, e.amount_micros > 0), {})[e.earning_id] = e.amount_micros
     left = {k: p.open_micros for k, p in positions.items()}
     first: dict[tuple[object, ...], PayoutRecord] = {}
     matches: list[Match] = []
@@ -161,7 +161,7 @@ def reconcile(ledger: Ledger, statement: Statement, *, overdue_after_days: int =
             add("wrong_currency", rec, f"The payment is in {rec.currency}; convert it with the real exchange rate first.")
             continue
         fits = _fits(rec, positions)
-        holders = recorded.get((evidence_key(statement.provider, rec.payout_id), rec.amount_micros > 0), {})
+        holders = recorded.get((payout_ref(statement.provider, rec.payout_id), rec.amount_micros > 0), {})
         mine = [p for p in fits if p.earning_id in holders]
         if not fits and not rec.reference and not rec.clip_id and len(holders) == 1:
             mine = [positions[next(iter(holders))]]
@@ -220,16 +220,16 @@ def post(ledger: Ledger, result: Reconciliation, outcomes: tuple[Outcome, ...] =
             continue
         r = m.record
         at = datetime(r.paid_on.year, r.paid_on.month, r.paid_on.day, tzinfo=UTC) if r.paid_on else None
-        key, memo = evidence_key(result.provider, r.payout_id), f"statement sha256 {result.file_sha256[:16]} row {r.row}"
+        ref, evidence = payout_ref(result.provider, r.payout_id), f"statement sha256 {result.file_sha256[:16]} row {r.row}"
         if m.outcome == "refused_by_provider":
             pos = ledger.position(m.earning_id)
             if pos and pos.open_micros:
-                done.append(ledger.reject(m.earning_id, at=at, memo=f"{key}; {memo}").id)
+                done.append(ledger.reject(m.earning_id, at=at, memo=f"{ref}; {evidence}").id)
         elif m.outcome == "reversal":
             if r.amount_micros:
-                done.append(ledger.reverse(m.earning_id, -r.amount_micros, key, at=at, memo=memo).id)
+                done.append(ledger.reverse(m.earning_id, -r.amount_micros, evidence, external_ref=ref, at=at).id)
         else:
-            done.append(ledger.receive(m.earning_id, r.amount_micros, key, at=at, memo=memo).id)
+            done.append(ledger.receive(m.earning_id, r.amount_micros, evidence, external_ref=ref, at=at).id)
     return done
 
 

@@ -62,10 +62,19 @@ def test_laughter_and_noise_are_left_alone():
 def test_filler_comes_out_whole_and_leaves_the_captions():
     ws = say("we thought about it for um a very long time before we moved again.", gaps={4: 0.15, 5: 0.15, 3: 0.0})
     ed = tighten(ws, 0.3, ws[-1].end + 0.3, ana(), CFG, F30)
-    assert [r[2] for r in ed.removed] == ["filler"]
+    assert [r[2] for r in ed.removed] == ["filler"] and [c.reason for c in ed.cuts] == [None, "filler"]
     assert all(w.text != "um" for w in ed.words)
     um = next(w for w in ws if w.text == "um")
     assert not any(c.start < um.end - 0.05 and um.start + 0.05 < c.end for c in ed.cuts)
+
+
+def test_guessed_word_times_are_not_cut_by():
+    ws = say("we thought about it for um a very long time before we moved again.", gaps={4: 0.15, 5: 0.15, 8: 1.5})
+    guessed = [w.model_copy(update={"timing": "interpolated"}) for w in ws]
+    assert len(tighten(ws, 0.3, ws[-1].end + 0.3, ana(), CFG, F30).cuts) == 3
+    assert len(tighten(guessed, 0.3, ws[-1].end + 0.3, ana(), CFG, F30).cuts) == 1
+    quiet = ana(silences=[(ws[8].end, ws[9].start)])     # a measured silence is still a silence
+    assert [c.reason for c in tighten(guessed, 0.3, ws[-1].end + 0.3, quiet, CFG, F30).cuts] == [None, "pause"]
 
 
 def test_filler_without_air_is_not_cut():
@@ -90,7 +99,7 @@ def test_no_kept_word_is_ever_cut_and_pieces_are_whole_frames(fps):
 def test_removal_lands_on_a_nearby_scene_cut():
     ws = say("one thing led to another and then it all fell apart badly.", gaps={5: 1.5})
     a = ws[5].end + 0.22                                  # a cut a few frames after the pause would start being removed
-    ed = tighten(ws, 0.3, ws[-1].end + 0.3, ana(scene_cuts=[a]), CFG, F30)
+    ed = tighten(ws, 0.3, ws[-1].end + 0.3, ana(cuts=[a]), CFG, F30)
     assert abs(ed.cuts[0].end - a) <= 0.5 / 30 + 1e-6
 
 

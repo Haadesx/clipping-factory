@@ -20,7 +20,7 @@ def W(text, start=0.0, step=0.3, prob=0.9):
 
 
 def source(path, duration=10.0):
-    return Source(id="s1", path=str(path), title="t", creator_id="c", acquisition_method="self_made", sha256="0",
+    return Source(id="s1", path=str(path), title="t", creator_id="c", acquisition_method="self_made", sha256="0" * 64,
                   duration_s=duration, width=2, height=2, fps=25)
 
 
@@ -142,7 +142,10 @@ def test_segments_break_at_sentences_speakers_pauses_and_length():
     for w in ws[-2:]:
         w.speaker = "B"
     assert [s.text for s in asr.build_segments(ws)] == ["Hello there.", "Mr. Smith is here", "now", "me too"]
+    segs = asr.build_segments(ws)
+    assert [(s.sentence_id, s.ends_sentence) for s in segs] == [(0, True), (1, False), (1, False), (2, False)]   # a pause splits a sentence, a speaker ends it
     long = asr.build_segments(W("word " * 200))
+    assert {s.sentence_id for s in long} == {0}
     assert max(s.end - s.start for s in long) <= 15.4 and sum(len(s.words) for s in long) == 200
 
 
@@ -158,6 +161,8 @@ def test_srt(tmp_path):
 def test_vtt_voices_and_word_stamps():
     ws = asr.parse_subtitles("WEBVTT\n\n00:01.000 --> 00:03.000 align:start\n<v Ann>So <00:01.500>this <00:02.400>works\n")
     assert [(w.text, w.start, w.speaker) for w in ws] == [("So", 1.0, "Ann"), ("this", 1.5, "Ann"), ("works", 2.4, "Ann")]
+    assert {w.timing for w in ws} == {"aligned"}
+    assert {w.timing for w in asr.parse_subtitles("WEBVTT\n\n00:01.000 --> 00:03.000\nSo this works\n")} == {"interpolated"}
 
 
 @pytest.mark.parametrize("data", [
@@ -182,6 +187,7 @@ def test_transcribe_finds_a_sidecar_beside_the_source_and_round_trips(tmp_path):
     (tmp_path / "talk.srt").write_text("1\n00:00:01,000 --> 00:00:02,000\nHello there.\n")
     tr = asr.transcribe(source(tmp_path / "talk.mp4"), AsrConfig(engine="sidecar", diarize=False))
     assert tr.engine == "sidecar:srt" and tr.segments[0].text == "Hello there." and tr.speakers == []
+    assert {w.timing for w in tr.words} == {"interpolated"}
     (tmp_path / "again.json").write_text(tr.model_dump_json())
     again = asr.transcribe(source(tmp_path / "talk.mp4"), AsrConfig(sidecar=tmp_path / "again.json", diarize=False))
     assert again.words == tr.words

@@ -32,11 +32,15 @@ from typing import Any, Protocol
 
 import numpy as np
 
-from ..core.models import Segment, Source, Transcript, Word
+from ..core.ids import Stage
+from ..core.models import DroppedText, Segment, Source, Transcript, Word
 from . import ffmpeg as ff
 from .audio import SR, Pcm, extract_pcm
 
 log = logging.getLogger(__name__)
+STAGE = Stage("transcribe", 2, tuple(f"stages.asr.{k}" for k in (
+    "engine", "model", "language", "compute_type", "beam_size", "chunk_s", "drop_below_prob", "refine_times", "diarize")) + tuple(f"stages.diarize.{k}" for k in (
+    "segmentation", "embedding", "num_speakers", "threshold", "link_threshold", "window_s", "min_on_s", "min_off_s")))   # a sidecar file is an input
 PARAKEET = "sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8"
 SILERO = "silero_vad.onnx"
 
@@ -104,6 +108,7 @@ class RawWord:
     end: float
     prob: float | None = None
     speaker: str | None = None
+    timing: str = "aligned"              # or "interpolated"; see core.models.Word
 
 
 @dataclass
@@ -168,7 +173,7 @@ def spread_words(text: str, start: float, end: float) -> list[RawWord]:
         return []
     size = [len(re.sub(r"\W", "", p)) + 1.5 + (1.5 if p[-1] in ".,;:!?" else 0) for p in parts]
     at = start + (end - start) * np.concatenate([[0], np.cumsum(size)]) / sum(size)
-    return [RawWord(p, float(at[i]), float(at[i + 1])) for i, p in enumerate(parts)]
+    return [RawWord(p, float(at[i]), float(at[i + 1]), timing="interpolated") for i, p in enumerate(parts)]
 
 
 # ---------------------------------------------------------------- engines
@@ -297,6 +302,9 @@ def parse_whisper_cpp(data: Mapping[str, Any]) -> ChunkResult:
             ends = [t["offsets"]["to"] / 1000 for t in toks]
             words = tokens_to_words([t["text"] for t in toks], starts, [max(0.02, e - s) for s, e in zip(starts, ends, strict=True)],
                                     [math.log(max(t.get("p", 1.0), 1e-6)) for t in toks])
+            if not all(t.get("t_dtw", -1) >= 0 for t in toks):   # without DTW whisper.cpp estimates token times
+                for w in words:
+                    w.timing = "interpolated"
         else:
             words = spread_words(seg.get("text", ""), seg["offsets"]["from"] / 1000, seg["offsets"]["to"] / 1000)
         if words:
@@ -574,25 +582,34 @@ def tidy(words: list[RawWord], total_s: float | None = None) -> list[RawWord]:
     return words
 
 
+def _ends_sentence(word: str) -> bool:
+    return bool(re.search(r"[.!?\u3002\uff01\uff1f][\"')\]\u201d]*$", word)) and not re.search(r"\b(mr|mrs|ms|dr|st|vs|e\.g|i\.e)\.$", word, re.I)
+
+
 def build_segments(words: Sequence[RawWord], *, max_s: float = 15.0, gap_s: float = 0.9) -> list[Segment]:
     """Sentences, broken early at a speaker change or a long pause."""
     out: list[Segment] = []
     run: list[RawWord] = []
+    sentence = 0
 
     def flush() -> None:
+        nonlocal sentence
         if run:
+            if out and out[-1].speaker != run[0].speaker and not out[-1].ends_sentence:
+                sentence += 1                            # nobody finishes the other person's sentence
+            ends = _ends_sentence(run[-1].text)
             out.append(Segment(id=len(out), start=round(run[0].start, 3), end=round(run[-1].end, 3),
-                               text=" ".join(w.text for w in run), speaker=run[0].speaker,
+                               text=" ".join(w.text for w in run), speaker=run[0].speaker, sentence_id=sentence, ends_sentence=ends,
                                words=[Word(text=w.text, start=round(w.start, 3), end=round(w.end, 3), prob=w.prob,
-                                           speaker=w.speaker) for w in run]))
+                                           speaker=w.speaker, timing=w.timing) for w in run]))
+            sentence += ends
             run.clear()
 
     for w in words:
         if run:
             last = run[-1]
-            ended = re.search(r"[.!?\u3002\uff01\uff1f][\"')\]\u201d]*$", last.text) and not re.search(r"\b(mr|mrs|ms|dr|st|vs|e\.g|i\.e)\.$", last.text, re.I)
             length = last.end - run[0].start
-            if ended or w.start - last.end > gap_s or w.speaker != last.speaker or length > max_s \
+            if _ends_sentence(last.text) or w.start - last.end > gap_s or w.speaker != last.speaker or length > max_s \
                     or (length > 0.6 * max_s and last.text[-1] in ",;:"):
                 flush()
         run.append(w)
@@ -633,6 +650,7 @@ def parse_subtitles(text: str) -> list[RawWord]:
             new = spread_words(html.unescape(piece), times[i], max(times[i], times[i + 1]))
             for w in new:
                 w.speaker = speaker
+                w.timing = "aligned" if len(new) == 1 and len(parts) > 1 else "interpolated"   # a stamp on every word
             words += new
     return words
 
@@ -648,7 +666,7 @@ def parse_json_words(data: Any) -> tuple[list[RawWord], str | None]:
         if timed and len(timed) == len(listed):
             words += [RawWord(str(w.get("text", w.get("word", ""))).strip(), float(w["start"]), float(w["end"]),
                               next((float(w[k]) for k in ("prob", "probability", "score") if w.get(k) is not None), None),
-                              w.get("speaker") or seg.get("speaker")) for w in timed]
+                              w.get("speaker") or seg.get("speaker"), w.get("timing") or "aligned") for w in timed]
         elif seg.get("text") and seg.get("start") is not None:
             new = spread_words(seg["text"], float(seg["start"]), float(seg["end"]))
             for w in new:
@@ -673,7 +691,7 @@ def load_sidecar(path: Path) -> tuple[list[RawWord], str | None]:
 # ---------------------------------------------------------------- the stage
 @dataclass
 class AsrReport:
-    """What the Transcript has no field for."""
+    """How the run went. ``dropped`` is also on the Transcript."""
     engine: str
     audio_s: float
     speech_s: float
@@ -713,7 +731,7 @@ def transcribe_words(pcm: Pcm, engine: Transcriber, cfg: AsrConfig, cache: Path,
         speech = speech_spans(pcm, cfg.models_dir)
         _save(spans_file, speech)
     chunks = plan_chunks(speech, cfg.chunk_s or engine.chunk_s, total_s=pcm.duration_s)
-    tag = hashlib.sha256(f"{engine.name}|{cfg.beam_size}|{cfg.compute_type}|{cfg.language}|v4".encode()).hexdigest()[:12]
+    tag = hashlib.sha256(f"{engine.name}|{cfg.beam_size}|{cfg.compute_type}|{cfg.language}|v5".encode()).hexdigest()[:12]
     words: list[RawWord] = []
     dropped: list[dict[str, Any]] = []
     language, reused = cfg.language, 0
@@ -785,7 +803,7 @@ def transcribe_detailed(source: Source, cfg: Any = None, *, engine: Transcriber 
     segments = build_segments(words)
     speakers = list(dict.fromkeys(w.speaker for w in words if w.speaker))
     return Transcript(source_id=source.id, engine=report.engine, language=language, segments=segments,
-                      speakers=speakers), report
+                      speakers=speakers, dropped=[DroppedText(**d) for d in report.dropped]), report
 
 
 def transcribe(source: Source, cfg: Any = None) -> Transcript:

@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any
 
 from .db import Store
-from .records import Event
+from .models import Event
 from .secretscan import redact_value
 
 

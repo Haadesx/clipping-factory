@@ -9,6 +9,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass
 from functools import cache
+from typing import Literal
 
 from clipfactory.core.models import CaptionPage, CaptionWord, EditPlan, Word
 
@@ -229,17 +230,15 @@ def anchor(style: Style, layout: str) -> float:
     return a.get(layout, a["single"])
 
 
-def anchor_at(plan: EditPlan, style: Style, page: CaptionPage) -> tuple[float, int]:
-    """(block centre, grip) for a page. Grip says where a page with fewer lines sits inside the full block:
-    1 on its bottom line, -1 on its top line, 0 in the middle (on a seam between panels).
+GRIP: dict[int, Literal["top", "middle", "bottom"]] = {-1: "top", 0: "middle", 1: "bottom"}
 
-    ``plan.audio["caption_y"]`` holds [out start, y, grip] steps chosen to keep clear of faces; they live there
-    only until CaptionPage has a field for its position."""
+
+def anchor_at(plan: EditPlan, style: Style, page: CaptionPage) -> tuple[float, int]:
+    """(block centre, grip) for a page: its own place, else the style's. Grip says where a page with fewer lines
+    sits inside the full block: 1 on its bottom line, -1 on its top line, 0 in the middle (on a seam between panels)."""
+    if page.y is not None:
+        return page.y, next(k for k, v in GRIP.items() if v == page.align)
     t = (page.out_start + page.out_end) / 2
-    steps = plan.audio.get("caption_y")
-    if steps:
-        _, y, grip = [s for s in steps if s[0] <= t + 1e-6][-1]
-        return float(y), int(grip)
     span = next((s for s in plan.layouts if s.out_start <= t < s.out_end), plan.layouts[-1])
     return anchor(style, span.layout), 0
 

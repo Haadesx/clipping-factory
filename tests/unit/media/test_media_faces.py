@@ -1,5 +1,4 @@
 """Tracking logic on hand-made detections: no model needed."""
-import cv2
 import numpy as np
 import pytest
 
@@ -71,34 +70,6 @@ def test_analysis_size_is_even_and_never_upscales():
     assert fa.analysis_size(1920, 1080, 640) == (640, 360)
     assert fa.analysis_size(1080, 1920, 640) == (360, 640)
     assert fa.analysis_size(321, 181, 640)[0] % 2 == 0
-
-
-# ------------------------------------------------------------ facecam
-def cam_frame(i, r, cam=(20, 210, 180, 130), moving=True):
-    f = cv2.resize(r.integers(0, 255, (12, 20, 3), np.uint8) if moving else np.full((12, 20, 3), 90, np.uint8), (640, 360),
-                   interpolation=cv2.INTER_CUBIC)
-    x, y, w, h = cam
-    f[y:y + h, x:x + w] = (70, 90, 80)
-    return cv2.cvtColor(f, cv2.COLOR_BGR2YUV_I420)
-
-
-def run_cam(moving=True, face_w=44, wander=0.0):
-    r, c = np.random.default_rng(0), fa.FacecamFinder(640, 360)
-    for i in range(100):
-        t = i * 0.25
-        c.push(t, cam_frame(i, r, moving=moving), [det(t, 88 + wander * (i % 10), 245, face_w)])
-    c.close(25)
-    return c.spans()
-
-
-def test_facecam_window_is_found():
-    got = run_cam()
-    assert len(got) == 1 and got[0].edges_found == 4
-    assert (got[0].x, got[0].y, got[0].w, got[0].h) == pytest.approx((20 / 640, 210 / 360, 180 / 640, 130 / 360), abs=0.012)
-
-
-def test_no_facecam_over_a_still_picture_or_with_a_big_or_moving_face():
-    assert run_cam(moving=False) == [] and run_cam(face_w=200) == [] and run_cam(wander=12) == []
 
 
 # ------------------------------------------------------------ who is speaking

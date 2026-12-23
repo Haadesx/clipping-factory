@@ -8,7 +8,7 @@ defines:
 
 labels:
   derived.commercial: whether money is attached to this clip
-  clip.paid_label_set: whether the platform's paid promotion switch is on
+  package.paid_label: whether the platform's paid promotion switch is on
   clip.synthetic_realistic: whether AI made something realistic in this clip that did not happen
   package.ai_label: whether the AI label is on
   clip.duration_s: how long the clip is
@@ -40,7 +40,7 @@ rules:
     effect: block
     on_unknown: escalate
     actions: [publish]
-    when: "known(limits) and known(clip) and derived.commercial and limits.paid_label_required and not clip.paid_label_set"
+    when: "known(limits) and known(package) and derived.commercial and limits.paid_label_required and not package.paid_label"
     reason: "{platform} wants paid posts marked with its own switch, and that switch is off."
     fix: "Turn on the paid promotion or paid partnership switch for this post."
     fix_by: factory

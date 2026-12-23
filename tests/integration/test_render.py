@@ -14,7 +14,7 @@ import pytest
 from PIL import ImageFont
 
 sys.path.insert(0, str(Path(__file__).parents[1] / "unit" / "editing"))
-from build import ana, cand, face, say, tr  # noqa: E402
+from build import ana, cand, face, say, tr, used  # noqa: E402
 
 from clipfactory.core.models import Box, CropKey, Cut, EditPlan, LayoutSpan, Overlay, Panel, Source  # noqa: E402
 from clipfactory.editing import PlanError, ass, build_plan, fonts, load_profile, load_style, names  # noqa: E402
@@ -65,7 +65,7 @@ def wide_plan(src: Source, cuts: list[tuple[int, int]], keys: list[CropKey] | No
     dur = Timeline(cs, fps).duration
     return EditPlan(id="p", candidate_id="c", source_id=src.id, style="podcast_clean", profile="longform", out_width=1920, out_height=1080, fps=fps, cuts=cs,
                     layouts=[LayoutSpan(out_start=0, out_end=dur, layout="full", panels=[Panel(dest=Box(x=0, y=0, w=1, h=1), keys=keys or [CropKey(out_t=0, box=Box(x=0, y=0, w=1, h=1), ease="hold")])])],
-                    audio={"lufs": -14, "true_peak": -1, "crossfade_ms": 12, "cleanup": "none"}, **kw)
+                    **kw)
 
 
 def frames(path: str, w=480, h=270) -> np.ndarray:
@@ -96,7 +96,7 @@ def test_exact_frames_and_sync_through_cuts(tmp_path, fps, tags, clean):
     cuts = [(int(a * f), int((a + n) * f)) for a, n in ((1.37, 1.0), (3.17, 2.23), (7.3, 1.03), (8.8, 1.33))]
     seen: list[float] = []
     p = wide_plan(src, cuts)
-    p.audio["cleanup"] = clean                           # the voice chain must not delay the sound
+    p.audio.cleanup = clean                           # the voice chain must not delay the sound
     r = R.render(p, src, tmp_path / "out", {**FAST, "progress": seen.append})
     fr = frames(r.path)
     want = [n for a, b in cuts for n in range(a, b)]
@@ -111,6 +111,19 @@ def test_exact_frames_and_sync_through_cuts(tmp_path, fps, tags, clean):
     assert max(abs(e) for e in err) < 5.0
     assert seen[-1] == 1.0 and seen == sorted(seen)
     assert not [p for p in (tmp_path / "out").iterdir() if p.name.startswith(".")]
+
+
+@pytest.mark.parametrize("fps", [Fraction(30), Fraction(30000, 1001), Fraction(24000, 1001)])
+def test_every_frame_of_a_two_panel_layout_arrives(tmp_path, fps):
+    """Two panels, one with three camera holds: the right frame in both, and none lost at the end."""
+    src = make_source(tmp_path / "s.mkv", fps, 5, [])
+    f, n = float(fps), 97
+    half = Box(x=0, y=0, w=1, h=0.5)
+    whole = Box(x=0, y=0, w=1, h=0.5)                    # the top six bars
+    keys = [CropKey(out_t=k / f, box=whole.model_copy(update={"y": 0.0005 * i}), ease="hold") for i, k in enumerate((0, 41, 78))]
+    p = wide_plan(src, [(20, 20 + n)])
+    p.layouts[0].panels = [Panel(dest=half, keys=keys), Panel(dest=Box(x=0, y=0.5, w=1, h=0.5), keys=[CropKey(out_t=0, box=Box(x=0, y=0.5, w=1, h=0.5), ease="hold")])]
+    assert numbers(frames(R.render(p, src, tmp_path / "o", FAST).path)) == list(range(20, 20 + n))
 
 
 def test_a_moving_crop_goes_where_the_plan_says(tmp_path):
@@ -147,7 +160,7 @@ def test_loudness_tags_faststart_and_sidecars(tmp_path):
     src = make_source(tmp_path / "s.mkv", Fraction(30), 8, [2, 3, 4, 5], voice=True)
     ws = say("Four hundred people never came back from the mountain that winter.", start=1.0)
     s = src
-    p = build_plan(cand(1.0, ws[-1].end, hook="What the mountain kept"), tr(ws), ana(tracks=[face(0, 0.4)]), s, "podcast_clean", "shorts", disclosure="Ad")
+    p = build_plan(cand(1.0, ws[-1].end, hook="What the mountain kept"), tr(ws), ana(tracks=[face(0, 0.4)]), s, "podcast_clean", "shorts", use=used(disclosure="Ad"))
     r = R.render(p, s, tmp_path / "o", FAST)
     i, tp = R.measure_loudness(r.path, R.RenderConfig())
     assert abs(i + 14) <= 0.7 and tp <= -1.0 + 0.05, (i, tp)
@@ -159,6 +172,7 @@ def test_loudness_tags_faststart_and_sidecars(tmp_path):
     srt = Path(r.captions_path).read_text()
     assert "Four hundred" in srt and srt.count("-->") == len(p.captions)
     assert cv2.imread(r.thumbnail_path).shape == (1920, 1080, 3)
+    assert r.encoder_fallback is None and abs(r.av_offset_ms) < 1 and r.tools["ffmpeg"][0].isdigit()
     sheet = contact_sheet(r.path, tmp_path / "sheet.jpg", count=4, columns=4, width=120, profile=load_profile("shorts"))
     assert cv2.imread(str(sheet)) is not None
 
@@ -179,7 +193,7 @@ def test_style_colours_come_out_as_written(tmp_path, hexa):
 def test_only_our_fonts_are_used(tmp_path, style):
     ws = say("Nothing gets colder than 26 degrees in here.", start=0.5)
     src = Source(id="s", path="x", title="", creator_id="c", acquisition_method="self_made", sha256="0" * 64, duration_s=10, width=1920, height=1080, fps=30)
-    p = build_plan(cand(0.5, ws[-1].end, hook="A title of our own"), tr(ws), ana(), src, style, "shorts", disclosure="Ad")
+    p = build_plan(cand(0.5, ws[-1].end, hook="A title of our own"), tr(ws), ana(), src, style, "shorts", use=used(disclosure="Ad"))
     st, pr = load_style(style), load_profile("shorts")
     script = ass.build(p, st, pr)
     d = tmp_path / "f"
@@ -267,12 +281,21 @@ def test_splice_keeps_length_and_has_no_clicks():
     tl = Timeline([Cut(start=1.0, end=2.0), Cut(start=3.0, end=3.5), Cut(start=5.0, end=6.1)], fps)
     t = np.arange(8 * SR) / SR
     x = np.stack([np.sin(2 * np.pi * 220 * t)] * 2, 1).astype(np.float32) * 0.5
-    y = R.splice(x, 0.0, tl, 12, lambda *_: None)
+    y = R.splice(x, 0.0, tl, [12, 12, 12], lambda *_: None)
     assert len(y) == round(2.6 * SR)
     steepest = np.abs(np.diff(x[:, 0])).max()
     assert np.abs(np.diff(y[:, 0])).max() < steepest * 2.2
     assert np.allclose(y[SR // 2], x[SR + SR // 2])
     assert np.allclose(y[SR + SR // 4], x[3 * SR + SR // 4])
+
+
+def test_each_join_has_its_own_fade():
+    tl = Timeline([Cut(start=0, end=1), Cut(start=2, end=3), Cut(start=4, end=5)], 30)
+    x = np.ones((6 * SR, 2), np.float32)
+    x[2 * SR - SR // 2:3 * SR + SR // 2] = -1
+    y = R.splice(x, 0.0, tl, [12, 0, 200], lambda *_: None)[:, 0]
+    assert y[SR - 1] == 1 and y[SR] == -1                # no fade: a hard join
+    assert abs(y[2 * SR]) < 0.05 and y[2 * SR - SR // 20] < -0.4 and y[2 * SR - SR // 9] == -1
 
 
 @pytest.mark.gpu

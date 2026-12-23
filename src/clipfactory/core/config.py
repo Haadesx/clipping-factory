@@ -313,8 +313,8 @@ class Config(C):
                 value = getattr(value, part)
             elif isinstance(value, dict) and part in value:
                 value = value[part]
-            elif value is self.stages:
-                return {}                                # a stage with no settings runs on its own defaults
+            elif dotted.startswith("stages."):
+                return {}                                # an unset stage setting: the stage's own default
             else:
                 raise ConfigError(f"there is no config section '{dotted}'")
         return value

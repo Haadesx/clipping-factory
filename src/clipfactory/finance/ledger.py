@@ -5,7 +5,8 @@ Every step is a new entry and nothing is edited, so entries must not be added up
 estimated, then approved, then received appears three times. ``totals`` counts each dollar once, in the
 column where it is now.
 
-``LedgerEntry`` has no field that links the steps, so the id carries it: ``<earning id>#<step number>``.
+``earning_id`` joins the steps. An entry's own id is ``<earning id>#<step number>``, so two writers cannot both
+record the same step.
 """
 from __future__ import annotations
 
@@ -79,18 +80,13 @@ class Totals(M):
         return self.received_micros - self.cost_micros
 
 
-def split_id(entry_id: str) -> tuple[str, int]:
-    earning, sep, step = entry_id.rpartition("#")
-    return (earning, int(step)) if sep and step.isdigit() else (entry_id, 1)
-
-
 def _step(pos: Position | None, e: LedgerEntry) -> Position:
     """Apply one entry, or refuse it. The only place that knows which moves are legal."""
-    earning, step = split_id(e.id)
-    if step != (pos.steps if pos else 0) + 1:
+    earning, step = e.earning_id, (pos.steps if pos else 0) + 1
+    if not earning:
+        raise LedgerError(f"'{e.id}' does not say which earning it belongs to")
+    if e.id != f"{earning}#{step}":
         raise LedgerError(f"'{e.id}' is out of order for '{earning}'")
-    if e.kind == LedgerKind.RECEIVED and not (e.evidence or "").strip():
-        raise LedgerError(f"'{earning}': money received needs evidence, such as a payout id or statement")
     if pos is None:
         if e.kind == LedgerKind.REJECTED:
             raise LedgerError(f"'{earning}': nothing to reject yet")
@@ -153,16 +149,19 @@ class Ledger:
         pos = self._need(earning_id)
         return self.claim(earning_id, pos.claimed_micros if amount_micros is None else amount_micros, pos.source, kind=kind, at=at, memo=memo)
 
-    def receive(self, earning_id: str, amount_micros: int, evidence: str, *, at: datetime | None = None, memo: str | None = None) -> LedgerEntry:
-        """Record money that arrived. The same evidence for the same earning is only ever counted once."""
+    def receive(self, earning_id: str, amount_micros: int, evidence: str, *, external_ref: str | None = None, at: datetime | None = None,
+                memo: str | None = None) -> LedgerEntry:
+        """Record money that arrived. The same ``external_ref`` (the payer's id for the payment), or without one the
+        same evidence, is only ever counted once per earning."""
         if amount_micros <= 0:
             raise LedgerError("a receipt must be positive; use reverse() for a chargeback")
-        return self._receipt(earning_id, amount_micros, evidence, at, memo)
+        return self._receipt(earning_id, amount_micros, evidence, external_ref, at, memo)
 
-    def reverse(self, earning_id: str, amount_micros: int, evidence: str, *, at: datetime | None = None, memo: str | None = None) -> LedgerEntry:
+    def reverse(self, earning_id: str, amount_micros: int, evidence: str, *, external_ref: str | None = None, at: datetime | None = None,
+                memo: str | None = None) -> LedgerEntry:
         if amount_micros <= 0:
             raise LedgerError("say how much was taken back as a positive amount")
-        return self._receipt(earning_id, -amount_micros, evidence, at, memo)
+        return self._receipt(earning_id, -amount_micros, evidence, external_ref, at, memo)
 
     def reject(self, earning_id: str, amount_micros: int | None = None, *, at: datetime | None = None, memo: str | None = None) -> LedgerEntry:
         pos = self._need(earning_id)
@@ -188,7 +187,7 @@ class Ledger:
         out: dict[str, Position] = {}
         for e in self.repo.entries():
             if e.kind != LedgerKind.COST:
-                key = split_id(e.id)[0]
+                key = e.earning_id or e.id
                 out[key] = _step(out.get(key), e)
         return list(out.values())
 
@@ -225,7 +224,7 @@ class Ledger:
                 if e.amount_micros < 0:
                     problems.append(f"cost '{e.id}' is negative")
                 continue
-            key = split_id(e.id)[0]
+            key = e.earning_id or e.id
             try:
                 state[key] = _step(state.get(key), e)
             except LedgerError as err:
@@ -234,7 +233,7 @@ class Ledger:
 
     # -------------------------------------------------------- internals
     def _steps(self, earning_id: str) -> list[LedgerEntry]:
-        return [e for e in self.repo.entries() if e.kind != LedgerKind.COST and split_id(e.id)[0] == earning_id]
+        return [e for e in self.repo.entries() if e.kind != LedgerKind.COST and e.earning_id == earning_id]
 
     def _last(self, earning_id: str) -> LedgerEntry:
         return self._steps(earning_id)[-1]
@@ -245,21 +244,25 @@ class Ledger:
             raise LedgerError(f"no earning called '{earning_id}'")
         return pos
 
-    def _receipt(self, earning_id: str, amount: int, evidence: str, at: datetime | None, memo: str | None) -> LedgerEntry:
-        pos = self._need(earning_id)
+    def _receipt(self, earning_id: str, amount: int, evidence: str, external_ref: str | None, at: datetime | None, memo: str | None) -> LedgerEntry:
+        pos, evidence = self._need(earning_id), evidence.strip()
+        if not evidence:
+            raise LedgerError(f"'{earning_id}': money received needs evidence, such as a payout id or statement")
+        ref = external_ref or evidence
         for e in self._steps(earning_id):
-            if e.kind == LedgerKind.RECEIVED and e.evidence == evidence.strip() and (e.amount_micros > 0) == (amount > 0):
+            if e.kind == LedgerKind.RECEIVED and (e.external_ref or e.evidence) == ref and (e.amount_micros > 0) == (amount > 0):
                 if e.amount_micros != amount:
-                    raise LedgerError(f"'{earning_id}': '{evidence}' was already recorded with a different amount")
+                    raise LedgerError(f"'{earning_id}': '{ref}' was already recorded with a different amount")
                 return e
-        return self._write(pos, earning_id, LedgerKind.RECEIVED, amount, pos.source, pos.clip_id, pos.campaign_id, at, evidence.strip(), memo)
+        return self._write(pos, earning_id, LedgerKind.RECEIVED, amount, pos.source, pos.clip_id, pos.campaign_id, at, evidence, memo, external_ref)
 
     def _write(self, pos: Position | None, earning_id: str, kind: LedgerKind, amount: int, source: str, clip_id: str | None,
-               campaign_id: str | None, at: datetime | None, evidence: str | None, memo: str | None) -> LedgerEntry:
+               campaign_id: str | None, at: datetime | None, evidence: str | None, memo: str | None, external_ref: str | None = None) -> LedgerEntry:
         if not earning_id or "#" in earning_id:
             raise LedgerError("an earning id cannot be empty or contain '#'")
-        entry = LedgerEntry(id=f"{earning_id}#{(pos.steps if pos else 0) + 1}", kind=kind, amount_micros=amount, clip_id=clip_id,
-                            campaign_id=campaign_id, source=source, occurred_at=at or now(), evidence=evidence, memo=memo)
+        entry = LedgerEntry(id=f"{earning_id}#{(pos.steps if pos else 0) + 1}", kind=kind, earning_id=earning_id, amount_micros=amount,
+                            clip_id=clip_id, campaign_id=campaign_id, source=source, occurred_at=at or now(), evidence=evidence,
+                            external_ref=external_ref, memo=memo)
         _step(pos, entry)
         self.repo.append(entry)
         return entry

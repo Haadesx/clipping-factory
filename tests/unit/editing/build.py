@@ -5,8 +5,11 @@ from clipfactory.core.models import (
     Analysis,
     Box,
     Candidate,
+    Region,
     Segment,
+    Shot,
     Source,
+    SourceUse,
     Track,
     TrackPoint,
     Transcript,
@@ -31,6 +34,10 @@ def src(dur: float = 60, w: int = 1920, h: int = 1080, fps: float = 30, **kw) ->
     return Source(id="s", path="/nope.mp4", title="t", creator_id="c", acquisition_method="self_made", sha256="0" * 64, duration_s=dur, width=w, height=h, fps=fps, **kw)
 
 
+def used(**kw) -> SourceUse:
+    return SourceUse(id="u", source_id="s", **kw)
+
+
 def cand(a: float, b: float, **kw) -> Candidate:
     return Candidate(id="c", source_id="s", start=a, end=b, **kw)
 
@@ -42,6 +49,13 @@ def face(id: int, x: float, y: float = 0.25, w: float = 0.1, h: float = 0.3, t0:
         pts.append(TrackPoint(t=round(t, 3), box=Box(x=px, y=y, w=w, h=h)))
         t += 0.2
     return Track(id=id, speaker=speaker, points=pts)
+
+
+def seen(kind: str, cam=None, screen=None, t1: float = 60, **kw) -> Analysis:
+    """One classified shot, with the webcam window and the slide beside it as (x, y, w, h)."""
+    spots = [("facecam", cam), ("screen" if kind == "screen_share" else "content", screen)]
+    return ana(shots=[Shot(start=0, end=t1, kind=kind, confidence=0.9)],
+               regions=[Region(start=0, end=t1, kind=k, box=Box(**dict(zip("xywh", b, strict=True))), conf=0.9) for k, b in spots if b], **kw)
 
 
 def ana(**kw) -> Analysis:

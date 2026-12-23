@@ -6,7 +6,17 @@ from typing import Any, Literal
 
 from pydantic import Field
 
-from clipfactory.core.models import Campaign, Candidate, Creator, M, PublishPackage, RightsGrant, Source
+from clipfactory.core.models import (
+    Actor,
+    Campaign,
+    Candidate,
+    Creator,
+    M,
+    PublishPackage,
+    RightsGrant,
+    Source,
+    SourceUse,
+)
 
 Action = Literal["ingest", "process", "render", "package", "publish", "submit", "activate_monetization"]
 ACTIONS: tuple[str, ...] = ("ingest", "process", "render", "package", "publish", "submit", "activate_monetization")
@@ -16,18 +26,11 @@ def today() -> date:
     return datetime.now(UTC).date()
 
 
-class Actor(M):
-    """Who did something. The caller authenticates people; this only records and checks the kind."""
-    name: str = Field(min_length=1)
-    kind: Literal["human", "agent", "system"]
-
-
 class ClipFacts(M):
     id: str
     duration_s: float | None = None
     paid: bool | None = None                             # did or will money or goods change hands for this clip
     synthetic_realistic: bool | None = None              # AI made something realistic that did not happen
-    paid_label_set: bool | None = None                   # the platform's own paid-promotion switch
     qa_verdict: Literal["pass", "revise", "reject", "human_review"] | None = None
     human_approved: bool = False
     published_platforms: list[str] = Field(default_factory=list)
@@ -77,6 +80,7 @@ class RuleContext(M):
     grant: RightsGrant | None = None
     campaign: Campaign | None = None
     source: Source | None = None
+    use: SourceUse | None = None                         # which permission and campaign this file is used under
     candidate: Candidate | None = None
     clip: ClipFacts | None = None
     package: PublishPackage | None = None

@@ -15,7 +15,7 @@ from pydantic import Field, ValidationError
 from clipfactory.core.models import Campaign, Creator, M, RightsGrant
 from clipfactory.rights import Actor, Registry, RightsError
 
-_NOT_TERMS = {"status", "budget_remaining_micros", "acceptance_rate", "evidence", "operator_accepted_terms"}
+_NOT_TERMS = {"status", "budget_remaining_micros", "acceptance_rate", "acceptance_samples", "schema_version", "evidence", "operator_accepted_terms"}
 
 
 class ImportIssue(M):

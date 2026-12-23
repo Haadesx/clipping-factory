@@ -77,9 +77,21 @@ rules:
     scope: rights
     effect: block
     actions: *all
-    when: "known(grant) and known(source) and (source.creator_id != grant.creator_id or (known(source.grant_id) and source.grant_id != grant.id))"
+    when: "known(grant) and known(source) and (source.creator_id != grant.creator_id or (known(use) and (use.source_id != source.id or (known(use.grant_id) and use.grant_id != grant.id))))"
     reason: "Permission {grant.id} was given for a different creator or file than this one."
     fix: "Attach the permission that covers this exact creator and file."
+    fix_by: operator
+    basis: house_rule
+    effective_from: 2026-12-23
+
+  - id: rights.use.wrong_campaign
+    title: The file was cleared for another campaign
+    scope: rights
+    effect: block
+    actions: *all
+    when: "known(use) and ((known(use.campaign_id) and (missing(campaign) or campaign.id != use.campaign_id)) or (missing(use.campaign_id) and known(campaign)))"
+    reason: "This use of the footage was recorded for campaign {use.campaign_id}, not for the one asked about."
+    fix: "Record a separate use of the same file for this campaign, with the permission that covers it."
     fix_by: operator
     basis: house_rule
     effective_from: 2026-12-23

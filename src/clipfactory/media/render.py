@@ -27,6 +27,7 @@ from typing import Any
 
 import numpy as np
 
+from clipfactory.core.ids import Stage
 from clipfactory.core.models import Box, EditPlan, Panel, RenderResult, Source
 from clipfactory.editing import ass
 from clipfactory.editing.captions import display
@@ -37,6 +38,7 @@ from clipfactory.editing.validate import validate
 from . import encoders
 
 SR = 48000
+STAGE = Stage("render", 1, tuple(f"stages.render.{k}" for k in ("encoder", "quality", "preset", "move_interpolation", "audio_kbps")))   # inputs: EditPlan, Source, Style
 
 
 class RenderError(RuntimeError):
@@ -159,17 +161,17 @@ def _decode_audio(source: Source, a: float, b: float, rc: RenderConfig) -> np.nd
     return x[:want] if len(x) >= want else np.vstack([x, np.zeros((want - len(x), 2), np.float32)])
 
 
-def splice(x: np.ndarray, origin: float, tl: Timeline, xf_ms: float, stretch: Callable[[np.ndarray, float, int], np.ndarray]) -> np.ndarray:
-    """Join kept pieces. Each join fades over ``xf_ms`` centred on the cut, borrowing half from either side,
-    so every piece keeps its exact length and the picture stays in step."""
+def splice(x: np.ndarray, origin: float, tl: Timeline, fades_ms: list[float], stretch: Callable[[np.ndarray, float, int], np.ndarray]) -> np.ndarray:
+    """Join kept pieces. The join into piece k fades over ``fades_ms[k]`` centred on the cut, borrowing half from
+    either side, so every piece keeps its exact length and the picture stays in step."""
     fps = tl.fps
     total = round(Fraction(tl.frames) / fps * SR)
     out = np.zeros((total, 2), np.float32)
-    half = max(0, round(xf_ms / 2000 * SR))
+    half = [round(ms / 2000 * SR) for ms in fades_ms]
     n = len(tl.pieces)
     for k, p in enumerate(tl.pieces):
         a, b = round(Fraction(p.f0) / fps * SR), round(Fraction(p.f1) / fps * SR)
-        pre, post = (half if k else 0), (half if k + 1 < n else 0)
+        pre, post = (half[k] if k else 0), (half[k + 1] if k + 1 < n else 0)
         if p.speed == 1.0:
             s0 = round((p.src0 - origin) * SR)
             idx0, idx1 = s0 - pre, s0 + (b - a) + post
@@ -232,11 +234,12 @@ def _audio(plan: EditPlan, source: Source, tl: Timeline, tmp: Path, rc: RenderCo
             raise RenderError(f"speed change failed: {r.stderr.decode('utf-8', 'replace')[-400:]}")
         return np.frombuffer(r.stdout, np.float32).reshape(-1, 2)[:want]
 
-    x = splice(_decode_audio(source, origin, b + pad, rc), origin, tl, float(plan.audio.get("crossfade_ms", 12)), stretch)
+    x = splice(_decode_audio(source, origin, b + pad, rc), origin, tl,
+               [plan.audio.crossfade_ms if c.audio_fade_ms is None else c.audio_fade_ms for c in plan.cuts], stretch)
     x.tofile(raw)
-    target, ceiling = float(plan.audio.get("lufs", -14)), float(plan.audio.get("true_peak", -1))
+    target, ceiling = plan.audio.lufs, plan.audio.true_peak
     clean = tmp / "clean.wav"
-    chain = VOICE if plan.audio.get("cleanup") == "voice" else "anull"
+    chain = VOICE if plan.audio.cleanup == "voice" else "anull"
     late = VOICE_DELAY if chain is VOICE else 0
     _run([*head, *base, "-af", f"{chain},apad,atrim=start_sample={late}:end_sample={n + late},asetpts=N/SR/TB", "-c:a", "pcm_f32le", str(clean)], rc, deadline=deadline)
     loud, _ = measure_loudness(str(clean), rc)
@@ -383,14 +386,15 @@ def filtergraph(plan: EditPlan, source: Source, tl: Timeline, first: int, info: 
                     g.append(f"{cut},{crop_chain(m, dw, dh, source.width, source.height, interp)},setsar=1[c{t}_{k}]")
                 else:
                     g.append(_blurred(cut, m, dw, dh, source, f"{t}_{k}", letterbox_y))
-            g.append("".join(f"[c{t}_{k}]" for k in range(len(runs))) + f"concat=n={len(runs)}:v=1:a=0,setpts=N/({rate})/TB[o{t}]")
+            g.append("".join(f"[c{t}_{k}]" for k in range(len(runs))) + f"concat=n={len(runs)}:v=1:a=0,settb=1/({rate}),setpts=N[o{t}]")
         if plain:
             g.append(f"[o{i}_0]null[z{i}]")
         else:
-            g.append(f"color=c=0x{canvas.lstrip('#')}:s={W}x{H}:r={rate}:d={float(Fraction(f1 - f0) / fps):.6f},format=yuv420p[b{i}_0]")
+            # The canvas alone decides how many frames there are: overlay's shortest=1 can drop the last one.
+            g.append(f"color=c=0x{canvas.lstrip('#')}:s={W}x{H}:r={rate},trim=end_frame={f1 - f0},format=yuv420p[b{i}_0]")
             for j, p in enumerate(s.panels):
                 x0, y0 = round(p.dest.x * W / 2) * 2, round(p.dest.y * H / 2) * 2
-                g.append(f"[b{i}_{j}][o{i}_{j}]overlay={x0}:{y0}:shortest=1:format=yuv420[b{i}_{j + 1}]")
+                g.append(f"[b{i}_{j}][o{i}_{j}]overlay={x0}:{y0}:format=yuv420[b{i}_{j + 1}]")
             g.append(f"[b{i}_{len(s.panels)}]setsar=1[z{i}]")
     tags = "setparams=range=tv:color_primaries=bt709:color_trc=bt709:colorspace=bt709"
     g.append("".join(f"[z{i}]" for i in range(len(spans))) + f"concat=n={len(spans)}:v=1:a=0,setpts=N/({rate})/TB,"
@@ -453,7 +457,8 @@ def _thumbnail(video: Path, plan: EditPlan, dest: Path, rc: RenderConfig) -> flo
     return best[1]
 
 
-def _verify(path: Path, plan: EditPlan, tl: Timeline, rc: RenderConfig) -> dict[str, Any]:
+def _verify(path: Path, plan: EditPlan, tl: Timeline, rc: RenderConfig) -> float:
+    """Check the finished file. Returns how many milliseconds the sound starts after the picture."""
     r = subprocess.run([rc.ffprobe, "-v", "error", "-count_packets", "-show_entries",
                         "stream=codec_type,width,height,nb_read_packets,duration,start_time:format=duration", "-of", "json", str(path)],
                        capture_output=True, text=True, timeout=300, stdin=subprocess.DEVNULL)
@@ -468,7 +473,7 @@ def _verify(path: Path, plan: EditPlan, tl: Timeline, rc: RenderConfig) -> dict[
         raise RenderError(f"finished file has {v['nb_read_packets']} frames, the plan has {tl.frames}")
     if a is None or abs(float(a["duration"]) - float(v["duration"])) > 0.03:
         raise RenderError("sound and picture differ in length")
-    return j
+    return round(1000 * (float(a.get("start_time") or 0) - float(v.get("start_time") or 0)), 3)
 
 
 def _sha(path: Path) -> str:
@@ -522,7 +527,7 @@ def render(plan: EditPlan, source: Source, out_dir: str | Path, cfg: Any = None,
                "-c:a", "aac", "-b:a", f"{rc.audio_kbps}k", "-ar", str(SR), "-ac", "2", "-movflags", "+faststart", "-map_metadata", "-1",
                "-progress", "pipe:1", "-stats_period", "0.5", str(part)]
         _run(cmd, rc, tl.duration, (0.05, 0.97), deadline)
-        _verify(part, plan, tl, rc)
+        offset = _verify(part, plan, tl, rc)
         thumb, sub = tmp / "thumb.jpg", tmp / "captions.srt"
         _thumbnail(part, plan, thumb, rc)
         sub.write_text(srt(plan, st), encoding="utf-8")
@@ -532,9 +537,10 @@ def render(plan: EditPlan, source: Source, out_dir: str | Path, cfg: Any = None,
             os.replace(a, b)
         if rc.progress:
             rc.progress(1.0)
-        return RenderResult(plan_id=plan.id, path=str(names[part]), sha256=digest, encoder=enc.name, duration_s=tl.duration, width=plan.out_width,
+        return RenderResult(plan_id=plan.id, path=str(names[part]), sha256=digest, encoder=enc.name, encoder_fallback=enc.note or None, duration_s=tl.duration, width=plan.out_width,
                             height=plan.out_height, fps=float(fps), size_bytes=names[part].stat().st_size, wall_s=round(time.monotonic() - t0, 3),
-                            thumbnail_path=str(names[thumb]), captions_path=str(names[sub]) if plan.captions else None)
+                            thumbnail_path=str(names[thumb]), captions_path=str(names[sub]) if plan.captions else None,
+                            av_offset_ms=offset, tools={"ffmpeg": encoders.version(rc.ffmpeg)})
     finally:
         if not rc.keep_temp:
             shutil.rmtree(tmp, ignore_errors=True)

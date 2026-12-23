@@ -27,6 +27,16 @@ def works(name: str, ffmpeg: str = "ffmpeg") -> bool:
         return False
 
 
+@lru_cache(maxsize=4)
+def version(ffmpeg: str = "ffmpeg") -> str:
+    """The third word of ``ffmpeg version 6.1.1-3ubuntu5 Copyright ...``."""
+    try:
+        out = subprocess.run([ffmpeg, "-version"], capture_output=True, text=True, timeout=30, stdin=subprocess.DEVNULL).stdout
+    except (OSError, subprocess.TimeoutExpired):
+        return "unknown"
+    return (out.split(maxsplit=3) + ["unknown"] * 3)[2]
+
+
 def choose(wanted: str = "auto", ffmpeg: str = "ffmpeg") -> Encoder:
     """``auto`` prefers h264_nvenc (every platform accepts H.264), then x264. A named encoder that fails
     here falls back to x264 and says so."""

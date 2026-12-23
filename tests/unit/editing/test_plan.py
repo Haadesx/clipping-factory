@@ -1,7 +1,7 @@
 import json
 
 import pytest
-from build import ana, cand, face, say, src, tr
+from build import ana, cand, face, say, src, tr, used
 
 from clipfactory.core.models import EditPlan
 from clipfactory.editing import PlanError, build_plan, check, load_profile, load_style, names, validate
@@ -14,13 +14,13 @@ TEXT = "The pump squeezes the gas until it reaches 80 degrees. Nothing else in t
 def make(style="podcast_clean", profile="shorts", text=TEXT, source=None, **kw) -> EditPlan:
     ws = say(text)
     s = source or src()
-    return build_plan(cand(ws[0].start, ws[-1].end, hook=kw.pop("hook", "Why your pump runs hot")), tr(ws), ana(tracks=[face(0, 0.45)]), s, style, profile, **kw)
+    return build_plan(cand(ws[0].start, ws[-1].end, hook=kw.pop("hook", "Why your pump runs hot")), tr(ws), ana(tracks=[face(0, 0.45)]), s, style, profile, use=kw.pop("use", None), **kw)
 
 
 @pytest.mark.parametrize("style", names("styles"))
 @pytest.mark.parametrize("profile", names("profiles"))
 def test_every_style_in_every_profile_validates(style, profile):
-    p = make(style, profile, disclosure="Ad")
+    p = make(style, profile, use=used(disclosure="Ad"))
     validate(p, src())
     assert EditPlan.model_validate_json(p.model_dump_json()) == p
 
@@ -36,13 +36,24 @@ def test_no_hook_text_means_no_card():
 
 def test_disclosure_lasts_the_whole_clip_and_defaults_on_for_campaigns():
     assert not [o for o in make().overlays if o.kind == "disclosure"]
-    p = make(source=src(campaign_id="camp"))
+    p = make(use=used(campaign_id="camp"))
     d = next(o for o in p.overlays if o.kind == "disclosure")
     assert d.out_start == 0 and d.out_end == pytest.approx(p.out_duration) and "Ad" in d.text
 
 
+def test_one_file_gets_the_label_of_its_use():
+    label = lambda use: [o.text for o in make(use=use).overlays if o.kind == "disclosure"]  # noqa: E731
+    assert label(None) == label(used()) == [] and label(used(disclosure="Werbung")) == ["Werbung"] and len(label(used(campaign_id="k", disclosure=""))) == 1
+    assert make(use=used(campaign_id="k")).id != make(use=used()).id
+
+
+def test_every_page_knows_its_place():
+    p = make()
+    assert all(0 < c.y < 1 and c.align == "bottom" for c in p.captions)
+
+
 def test_hook_and_disclosure_do_not_collide():
-    p = make(disclosure="Ad")
+    p = make(use=used(disclosure="Ad"))
     h = next(o for o in p.overlays if o.style.get("role") == "hook").box
     d = next(o for o in p.overlays if o.kind == "disclosure").box
     assert h.y * 1920 - 50 >= (d.y + d.h) * 1920
@@ -56,7 +67,7 @@ def test_cards_show_the_number_with_its_unit():
 @pytest.mark.parametrize("style", names("styles"))
 @pytest.mark.parametrize("profile", ["shorts", "square", "longform"])
 def test_the_ad_label_is_never_covered(style, profile):
-    p = make(style, profile, text="It starts slowly and quietly enough at first. " + TEXT, disclosure="Ad")
+    p = make(style, profile, text="It starts slowly and quietly enough at first. " + TEXT, use=used(disclosure="Ad"))
     d = next(o for o in p.overlays if o.kind == "disclosure").box
     for o in p.overlays:
         if o.kind == "text":
@@ -114,13 +125,13 @@ def test_validate_raises_with_the_reasons():
 def test_too_long_for_the_platform():
     ws = say(" ".join(["Word after word goes by."] * 60), rate=0.5)
     s = src(dur=400)
-    p = build_plan(cand(ws[0].start, ws[-1].end), tr(ws), ana(), s, "podcast_clean", "snapchat")
+    p = build_plan(cand(ws[0].start, ws[-1].end), tr(ws), ana(), s, "podcast_clean", "snapchat", use=None)
     assert "too_long" in {x.code for x in check(p, s)}
 
 
 def test_silent_window_still_gives_a_picture():
     s = src()
-    p = build_plan(cand(10, 15), tr(say("Far away from here.")), ana(), s, "documentary_subtle", "shorts")
+    p = build_plan(cand(10, 15), tr(say("Far away from here.")), ana(), s, "documentary_subtle", "shorts", use=None)
     validate(p, s)
     assert not p.captions and p.out_duration == pytest.approx(5)
 

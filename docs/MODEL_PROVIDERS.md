@@ -45,7 +45,7 @@ Health is kept per process. Budget, usage and engine turns are shared by all pro
 **Who really answered.** The model id in the server's reply is stored beside the one requested. A difference sets
 `usage.model_mismatch`, writes an `llm.model_mismatch` event and, with `on_mismatch: reject`, moves on. If an API
 answers under a legitimate other name, list it under `accept_reported`. CLIs do not say who answered
-(`usage.model_reported` is false).
+(`usage.reported_model` is None).
 
 **One engine at a time.** With `single_engine: true`, our processes agree through a lease: calls for the same model run
 together, another model waits until the first goes quiet or has had `engine_max_hold_s`. For batches use

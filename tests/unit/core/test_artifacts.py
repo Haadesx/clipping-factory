@@ -13,6 +13,7 @@ from clipfactory.core.db import Store
 from .conftest import seed
 
 S = m.ClipState
+HADES = m.Actor(name="hades", kind="human")
 
 
 @pytest.fixture
@@ -54,13 +55,13 @@ def test_gc_never_touches_what_is_referenced_or_approved(art, store, clock):
     source = art.put(b"source")
     store.put(m.Source(id="s2", path="/", title="t", creator_id="cr", acquisition_method="self_made", sha256=source.sha256,
                        duration_s=1, width=1, height=1, fps=1))
-    from clipfactory.core.records import Clip
+    from clipfactory.core.models import Clip
     store.put(Clip(id="bad", candidate_id="cand", source_id="src", plan_id="plan"))
     store.set_clip_state("bad", S.RENDERED, render_sha256=rejected.sha256)
     store.set_clip_state("bad", S.REJECTED)
     store.set_clip_state("clip1", S.RENDERED, render_sha256=render.sha256)
     store.set_clip_state("clip1", S.AWAITING_APPROVAL)
-    store.approve("clip1", approver="h", render_sha256=render.sha256)
+    store.approve("clip1", actor=HADES, method="cli", render_sha256=render.sha256)
     store.set_clip_state("clip1", S.RETIRED)             # approved once: kept even after retirement
     clock.t += 10
     assert set(art.gc(dry_run=True).deleted) == {loose.sha256, rejected.sha256} and art.get(loose)

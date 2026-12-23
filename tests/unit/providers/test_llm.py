@@ -70,7 +70,7 @@ def test_context_overflow_goes_straight_to_the_next_model(build, server, other):
     server.script = [status(400, {"error": "maximum context length is 10 tokens"})]
     llm = build({"p": http(server), "q": http(other)}, {"m": {"provider": "p"}, "n": {"provider": "q"}})
     _, usage = llm.complete("categorise", VARS)
-    assert len(server.requests) == 1 and usage.route == "n" and usage.fallbacks == ["m"]
+    assert len(server.requests) == 1 and usage.route == "n" and usage.fallback_index == 1
 
 
 def test_fixed_mode_and_reasoning_controls(build, server):
@@ -200,7 +200,7 @@ def test_timeout_falls_back_without_a_second_try(build, server, other, drip):
     llm = build({"p": p, "q": http(other)}, {"m": {"provider": "p"}, "n": {"provider": "q"}}, tasks={"categorise": {"timeout_s": 0.3}})
     began = time.monotonic()
     _, usage = llm.complete("categorise", VARS)
-    assert usage.fallbacks == ["m"] and time.monotonic() - began < 2 and (drip or len(server.requests) == 1)
+    assert usage.fallback_index == 1 and time.monotonic() - began < 2 and (drip or len(server.requests) == 1)
 
 
 def test_the_breaker_stops_asking_then_probes_once(build, server, store):
@@ -276,7 +276,7 @@ def test_mismatch_can_be_accepted_or_rejected(build, server, other, store):
     llm = build({"p": http(server)}, {"m": {"provider": "p", "accept_reported": ["x-0813"]}})
     assert llm.complete("categorise", VARS)[1].model_mismatch is False
     llm = build({"p": http(server), "q": http(other)}, {"m": {"provider": "p", "on_mismatch": "reject"}, "n": {"provider": "q"}})
-    assert llm.complete("categorise", VARS)[1].fallbacks == ["m"]
+    assert llm.complete("categorise", VARS)[1].fallback_index == 1
     assert "model_mismatch" in store.usage(ok=0)[0]["error"]
 
 
@@ -290,7 +290,7 @@ def test_capability_context_and_measured_quality_decide(build, server):
     }, tasks={"qc_frames": {"quality": {"min_eval": 0.5}}})
     server.script = [reply({"answer": "ok", "evidence": "clean"})]
     out, usage = llm.complete("qc_frames", {"question": "is the caption cut off?"}, images=[PNG])
-    assert out.answer == "ok" and usage.route == "good" and usage.fallbacks == ["blind", "small", "weak"] and not usage.unmeasured
+    assert out.answer == "ok" and usage.route == "good" and usage.fallback_index == 3 and not usage.unmeasured
     parts = server.requests[0]["messages"][1]["content"]
     assert parts[0]["type"] == "text" and parts[1]["image_url"]["url"].startswith("data:image/png;base64,")
 
@@ -438,7 +438,7 @@ def test_a_cli_gets_the_prompt_on_stdin_and_little_else(build, tmp_path):
             "assert os.listdir('.')==[]; print('Sure:', json.dumps({'category':'sport','reason':sys.argv[1]+','.join(sorted(k for k in os.environ if 'KEY' in k))}))")
     llm = build({"c": cli(code, env_pass=["MY_KEY"])}, {"m": {"provider": "c"}}, env={"PATH": os.environ["PATH"], "MY_KEY": "1", "OTHER_KEY": "2"})
     out, usage = llm.complete("categorise", VARS)
-    assert out.reason == "mMY_KEY" and usage.model_reported is False and usage.tokens_estimated
+    assert out.reason == "mMY_KEY" and usage.reported_model is None and usage.tokens_estimated
 
 
 def test_cli_ndjson_and_exit_codes(build, server):
@@ -446,7 +446,7 @@ def test_cli_ndjson_and_exit_codes(build, server):
     assert build({"c": cli(code, output="ndjson")}, {"m": {"provider": "c"}}).complete("categorise", VARS)[0].category == "sport"
     llm = build({"c": cli("import sys; sys.stderr.write('slow down'); sys.exit(5)", exit_codes={5: "auth"}), "p": http(server)},
                 {"m": {"provider": "c"}, "n": {"provider": "p"}})
-    assert llm.complete("categorise", VARS)[1].fallbacks == ["m"]
+    assert llm.complete("categorise", VARS)[1].fallback_index == 1
     assert "slow down" in llm.status()[0]["why"]
     with pytest.raises(NoProvider, match="cannot start"):
         build({"c": {"kind": "command", "argv": ["/no/such/program"]}}, {"m": {"provider": "c"}}).complete("categorise", VARS)

@@ -222,10 +222,10 @@ class Registry:
     def context(self, **facts: Any) -> RuleContext:
         """A rule context with the creator, the right permission and any recorded exceptions filled in."""
         ctx = RuleContext(**facts)
-        source = ctx.source
+        source, use = ctx.source, ctx.use
         if ctx.grant is None and source:
-            ctx.grant = self.repo.get_grant(source.grant_id) if source.grant_id else self.find_grant(
-                source.creator_id, campaign_id=source.campaign_id or (ctx.campaign.id if ctx.campaign else None),
+            ctx.grant = self.repo.get_grant(use.grant_id) if use and use.grant_id else self.find_grant(
+                source.creator_id, campaign_id=(use.campaign_id if use else None) or (ctx.campaign.id if ctx.campaign else None),
                 platform=ctx.platform, on=ctx.today)
         creator_id = source.creator_id if source else ctx.grant.creator_id if ctx.grant else None
         if ctx.creator is None and creator_id:

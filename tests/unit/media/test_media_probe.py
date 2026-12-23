@@ -1,5 +1,6 @@
 import json
 import subprocess
+from fractions import Fraction
 
 import pytest
 from media_fixtures import make
@@ -38,7 +39,9 @@ def test_vfr_is_found(vfr):
 @pytest.mark.parametrize("rate", ["30000/1001", "24000/1001", "60"])
 def test_matroska_millisecond_rounding_is_not_vfr(media_dir, rate):
     f = make(media_dir / f"cfr{rate.replace('/', '_')}.mkv", "-f", "lavfi", "-i", f"testsrc2=s=64x64:r={rate}:d=4", *X264)
-    assert not pr.probe(f).video.vfr
+    i = pr.probe(f)
+    facts = pr.source_facts(i)
+    assert not i.video.vfr and Fraction(facts["fps_num"], facts["fps_den"]) == Fraction(rate) and facts["is_vfr"] is False
 
 
 def test_mezzanine_is_cfr_same_length_cached_and_atomic(vfr, tmp_path):
@@ -56,6 +59,7 @@ def test_rotation_swaps_the_display_size(plain, media_dir):
     f = make(media_dir / "rot.mp4", "-display_rotation", "90", "-i", str(plain), "-c", "copy")
     v = pr.probe(f).video
     assert (v.width, v.height, v.rotation) == (180, 320, 270)
+    assert pr.source_facts(pr.probe(f))["rotation"] == 270
 
 
 def test_late_audio_is_measured_and_fixed(media_dir, tmp_path):
@@ -63,6 +67,8 @@ def test_late_audio_is_measured_and_fixed(media_dir, tmp_path):
              "-f", "lavfi", "-i", "sine=440:d=3", *X264, "-c:a", "pcm_s16le")
     i = pr.probe(f)
     assert i.av_offset_s == pytest.approx(0.6, abs=0.02)
+    facts = pr.source_facts(i)
+    assert facts["audio_start_s"] - facts["video_start_s"] == pytest.approx(0.6, abs=0.02)
     out, why = pr.ensure_mezzanine(i, tmp_path)
     assert why == ["audio and video start apart"]
     pcm = b"".join(ff.stream(["-i", ff.input_url(out), "-map", "0:a", "-ac", "1", "-ar", "8000", "-f", "s16le", "-"], 65536))

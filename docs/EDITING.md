@@ -7,8 +7,8 @@ from clipfactory.editing import build_plan, validate
 from clipfactory.media.render import render
 
 plan = build_plan(candidate, transcript, analysis, source, "podcast_clean", "shorts", seed=0,
-                  emphasis=["compressor"],        # optional: words a model or person marked
-                  disclosure=None)                # None + source.campaign_id -> the default ad label
+                  use=use,                        # SourceUse or None; a campaign gets the default ad label
+                  emphasis=["compressor"])        # optional: words a model or person marked
 validate(plan, source)                            # raises PlanError with every reason, returns warnings
 result = render(plan, source, out_dir, {"encoder": "auto", "threads": 0})
 ```
@@ -29,6 +29,7 @@ Look at a result: `python -m clipfactory.editing.sheet clip.mp4 sheet.jpg --prof
 Layouts: `single`, `split2` (stacked; two columns on square), `stack_content` (webcam + game or screen), `letterbox_blur`, `full`.
 
 `CropKey.ease` describes the travel from that key to the next one: `hold` stays and then jumps, `smooth` and `linear` move.
+`CropKey.cause`, `Panel.role` and `Cut.reason` say why each is there.
 
 ## Styles (`config/styles/*.json`) and profiles (`config/profiles/*.json`)
 Data only. Each style has `9:16`, `1:1` and `16:9` overrides and a `rules` block that names a source or says "house rule".
@@ -69,13 +70,16 @@ The FTC page also advises saying it aloud as well as showing it. The renderer on
 - `h264_nvenc` is chosen only when a trial encode works; otherwise x264. A named encoder that fails falls back.
 - The mp4 keeps the edit list ffmpeg writes for AAC priming, because removing it would shift the sound.
 
-## Interim contract use
-- `plan.audio["caption_y"]`: `[out start, block centre, grip]` steps. Belongs on `CaptionPage`.
-- `source.meta["facecam_box"]`: `[x, y, w, h]` in source shares. Without it the webcam crop is guessed tightly round the face.
-- `source.meta["disclosure"]`: label text, if the caller does not pass one.
+## What it takes from the analysis
+- `cuts`: only camera cuts end a shot. A new slide beside a webcam keeps the framing.
+- `shots`: say whether a small face in a corner is a webcam. Without them the old guess by size and place is used.
+- `regions`: the webcam crop stays inside its window, and the slide is shown without the desktop round it once a slide
+  change has shown where it is. Without a region the webcam is cropped tightly round the face.
+- `turns`: name the speakers when the transcript has none.
 
 ## Known limits
 - Captions are English-minded: phrase rules, fillers and emphasis lists are English, and the fonts cover Latin script only.
+- When the face detector loses a webcam face for more than half a shot, the shot falls back to a layout without it.
 - A caption page that runs across a picture cut keeps one height for its whole life.
 - `split2` handles two people. Three or more fall back to the active speaker or the wide shot.
 - There is no saliency model: faceless wide footage is shown whole over a blurred surround (or centre-cropped, by style).
