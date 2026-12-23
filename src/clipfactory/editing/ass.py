@@ -17,7 +17,7 @@ import numpy as np
 from clipfactory.core.models import CaptionPage, EditPlan, Overlay
 
 from . import fonts
-from .captions import Placed, PlacedPage, anchor_at, max_width, place
+from .captions import Placed, PlacedPage, anchor_at, place
 from .styles import Font, Profile, Style
 
 _M709 = np.array([[0.2126, 0.7152, 0.0722], [-0.114572, -0.385428, 0.5], [0.5, -0.454153, -0.045847]])
@@ -136,24 +136,16 @@ def build(plan: EditPlan, style: Style, profile: Profile) -> Script:
 
 # -------------------------------------------------------------------- captions
 def _bed(s: Script, plan: EditPlan, style: Style, p: Profile) -> None:
-    """One soft dark shape per run of pages at the same height. On dark footage it cannot be seen."""
-    runs: list[list] = []
+    """A soft dark shape hugging each page. On dark footage it cannot be seen; on snow it carries the text."""
+    b = 40 * p.unit
     for pg in plan.captions:
-        f0, f1, y = round(pg.out_start * s.fps), round(pg.out_end * s.fps), anchor_at(plan, style, pg)
         mid = (pg.out_start + pg.out_end) / 2
         if any(x.layout == "letterbox_blur" and x.out_start <= mid < x.out_end for x in plan.layouts):
             continue                                     # that surround is already dark
-        box = place(pg, style, p, y)
-        if runs and f0 - runs[-1][1] <= s.fps * 0.6 and runs[-1][2] == y:
-            r = runs[-1]
-            r[1], r[3], r[4] = f1, min(r[3], box.y0), max(r[4], box.y1)
-        else:
-            runs.append([f0, f1, y, box.y0, box.y1])
-    b, w = 56 * p.unit, max_width(style, p)
-    x = p.safe.left if style.captions.align == "left" else (p.width - w) / 2
-    for f0, f1, _, y0, y1 in runs:
-        s.shape(2, int(f0), int(f1), x - 0.4 * b, y0 - 0.3 * b, _rrect(w + 0.8 * b, y1 - y0 + 0.6 * b, 0.6 * b),
-                rf"\bord0\blur{b:.0f}{_c(1, style.palette['ink'])}{_a(style.captions.scrim)}\fad(180,180)")
+        f0, f1 = _frames(s, pg)
+        box = place(pg, style, p, anchor_at(plan, style, pg))
+        s.shape(2, f0, f1, box.x0 - 0.7 * b, box.y0 - 0.5 * b, _rrect(box.x1 - box.x0 + 1.4 * b, box.y1 - box.y0 + 0.9 * b, 0.6 * b),
+                rf"\bord0\blur{0.62 * b:.0f}{_c(1, style.palette['ink'])}{_a(style.captions.scrim)}\fad(60,0)")
 
 
 def _frames(s: Script, pg: CaptionPage) -> tuple[int, int]:
@@ -176,6 +168,10 @@ def _accent(p: Placed, style: Style, speakers: list[str | None]) -> str:
 
 def _shadow(s: Script, p: Placed, f0: int, f1: int, style: Style, u: float, extra: str = "", layer: int = 10) -> None:
     c = style.captions
+    if c.halo > 0:
+        x, y = _xy(p)
+        ink = style.palette["ink"]
+        s.text(layer + 1, f0, f1, p.font, p.em, rf"\an5\pos({x:.2f},{y + u:.2f}){_sp(p, style)}{_c(1, ink)}{_c(3, ink)}\bord{2.4 * u:.2f}\blur{2.6 * u:.2f}{_a(c.halo)}{extra}", p.text)
     if c.shadow_alpha <= 0 or (c.shadow <= 0 and c.shadow_blur <= 0):
         return
     x, y = _xy(p)
@@ -318,7 +314,7 @@ def _hook(s: Script, o: Overlay, style: Style, p: Profile) -> None:
     elif design in ("scrim_left", "chapter"):
         lead = 1.18
         tall = cap + (len(lines) - 1) * em * lead
-        _scrim(s, f0, f1, y - 60 * u, tall + 130 * u, style, p, 0.62 if design == "scrim_left" else 0.5)
+        _scrim(s, f0, f1, y - 60 * u, tall + 130 * u, style, p, 0.76 if design == "scrim_left" else 0.7)
         if design == "scrim_left":
             s.shape(31, f0, f1, x, y - 34 * u, _rrect(72 * u, 8 * u, 0), rf"\bord0{_c(1, pal['accent'])}\fscx30\t(0,{8 * f:.0f},0.5,\fscx100)\fad(0,160)")
         for k, t in enumerate(lines):

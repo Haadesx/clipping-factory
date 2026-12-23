@@ -70,6 +70,7 @@ class Captions(S):
     tail_s: float = 0.35
     lead_frames: int = 2
     scrim: float = 0.0                                   # soft dark bed behind the block, so bright footage cannot swallow it
+    halo: float = 0.0                                    # opacity of a tight dark edge round the letters
     dim: float = 1.0                                     # opacity of words not yet spoken
 
 

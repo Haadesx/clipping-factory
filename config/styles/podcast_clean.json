@@ -8,7 +8,8 @@
     "framing.eye_y": "house rule: eyes on the upper third line",
     "framing.punch.scale": "house rule",
     "tighten": "house rule",
-    "palette": "house rule: contrast of text on ink and accents on ink is at least 4.5:1 (tested)"
+    "palette": "house rule: contrast of text on ink and accents on ink is at least 4.5:1 (tested)",
+    "captions.scrim": "house rule: checked on near-white and dark footage"
   },
   "fonts": {
     "caption": {
@@ -58,7 +59,8 @@
     "shadow_alpha": 0.62,
     "min_page_s": 0.9,
     "dim": 1.0,
-    "scrim": 0.22
+    "scrim": 0.46,
+    "halo": 0.55
   },
   "emphasis": {
     "min_score": 2.6,

@@ -5,7 +5,8 @@
   "rules": {
     "captions": "Netflix English timed text guide I.10 and I.14: two lines, 42 characters per line, 20 characters per second",
     "framing.punch.scale": "house rule: a 5% push per shot is felt, not seen",
-    "tighten": "house rule"
+    "tighten": "house rule",
+    "captions.scrim": "house rule: checked on near-white and dark footage"
   },
   "fonts": {
     "caption": {
@@ -55,7 +56,8 @@
     "min_page_s": 1.2,
     "tail_s": 0.5,
     "dim": 0.5,
-    "scrim": 0.42
+    "scrim": 0.52,
+    "halo": 0.6
   },
   "emphasis": {
     "min_score": 2.6,
