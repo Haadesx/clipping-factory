@@ -1,0 +1,118 @@
+# Copy to clipfactory.local.yaml (ignored by git) and set CLIPFACTORY_CONFIG to its path.
+#
+# Order: built-in defaults < this file < environment. Environment form: CLIPFACTORY__LLM__BUDGET__DAILY_USD=0.50
+# No secrets here, ever. Name a variable (api_key_env) or a command that prints the key (api_key_cmd).
+# Relative paths start at this file. An unknown setting is an error, not a shrug.
+
+paths:
+  data_dir: ../var                   # database, artifacts, backups and event logs of this project only
+
+artifacts:
+  quota_gb: 200
+  min_free_gb: 50                    # left alone for everything else on the machine
+  gc_grace_hours: 24
+
+queue:
+  lease_s: 120
+  max_attempts: 4
+
+# Both stay false until a person decides otherwise. They can be switched on in this file only; the environment can
+# only switch them off.
+publishing: {enabled: false}
+operator: {commercial_activation: false}    # true = the operator confirmed they may earn from this work
+
+llm:
+  tasks_file: tasks.yaml
+  electricity_usd_per_kwh: 0.20      # an assumption; put in your own tariff
+
+  budget:
+    daily_usd: 1.00                  # all paid API calls together, per UTC day
+    per_task_daily_usd: {}
+
+  breaker: {failures: 3, cooldown_s: 60}
+
+  providers:
+    # The owner's rig: a router that holds ONE engine at a time and swaps by model id. single_engine makes all our
+    # workers agree on one model at a time and take turns. Other programs using the router are outside that agreement.
+    rig:
+      kind: openai_compat
+      base_url_env: CLIPFACTORY_RIG_URL          # e.g. http://<rig>:<port>/v1
+      api_key_env: CLIPFACTORY_RIG_KEY           # or: api_key_cmd: [path-to-a-command-that-prints-the-key]
+      structured: auto                           # not verified on this engine; auto finds out what it accepts
+      reasoning_control: chat_template_kwargs    # as vLLM and llama.cpp take it; check that this engine does too
+      single_engine: true
+      max_parallel: 8                            # the engine reported 64 slots; stay polite to its other users
+      trust_env: false                           # a machine on our own network is not reached through a proxy
+
+    deepseek:
+      kind: openai_compat
+      base_url: https://api.deepseek.com
+      api_key_env: DEEPSEEK_API_KEY
+      structured: json_object                    # the API documents json_object only, no json_schema
+      reasoning_control: deepseek
+      max_parallel: 4
+
+    # A subscription CLI you installed and signed in to yourself. Check that its terms allow scripted use first.
+    command_code:
+      kind: command
+      argv: [cmd, -p, --model, "{model}", --output-format, json, --max-turns, "1", --skip-onboarding]
+      output: ndjson
+      result_field: finalText
+      exit_codes: {3: auth, 5: rate_limit, 6: unavailable, 7: unavailable, 8: invalid, 9: invalid, 10: billing}
+    opencode:
+      kind: command
+      argv: [opencode, run, --model, "{model}"]
+
+    # Recorded answers: demos and tests with no model running.
+    recorded:
+      kind: replay
+      dir: ../var/replay
+      mode: playback
+
+  models:
+    rig-qwen4:
+      provider: rig
+      model: qwen4-35b-uncensored-basalt
+      context: 262144
+      max_output: 8192
+      capabilities: [json, vision, reasoning, long_context]
+      billing: electricity
+      watts: 750                     # an assumption for the whole machine under load; measure at the wall
+    rig-qwen38-flash:
+      provider: rig
+      model: qwen3.8-flash-next-abliterated-basalt
+      context: 131072
+      max_output: 8192
+      capabilities: [json, vision, reasoning, long_context]
+      billing: electricity
+      watts: 750
+    deepseek-flash:
+      provider: deepseek
+      model: deepseek-flash
+      # accept_reported: [...]       # if the API answers under another id, look at the warning, then list it here
+      context: 1000000
+      max_output: 8192
+      capabilities: [json, vision, reasoning, long_context]
+      billing: api
+      price:
+        input: 0.15
+        cached_input: 0.003
+        output: 0.60
+        checked_on: "2026-12-23"
+        source: https://api-docs.deepseek.com/quick_start/pricing/
+        # Chinese public holidays are off-peak but not modelled, so on those days we over-count.
+        peak: {multiplier: 2, windows_utc: [["01:00", "04:00"], ["06:00", "10:00"]], weekdays_only: true}
+    recorded:
+      provider: recorded
+      model: recorded
+      context: 1000000
+      billing: subscription          # costs nothing
+
+  # First that gives a valid answer wins. "none" ends every route: the stage then uses its deterministic path.
+  routes:
+    default: [rig-qwen4, deepseek-flash, none]
+    judge_moment: [deepseek-flash, rig-qwen4, none]      # not the model that proposed the moment
+    qc_frames: [rig-qwen4, none]                         # frames stay on our own machine
+
+# Settings each stage owns and checks itself, e.g. stages.render.crf
+stages: {}
