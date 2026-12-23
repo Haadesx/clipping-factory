@@ -1,0 +1,142 @@
+# Educational talk with slides. Facts are checked in docs/FIXTURES.md.
+@id talk_calendar
+@title The calendar is held together with tape
+@niche education
+@split dev
+@scene talk_slides
+@speaker ines name="Ines Calloway" voice=bf_isabella speed=1.0
+@speaker guest name="Audience member" voice=am_echo speed=1.0 offscreen
+@slide 1 kind=title | The calendar is held together with tape | Ines Calloway | Community Science Evening
+@slide 2 kind=bullets | What we'll cover | Why a year is not a whole number of days | The ten days that never happened | Why January is not cold for the reason you think | One second that broke things
+@slide 3 kind=number | One trip around the Sun | 365.2422 | days, give or take
+@slide 4 kind=table | Letting the error build up | Rule;Average year;Drifts one day in | No leap years;365 days;about 4 years | Every 4th year;365.25 days;about 128 years | Skip 3 per 400 years;365.2425 days;about 3,000 years
+@slide 5 kind=calendar1582 | October 1582
+@slide 6 kind=bullets | Britain, September 1752 | The 2nd was followed by the 14th | Eleven dates skipped | "Give us our eleven days!"
+@slide 7 kind=orbit | Earth's distance from the Sun | Early January;147 million km | Early July;152 million km
+@slide 8 kind=knuckles | Which months have 31 days?
+@slide 9 kind=photo | A day on the Space Station | About 16 sunrises every 24 hours | Clocks on board are set to UTC | Photo: NASA, public domain
+@slide 10 kind=number | The extra second | 23:59:60 | 27 added between 1972 and 2016
+@slide 11 kind=bullets | Take home | The sky does not do whole numbers | Every calendar is a repair | Ask which rule a date was written in
+---
+* slide 1
+* cam full
+* crowd dur=2.5 gain=-8
+ines: Hello. Hello, can you hear me at the back? Yes? A thumb. Thank you, that is a thumb.
+ines: Um, right, good evening. Thank you all for coming out on a wet Tuesday. My name is Ines Calloway, and before we start, the toilets are through that door and on the left, and there is no fire alarm planned, so if you hear one, it's a real one.
+ines: I should also say that the biscuits at the side are for the break. I can see you. They're for the break.
+* crowd dur=1.6 gap=-0.1 gain=-10 kind=laugh
+<<start d1 kind=hype_no_payoff strength=1 decoy | Grand promise about the talk with no information in it>>
+ines(gain=3, speed=1.05): Tonight is going to completely change the way you see time itself! By the end of this evening, nothing will ever look the same to you again! I promise you, this is the most important thing you will hear all year!
+<<end d1>>
+* cam slide
+ines(gap=0.5, gain=-1): Or it's a talk about calendars. It's one of those two.
+* slide 2
+ines: So this is what we'll cover. Why a year isn't a whole number of days. Some days that never happened. Why January is cold, which is not the reason I was told at school. And, um, a second that broke some computers.
+ines: If you can't see the screen, there are some seats down here at the front. Nobody ever wants the seats at the front. I don't bite. I might ask you a question, but I don't bite.
+ines: The slides will be online afterwards. I'll put the link up at the end, if I remember. Somebody remind me.
+* slide 3
+ines: Okay. So the problem is this. The Earth goes round the Sun once a year, and it spins once a day, and those two things have nothing to do with each other. Nobody lined them up.
+ines: So a year is about three hundred and sixty five point two four two two days. It's not a quarter. It's nearly a quarter. And that, um, that nearly is the whole of the next forty minutes. Sorry, not forty. Ten. I've been told ten.
+* slide 4
+ines: Here's what happens. If you ignore the extra bit completely, you lose a day about every four years. After a century your calendar is most of a month out. So the Romans, sensibly, added a leap day every fourth year. Lovely. Very neat.
+ines: But a quarter of a day is slightly too much. It's too much by about eleven minutes a year. And you think, eleven minutes, who cares? Well. Eleven minutes a year is a whole day every hundred and twenty eight years. And they left it running for sixteen hundred years.
+* pause 0.6
+* slide 5
+<<start m1 kind=surprise strength=5 | Strong image (sleep on the fourth, wake on the fifteenth) followed by the actual reason>>
+<<hook>>
+ines(gain=1): In fifteen eighty two, people in Rome went to bed on the fourth of October, and woke up on the fifteenth.
+ines(gap=0.7): Nobody overslept. Those ten days just don't exist. If you look for something that happened in Rome on the tenth of October, fifteen eighty two, you won't find it, because there wasn't one.
+ines: By then the calendar had slipped ten days away from the sky. Spring was arriving on the wrong date, and Easter is worked out from spring, so for the church that was a real problem. The Pope's astronomers had two choices. They could move the sky, or they could delete the days.
+<<payoff>>
+ines(gap=0.5): They deleted the days.
+* crowd dur=2.0 gap=-0.05 gain=-6 kind=laugh
+<<end m1>>
+ines: And, um, this wasn't the whole world, by the way. It was Italy, Spain, Portugal, and Poland, on the first day. Everybody else looked at it and said, we'll see. So for a while you could cross a border and arrive ten days before you left.
+ines: And then they fixed the rule, so it wouldn't happen again. Century years are not leap years, unless they divide by four hundred. So two thousand was a leap year. Nineteen hundred wasn't. Twenty one hundred won't be.
+ines: That gets you to about one day of error in three thousand years, which, um, I think we can leave for somebody else.
+ines: One popular spreadsheet program still believes there was a twenty ninth of February in nineteen hundred. It was copied on purpose, to match the mistakes of an older program. So the mistake is a feature now.
+* slide 6
+ines: Now, not everybody changed at once. Britain held out for another hundred and seventy years, because, well, it was the Pope's idea. By then the gap was eleven days. So in seventeen fifty two, the second of September was followed by the fourteenth.
+<<start d2 kind=misleading strength=4 decoy context_risk | A vivid claim she debunks in the next sentence; clipped alone it spreads the myth>>
+ines(gain=2, speed=1.03): And the people went wild. Crowds rioted in the streets. They thought the government had stolen eleven days of their lives, and they marched through the towns shouting, give us our eleven days!
+<<end d2>>
+<<clear d2>>
+ines(gap=0.8): That's the story, anyway. It's in a lot of books. And as far as historians can tell, it never happened. There's a painting with a slogan in it, and a lot of people copying each other. No good evidence of a single riot.
+ines: I'm sorry. I loved that story as well.
+* pause 0.5
+* cam full
+guest(gain=-6): Excuse me. Sorry. Did people still have to pay rent for the missing days?
+ines: That's a, that's a great question. Um. I believe the law did try to deal with that, so that payments still ran for their full natural time. But I'm not a lawyer, and I'm certainly not a lawyer from seventeen fifty two.
+* crowd dur=1.4 gap=-0.1 gain=-9 kind=laugh
+* cam slide
+<<start d3 kind=loud_empty strength=1 decoy | Microphone and clicker trouble with audience noise; loud, no content>>
+* sfx kind=feedback dur=1.6 gain=-4
+ines(gain=6, speed=1.08): Oh! Oh, sorry! Sorry, everybody! That's the microphone! Is that me? Is that me doing that?
+* crowd dur=3.0 gap=-1.2 gain=-1
+ines(gain=6, speed=1.08, gap=-1.0): I'll stand over here! Is that better? No? Here? Okay! Okay, I'm not going to move! I'm going to stay exactly here!
+* crowd dur=2.6 gap=-0.4 gain=0 kind=applause
+<<end d3>>
+ines: Right. I'm nailed to this spot now. Where was I?
+* slide 7
+<<start m2 kind=surprise strength=4 | Overturns a common belief, gives the evidence, then the real cause>>
+<<hook>>
+ines(gain=1): Who here thinks it's cold in January because we're further away from the Sun?
+ines(gap=1.2): It's all right. A few honest people. Thank you. Here's the thing. In early January, the Earth is the closest it gets to the Sun, all year. We're about five million kilometres closer than we are in July.
+ines: And you already know that distance can't be the answer, because while we're in our coats, in Australia they're on the beach. Same planet, same distance, same day.
+<<payoff>>
+ines: It's the tilt. In winter your half of the planet is leaning away, so the sunlight arrives at a low angle and gets spread out thin, and the days are short. It isn't how far you are from the fire. It's how you're facing it.
+<<end m2>>
+ines: That's the one I got wrong in an exam. I'm still quite cross about it.
+* slide 8
+<<start m3 kind=tip strength=4 | A trick the viewer can do immediately, with the one catch explained>>
+<<hook>>
+ines: Okay, everybody, make a fist. You never have to look up how long a month is again.
+ines: Start on the first knuckle. That's January. The knuckle is high, so it's a long month, thirty one days. Then the dip next to it is February, low, so it's short. Knuckle, March, long. Dip, April, short. May, long. June, short. July, you've run out of hand.
+ines(gap=0.4): Now, this is the bit people get wrong. Don't go back the way you came. Jump to the first knuckle again. August. Long. That's why July and August are both thirty one. Two knuckles in a row.
+<<payoff>>
+ines: September, dip. October, knuckle. November, dip. December, knuckle. It's a calendar, and you can't leave it on the bus.
+* crowd dur=1.5 gap=0.0 gain=-8 kind=laugh
+<<end m3>>
+ines: I'll give you a second to try it. I can see some of you doing it. You can do it out loud, it's allowed. Yes. Very good. The gentleman in the scarf has got to October.
+* pause 1.2
+ines: Some people do it with both hands. Those people are showing off.
+* pause 0.5
+* cam full
+<<start m4 kind=emotional strength=4 | Personal story with a warm ending; stands alone>>
+<<hook>>
+ines(speed=0.95, gain=-1): My grandmother was born on the twenty ninth of February, and she only ever got a card when it was real.
+ines(speed=0.95, gain=-1): Her father was very strict about it. Three years out of four, nothing. Not a word. It was just a Tuesday. She said that as a girl she hated it. She thought he'd forgotten her.
+* pause 0.5
+ines(speed=0.93, gain=-2): And when he died, she found a drawer in his desk, and it was full of cards. One for every year. All the missing ones. He'd written them, and dated them, the thirtieth of February.
+* pause 0.8
+<<payoff>>
+ines(speed=0.92, gain=-2): He'd been making her a birthday that didn't exist.
+<<end m4>>
+* pause 1.2
+ines: So, um. That's why I do calendars. Anyway.
+* slide 9
+* cam slide
+ines: Let me have some water. Sorry. It's very dry in here, isn't it? It's either very dry, or it's me.
+* pause 1.5
+ines: Let's go up a bit. This is one of NASA's portraits of an astronaut, and I've put it here because I want you to think about what a day even is when you live on the Space Station.
+ines: The station goes round the Earth about every ninety minutes. So you get a sunrise, and forty five minutes later you get a sunset, and then you get another sunrise. About sixteen of them, every single day.
+ines: So whose morning is it? They just had to pick one. The clocks on board are set to universal time, which is basically London in the winter. Your watch says breakfast. The window says whatever it likes.
+* slide 10
+<<start m5 kind=surprise strength=4 | Odd fact (a clock that reads sixty seconds) with cause and consequence>>
+<<hook>>
+ines(gain=1): Once in a while, the clocks go to eleven fifty nine, and sixty seconds.
+ines(gap=0.4): Not midnight. Sixty. There's one extra second, and then it's midnight. The Earth's spin isn't perfectly steady, so every now and then we stop the world's clocks for one second, and let the planet catch up.
+ines: We've done it twenty seven times since nineteen seventy two. And computers hate it. They've been told all their lives that a minute has sixty seconds, numbered nought to fifty nine, and then one night there's a sixty. Websites have gone down because of it.
+<<payoff>>
+ines: So the people in charge of time have agreed to stop doing it. We'd rather let the clocks be slightly wrong than explain it to the computers.
+* crowd dur=1.6 gap=0.0 gain=-7 kind=laugh
+<<end m5>>
+* slide 11
+<<start d4 kind=needs_context strength=2 decoy context_from=m4 | A good closing line that only lands if you heard the birthday-card story>>
+ines(speed=0.95): So the next time somebody tells you that a day isn't on the calendar, well, you can always put it in the drawer.
+* crowd dur=1.2 gap=0.1 gain=-10 kind=laugh
+<<end d4>>
+* cam full
+ines: Um, that's me. That's everything. The slides, yes, thank you, somebody did remind me. The link is on the sheet by the door. There's a feedback form. Be kind. Or be honest. Whichever is quicker.
+ines: And now you may have the biscuits. Thank you very much.
+* crowd dur=5.0 gap=-0.2 gain=-2 kind=applause

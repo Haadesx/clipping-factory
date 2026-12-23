@@ -1,0 +1,159 @@
+# Two-person podcast, multi-camera with cuts. Format: docs/FIXTURES.md
+@id pod_side_door
+@title Side Door, episode 41: the piano mover
+@niche podcast
+@split dev
+@scene podcast_cuts
+@speaker maren name="Maren Holt" voice=af_heart speed=1.0
+@speaker theo name="Theo Brandt" voice=am_michael speed=0.98
+---
+maren: Okay, are we rolling? We're rolling. Hi, hello, welcome back to Side Door, the show where we talk to people whose jobs you walk past every day.
+maren: I'm Maren Holt. It's raining, the kettle is on, and I have been awake since about five because of a very determined pigeon.
+theo(gap=0.15): The pigeon wins every time.
+maren: It does. It really does. So, um, a little bit of housekeeping before we start. The live show is now on the ninth, not the eighth. If you bought a ticket for the eighth it still works, you don't have to do anything, just, you know, come a day later.
+maren: And we have the mugs again. People asked about the mugs. They are the same mugs.
+* pause 0.5
+maren: Right. My guest today tunes pianos, repairs pianos, and, most importantly for me, carries pianos up stairs. Theo Brandt, thank you for coming in.
+theo: Thank you for having me. And for the tea. It's very good tea.
+<<start d1 kind=hype_no_payoff strength=1 decoy | Big promise at the top; the story is never told and the answer trails off>>
+maren(speed=1.06, gain=2): Now, before we started, you told me there was one job that almost ended your whole career. One job! And you said you have never told anybody this.
+theo(gap=0.4): Oh, wow. Yes. Okay. So this is, this is a big one. Nobody knows about this. This was the worst day of my working life, and it changed absolutely everything.
+theo(speed=0.92, gain=-2): But, um, actually, I think there's still a, a sort of a legal thing with the building? So I probably can't. I shouldn't really say which, or, or what happened. Sorry.
+maren(gap=0.3): Oh. No, that's, that's fine. We can, we can cut around that.
+<<end d1>>
+theo: Sorry. I got excited.
+maren: No, no. Okay. Let's start somewhere easier. How do you even get into this? Did you play?
+theo: Badly. I played badly. My aunt had an upright in the hallway, and I was the kid who took the front panel off instead of practising. So she found me a Saturday job with a man called Mister Osk, who had a van, and, um, a bad knee. And I was basically the knee.
+* laugh who=maren dur=1.1 gap=-0.2 gain=-4
+maren: You were the knee.
+theo: I was the knee for about four years. Mostly it was holding doors. Holding doors and measuring stairs. You measure everything twice, and then the banister is in the way anyway.
+* pause 0.4
+<<start m1 kind=surprise strength=5 | Counter-intuitive claim (the piano is the most dangerous thing in the room) paid off with a concrete number and image>>
+maren: Is it dangerous? I mean, apart from dropping one on somebody.
+<<hook>>
+theo(speed=1.0, gain=1): The most dangerous thing in most living rooms is the piano, and it has nothing to do with the weight.
+maren(gap=0.2): What? Go on.
+theo: So, a piano has around two hundred and thirty strings, and every one of them is pulled tight. Each string is only holding, say, seventy or eighty kilos. That's a person. You could hang a person from every string.
+maren(gap=-0.3, gain=-3): Okay.
+theo: But add them all up. All of them, together, all the time, day and night, while your kids are doing their homework next to it. That is about eighteen tons. There is a cast iron plate in there, and the only thing it does, its entire life, is stop the piano from folding itself in half.
+maren(gap=0.35, gain=2, speed=1.05): Eighteen tons? In my mum's front room?
+<<payoff>>
+theo(gap=0.1): Right behind the family photographs.
+* laugh who=maren dur=1.6 gap=-0.15 gain=0
+<<end m1>>
+maren: I'm never sitting next to that thing again. Okay. Um. What was I going to ask? I had a, I had a card. Hold on.
+maren: So do people, do they know that when you turn up? Do you tell them?
+theo: No. You don't open with that. You say, lovely instrument, where's the kettle.
+maren: Fair enough. And is it mostly houses, or schools, or?
+theo: It's a mix. Schools in the summer. Churches before Christmas. Houses in the, in between. January is very quiet. January is mostly me, cleaning the van.
+* pause 0.5
+<<start d2 kind=loud_empty strength=1 decoy | Loud crosstalk about headphone levels; high energy, no content>>
+maren(gain=5, speed=1.1): Oh! Oh, that's loud! Is that loud for you? That's really loud!
+theo(gain=5, gap=-0.5, speed=1.1): Yes! Yes, it's very loud! It's in my left ear!
+maren(gain=6, gap=-0.4, speed=1.12): Hang on, hang on! Wait! Is it this one? No! That's worse! That is so much worse!
+theo(gain=6, gap=-0.5): Whoa! Whoa, whoa! Turn it down! Other way! The other way!
+maren(gain=4, gap=-0.2): Okay! Okay, okay, okay. There. Is that better? That's better.
+<<end d2>>
+theo(gain=-1): Yes. That's fine now. Thank you.
+maren: Sorry, everybody. New desk. We have a new desk, and I do not understand the new desk.
+<<start m2 kind=humor strength=4 | Self-contained funny story with escalation and a clean punchline>>
+<<hook>>
+maren: Have you ever delivered one to the wrong house?
+theo(gap=0.7): Once.
+maren(gap=0.1, gain=1): Theo!
+theo: It was number fourteen, and we wanted number forty. The door was open, there was a lady, she said, oh, come in, come in. So we carried it in. We put it by the window. We tuned it. She made us sandwiches.
+maren(gap=0.15): She made you sandwiches?
+theo: Really good sandwiches. We're there for two hours. And at the end I say, would you sign for it, please? And she says, of course, dear, but whose is it?
+* laugh who=maren dur=1.8 gap=-0.1 gain=1
+maren(gain=2, speed=1.05): She let you tune it!
+<<payoff>>
+theo(gap=0.1): So I said, why didn't you say anything? And she said, well, you both seemed so sure.
+* laugh who=maren dur=2.2 gap=-0.1 gain=3
+* laugh who=theo dur=1.4 gap=-1.7 gain=0
+<<end m2>>
+maren(gap=0.3): You both seemed so sure. I want that on a shirt.
+theo: It's a good, um, it's a good motto, actually. For most things.
+maren: This part of the show is brought to you by nobody, because we still don't have a sponsor. But if we did have one, it would go here, and I would tell you about a mattress or some sort of soup.
+theo: I like soup.
+maren: He likes soup. That's an endorsement. You can have that for free, soup people.
+* pause 0.6
+maren: Let me ask you a proper question. When you go into somebody's house, and it's their family piano, um, do you get the family with it? Do they tell you things?
+theo: Always. They always tell you things. You're lying on the floor with a torch, so you're not really looking at them. I think that helps.
+<<start m3 kind=emotional strength=5 | Complete, quiet story with a turn; the slow delivery is the point>>
+<<hook>>
+theo(speed=0.92, gain=-2): There was a man who asked me to tune everything except one note.
+maren(gap=0.6, gain=-4): One note?
+theo(speed=0.9, gain=-2): The F above middle C. It stuck. You'd press it, and it came back up slowly, about half a second late. It's a five minute job. I'd already got the tool in my hand. And he said, please leave that one.
+* pause 0.8
+theo(speed=0.88, gain=-3): His wife had played every evening for thirty one years, and she'd got used to it. She'd learned to wait for it. So every song she played had this tiny little pause in it, always in the same place.
+* pause 0.6
+theo(speed=0.88, gain=-3): And he said, if you fix it, it'll be a very nice piano. But it won't be her any more.
+* pause 1.3
+maren(speed=0.9, gain=-4): Oh, Theo.
+<<payoff>>
+theo(gap=0.6, speed=0.9, gain=-3): So I left it. I tuned eighty seven notes, and I left that one.
+<<end m3>>
+* pause 1.0
+maren(speed=0.95, gain=-2): I need a second. That's, um. Okay.
+maren: I think I need more tea. Do you want more tea?
+theo: I would love more tea.
+* pause 1.2
+maren: Okay, we're back. You didn't go anywhere, but we did. We had a biscuit.
+<<start d3 kind=needs_context strength=2 decoy context_from=m2 | Callback to the wrong-house story; big laugh, meaningless without it>>
+maren(gain=1): And, I have to say, when I asked if he wanted milk, Theo said, well, you seemed so sure!
+* laugh who=theo dur=1.6 gap=-0.1 gain=2
+theo(gap=-0.3, gain=2): I couldn't help it! It just came out!
+maren(gap=0.05, gain=2): Whose tea is it? Whose tea is it, dear?
+* laugh who=maren dur=1.7 gap=-0.1 gain=3
+<<end d3>>
+maren: Oh, dear. Right. Serious face.
+<<start m4 kind=tip strength=4 | One usable technique, reason, and a specific example>>
+maren: You run your own business. What's the best thing you've learned about money?
+<<hook>>
+theo(gain=1): Say the price, and then stop talking.
+maren(gap=0.3): That's it?
+theo: That's it. It's much harder than it sounds. For years I would say, it's two hundred, but, you know, if that's a lot, or, I could do it for one fifty. And nobody had said anything! I was haggling with myself!
+* laugh who=maren dur=0.9 gap=-0.2 gain=-2
+theo: So now I say, it's two hundred, and then I count to seven in my head. One, two, three. It feels like a year. And somewhere around five, they say, fine, when can you come?
+maren(gap=0.2): Seven seconds.
+<<payoff>>
+theo: Seven seconds. The quiet isn't them saying no. The quiet is just them, thinking.
+<<end m4>>
+maren: I'm going to try that on my landlord. I'll, uh, I'll report back.
+theo: Landlords can count as well. Be careful.
+maren: Um, so, one of the listeners, Joss, wrote in. Joss wants to know, uh, let me find it. Joss wants to know what the oldest piano is that you've worked on.
+theo: Oh, that's, um. Eighteen forties, I think? It was mostly held together by paint. It sounded like somebody dropping spoons, but, you know, politely.
+maren: Polite spoons. Thank you, Joss.
+* pause 0.4
+<<start d4 kind=misleading strength=3 decoy context_risk | Sounds like advice to quit the piano; the next answer reverses it (quit the teacher, not the instrument)>>
+maren: And for people who are just starting, any advice?
+theo(gain=2, speed=1.02): Honestly? I tell most beginners to quit. I do. If you're six months in and you hate it, quit. Stop. Life is short.
+<<end d4>>
+maren(gap=0.5): That's a bit bleak!
+<<clear d4>>
+theo: No, no. Quit the teacher. Not the piano! Find somebody else to teach you. It's nearly always the teacher. I should have said that part first.
+maren: You really should have said that part first.
+<<start m5 kind=disagreement strength=4 | Real disagreement, both sides land a point, resolves on a concession>>
+<<hook>>
+maren(gain=1): See, I completely disagree with you, though. I think kids should be made to finish.
+theo(gap=0.1): Made to?
+maren(gain=1): Yes! I was made to do four years of violin. I hated every minute, and now I'm the only one in my family who can sit with something difficult. That didn't come from talent. It came from my dad standing in the doorway.
+theo(gap=0.1, gain=1): But do you play the violin now?
+maren(gap=0.6): No.
+theo(gain=1): When did you last touch it?
+maren(gap=0.4, gain=-1): I sold it. The day I turned sixteen.
+theo(gap=0.2): So he didn't teach you the violin. He taught you to wait until you're allowed to leave.
+maren(gap=0.9, gain=-1): Ouch. Okay. That's annoyingly good.
+<<payoff>>
+theo(gap=0.2): But you're right about the sitting with it. I'd take that. I wish somebody had stood in my doorway.
+<<end m5>>
+maren: Well. We'll call it a draw.
+theo: A draw is good.
+* pause 0.5
+maren: We're nearly out of time, which is good, because the pigeon is back. I can hear it. Can you hear it?
+theo: I can hear something.
+maren: So, um, where can people find you? Do you have a, a website, or?
+theo: I have a van. The number is on the van.
+maren: The number is on the van. If you see the van, call the van. Thank you, Theo, this was lovely.
+theo: Thank you. And, um, thank the pigeon.
+maren: Next week we've got a woman who paints the lines on roads, and I have so many questions. Live show, it's the ninth, not the eighth. Look after yourselves. Bye. Bye bye. Is it off? I think it's this one.

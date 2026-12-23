@@ -1,0 +1,203 @@
+# Gaming stream: procedurally generated runner, facecam bottom-left, one off-camera friend on voice.
+@id game_lantern_run
+@title Lantern Run, trying the Glass Cavern without a hit
+@niche gaming
+@split dev
+@scene game_runner
+@speaker kit name="Kit" voice=af_bella speed=1.05
+@speaker moss name="Moss" voice=am_puck speed=1.03 offscreen
+---
+* game menu
+kit: Hello, hello. Is this on? The little light is on. Hi, everybody. Welcome in. It's Lantern Run again, because I didn't beat it on Sunday, and I have not slept properly since.
+kit: Moss is here. Say hi, Moss.
+moss(gain=-3): Hi, Moss.
+kit: Every week. Every single week he does that.
+kit: Um, okay, so if you're new, hi. This is a game where you're a tiny little lantern, and you run to the right, and everything wants to put you out. That's the whole story. I've got three flames, that's my health, top left.
+* game run
+kit: Let me just warm up. I'm just going to do the first cave, and nobody is allowed to judge the first cave.
+moss(gain=-3): I'm judging the first cave.
+* pause 2.0
+kit: So, how was everyone's week? I, um, I bought a plant. It's already unhappy. I don't know what I did. I looked at it.
+* pause 1.6
+moss(gain=-3): Did you water it?
+kit: I watered it. Maybe I watered it too much. The man in the shop said, you can't kill this one. And I feel like that was a challenge, for the plant.
+* pause 1.8
+<<start d1 kind=hype_no_payoff strength=1 decoy | Shouts about the biggest announcement ever, then cannot say anything>>
+kit(gain=4, speed=1.12): Okay, okay, okay! I have huge news! This is the biggest news in the history of this stream! Everybody stop what you're doing! Get your friends in here!
+moss(gain=0, gap=0.05): Is it the thing?
+kit(gain=4, speed=1.1, gap=0.05): It's the thing! Oh my gosh, it's the thing!
+kit(gap=0.8, gain=-1): And I can't tell you. I'm not allowed to say until Friday. But, um. It's good.
+<<end d1>>
+moss(gain=-3): You've got to stop doing that.
+kit: I know. I know. I get excited and then I remember.
+* pause 1.6
+* game hit
+kit(gain=2): Ow. Okay. That was the bat. I forgot about the bat.
+* pause 1.0
+<<start m1 kind=tip strength=4 | A concrete technique with a live demonstration and the reason it works>>
+<<hook>>
+kit(gain=1): If you keep dying to the spikes, you're looking at the wrong thing.
+kit: Everybody looks at the lantern. Don't look at the lantern. You know where you are. Look at the right hand edge of the screen, and jump for what's coming, not for what's here.
+* game demo dur=9
+kit: Watch. I'm not looking at myself at all. Edge, jump. Edge, jump. Double, and, down.
+moss(gain=-3, gap=0.3): Huh. That's actually way smoother.
+<<payoff>>
+kit(gap=0.2): It's like driving. You don't look at your own bonnet.
+<<end m1>>
+moss(gain=-3): I do look at my own bonnet.
+kit: I've been in your car. I know you do.
+* pause 1.8
+* pause 2.5
+kit: What time is it? It's early. It's fine. I've got a pizza coming at some point, so if the bell goes, I'm going to have to run.
+moss(gain=-3): What did you get?
+kit: Um, the one with the, the green things on it. I don't know what they are. I've been eating them for years.
+* pause 3.0
+kit: Okay, second cave. Second cave is the purple one. I like the purple one. The music's good. Um, let me have some water first. Hold on.
+* game pause
+* pause 2.2
+kit: Okay. Water. Very important. Hydrate. I'm not going to do the voice.
+* game run
+* pause 1.8
+moss(gain=-3): Somebody in chat wants to know what the hat is.
+kit: It's a hat. It's a bobble hat. My nan made it. It's a bit big, because she made it for my head from memory, and she remembers me as having a very large head.
+* pause 1.6
+<<start d2 kind=loud_empty strength=2 decoy | Loudest passage of the stream; screaming at ordinary jumps, nothing at stake and nothing happens>>
+* game swarm dur=16
+kit(gain=6, speed=1.15): Go, go, go, go, go! Come on! Come on, come on! Jump! Jump! And again!
+* sfx kind=explosion dur=1.2 gap=-0.8 gain=0
+moss(gain=4, speed=1.12, gap=-0.6): Go! Go! Go! Left! No, right! Right!
+* sfx kind=explosion dur=1.2 gap=-0.8 gain=0
+kit(gain=7, speed=1.15, gap=-0.5): It's always right! There's only right! Whoa! Whoa! Whoa! Okay! Okay! Yes! Go!
+* sfx kind=explosion dur=1.4 gap=-0.6 gain=1
+moss(gain=4, speed=1.12, gap=-0.5): Come on! Come on! Come on! Yes! Keep going!
+<<end d2>>
+* game run
+kit(gap=0.8): And that was just a normal bit. That was nothing. I don't know why we did that.
+moss(gain=-3): I got swept up in it.
+* pause 1.6
+<<start m2 kind=humor strength=4 | Setup, wrong conclusion, and a visual punchline when the secret door kills her>>
+<<hook>>
+kit(gain=1): Oh! Oh, there's a door! There's a secret door! I've played this for forty hours, and I have never seen that door.
+moss(gain=-2, gap=0.1): Go in the door.
+kit(speed=1.08): Do you think it's treasure? It's got a little gold frame. It's glowing. It's so pretty! That is a treasure door. I'm a genius. I'm a genius, and I'm rich.
+moss(gain=-2, gap=0.2): Go in the door!
+kit(gap=0.2): I'm going in the door!
+* game trapdoor
+* sfx kind=fall dur=1.3 gain=0
+* pause 0.7
+kit(gap=0.4, gain=-2, speed=0.9): It's a hole.
+* laugh who=moss dur=2.0 gap=0.0 gain=3
+<<payoff>>
+kit(gap=-0.5, gain=2): They put a gold frame, on a hole!
+* laugh who=kit dur=1.8 gap=-0.2 gain=2
+<<end m2>>
+* game run
+moss(gain=-2): Forty hours, and you finally found the hole.
+kit: Whoever made that door, I respect them, and I would like to fight them.
+* pause 2.0
+kit: Um, does anybody have a good name for the plant? The sad plant. I was thinking Gary.
+moss(gain=-3): You can't call it Gary. It'll give up.
+kit: It's already given up. That's why it's Gary.
+* pause 3.0
+kit: Alright, back to the start of the cave. That's fine. That's, um, it's good practice.
+* pause 3.0
+kit: This next jump is a bit of a weird one. You sort of, you go early. There. Fine. That's fine.
+* pause 3.0
+moss(gain=-3): Is it raining where you are?
+kit: It's sort of thinking about it.
+* pause 2.5
+kit: Oh, thank you to everyone who's following. I can see the little numbers going up. I'm not going to read them all out, because last time I did that, I walked into a wall.
+* pause 2.2
+moss(gain=-3): What's the plan if you win tonight?
+kit: If I win tonight, I go to bed. That's the dream. I win, I put the kettle on, I go to bed.
+* pause 1.5
+<<start m3 kind=emotional strength=4 | Why she streams; honest, short, complete, over quiet gameplay>>
+moss(gain=-3): Can I ask you something? Why this game? It makes you so angry.
+<<hook>>
+kit(gap=0.8, gain=-1, speed=0.98): I started playing this in a hospital waiting room.
+kit(speed=0.97, gain=-2): My brother was in for a long time last year. He's fine now, he's fine, he's very annoying. But it was eleven weeks. And you can't read, you can't sleep, you can't do anything. And I had this on my phone.
+* pause 0.7
+kit(speed=0.97, gain=-2): And he'd wake up, and the first thing he'd say, every time, was, did you get past the bats? Not hello. Did you get past the bats.
+* pause 0.8
+kit(speed=0.96, gain=-2): So I had to get past the bats. You know? I had to have something to tell him.
+<<payoff>>
+* pause 0.9
+kit(speed=0.98, gain=-1): And the day I did, he came home. That's not, it's not connected. But it is to me.
+<<end m3>>
+moss(gap=0.6, gain=-4): Okay. Yeah. That's a good reason.
+kit: Yeah. So. Anyway. Bats.
+* pause 2.0
+* game boss
+kit(gain=1): Okay, okay. This is it. This is the Glass Cavern. This is the big moth. I've never beaten the big moth.
+moss(gain=-2): What does it do?
+kit: It's a moth, and it loves lamps, and I am a lamp. So.
+* pause 3.0
+kit: So for the first bit you just sort of stay out of the way. It does the same three things. It goes left, it goes right, it throws a, um, a purple thing.
+* pause 4.0
+kit: There's the purple thing. Hello, purple thing. Goodbye.
+* pause 3.0
+* game hit
+kit(gain=3): Ah! Okay. That's one. Two flames left. I'm fine. I'm fine.
+* pause 2.0
+<<start d3 kind=misleading strength=3 decoy context_risk | Sounds like telling viewers to cheat; she is reading out a chat message she disagrees with>>
+kit(gain=1): Just download the cheat. Everybody uses it. It's free, and you'll never get caught.
+<<end d3>>
+<<clear d3>>
+kit(gap=0.6): Is what somebody just wrote in chat, and, no. No! Don't do that. Those things are full of viruses. And also, what's the point? I want to beat the moth. I don't want to pay somebody to tell me I beat the moth.
+moss(gain=-2): Moss agrees.
+kit: Moss agrees. It's in the minutes.
+* pause 1.4
+* game hit
+kit(gain=5, speed=1.1): No! No, no, no! One flame! I've got one flame left!
+* game boss_low dur=30
+<<start m4 kind=clutch strength=5 | Last flame, boss almost beaten; tension, silence, win, huge reaction>>
+<<hook>>
+kit(gain=2, speed=1.08): One hit and it's over. One hit left on me, and three on the moth. Nobody talk. Nobody say anything.
+* pause 2.2
+kit(gain=1, speed=1.1): Under. Under. Wait for it. Now!
+* sfx kind=hit dur=0.5 gain=0
+kit(gain=3, speed=1.12, gap=0.1): That's one! Two to go!
+* pause 1.8
+moss(gain=-1, gap=0.0): It's going left, it's going left!
+kit(gain=3, speed=1.14, gap=-0.2): I see it! I see it! And, now! Yes! One more! One more hit!
+* sfx kind=hit dur=0.5 gap=-0.5 gain=0
+* pause 2.4
+kit(gain=-3, speed=0.98): Come on, little lamp.
+* pause 1.3
+* game win
+* sfx kind=win dur=2.2 gain=2
+kit(gain=8, speed=1.12, gap=-1.9): Yes! Yes! Oh my gosh! Yes! We did it! We beat the moth! We beat the moth!
+moss(gain=6, speed=1.12, gap=-1.6): No way! No way! You did it! Oh my gosh!
+* laugh who=kit dur=1.8 gap=-0.3 gain=3
+<<payoff>>
+kit(gain=4, speed=1.05): On one flame! With one flame left! I'm shaking! Look at my hands!
+<<end m4>>
+* pause 1.0
+kit(gain=1): Oh, I need to sit down. I am sitting down. I need to sit down more.
+moss(gain=-2): I stood up. I don't know when I stood up.
+<<start d4 kind=needs_context strength=2 decoy context_from=m3 | Moving only if you heard the hospital story>>
+kit(speed=0.96): I've got to text my brother. He's going to say, did you get past the bats?
+* pause 0.6
+kit(speed=0.96, gain=-1): And I'm going to say, I got past the moth.
+<<end d4>>
+moss(gain=-3): Go and text him.
+<<start m5 kind=disagreement strength=3 | Friendly argument about whether the win counts, settled with a joke>>
+<<hook>>
+moss(gain=0): I've got to say it, though. That win doesn't count.
+kit(gap=0.2, gain=4): Excuse me?
+moss(gain=0): You said no hits. The title of the stream says without a hit. You got hit three times.
+kit(gain=3, speed=1.1): That is a warm up title! I beat the boss! The boss is dead! Look at him, he's confetti!
+moss(gain=0, gap=0.1): I'm just reading the title.
+kit(gap=0.5, gain=1): Fine. Hold on. I'm changing the title.
+* pause 1.4
+<<payoff>>
+kit(gain=1): There. Lantern Run, with exactly the right number of hits.
+* laugh who=moss dur=1.4 gap=0.05 gain=1
+<<end m5>>
+* game menu
+moss(gain=-2): That's fair. I withdraw the complaint.
+kit: Thank you. Um, okay, I think that's it. I said if I won I'd go to bed, and I won, so. That's the law.
+kit: Same time on Thursday. We'll do something calm. We'll do the farming one. Nobody shouts at the farming one.
+moss(gain=-3): You shouted at the farming one.
+kit: I shouted at one goose. Good night, everybody. Drink some water. Say bye, Moss.
+moss(gain=-3): Bye, Moss.
