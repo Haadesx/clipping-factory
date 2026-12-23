@@ -380,7 +380,7 @@ class Camera:
             fy, cy = (y0, y0 + face_h + gap) if cfg.facecam_on == "top" else (y0 + rest + gap, y0)
             fd, cd = Box(x=0, y=fy, w=1, h=face_h), Box(x=0, y=cy, w=1, h=rest)
             # Without a known webcam rectangle, stay so tight on the face that the desktop around it cannot show.
-            face_kw = {"bounds": cam, "eye_y": 0.46} if cam else {"wanted": 0.58, "eye_y": 0.49, "slack": WEBCAM_SLACK}
+            face_kw = {"bounds": cam, "eye_y": 0.46} if cam else {"wanted": 0.66, "eye_y": 0.50, "slack": WEBCAM_SLACK}
             return [Panel(dest=fd, keys=self._keys(runs, fd, b.tracks[0], True, **face_kw)),
                     Panel(dest=cd, keys=self._keys(runs, cd, None, False, centre=self._content_box(b.tracks[0], runs, cd)))]
         if b.layout == "letterbox_blur":
@@ -393,7 +393,9 @@ class Camera:
             y0, y1 = min(k.y for k in boxes), max(k.y + k.h for k in boxes)
             group = Box(x=x0, y=min(y0, 0.1), w=x1 - x0, h=max(y1 - y0, 0.8 - min(y0, 0.1)))
             return [Panel(dest=FULL, keys=self._keys(runs, FULL, None, True, centre=group))]
-        return [Panel(dest=FULL, keys=self._keys(runs, FULL, b.tracks[0] if b.tracks else None, True))]
+        # An uncropped capture keeps its scoreboard and webcam frame: no zoom while the whole picture is on show.
+        capture = b.layout == "full" and any(is_facecam(t, s) for s, *_ in runs for t in s.faces)
+        return [Panel(dest=FULL, keys=self._keys(runs, FULL, b.tracks[0] if b.tracks else None, not capture))]
 
     def facecam_box(self) -> Box | None:
         """The webcam rectangle, when the analyser or the operator recorded it as [x, y, w, h] in source shares."""

@@ -199,6 +199,8 @@ def splice(x: np.ndarray, origin: float, tl: Timeline, xf_ms: float, stretch: Ca
 
 VOICE = "highpass=f=70:poles=2,afftdn=nr=8:nf=-48:tn=1,deesser=i=0.15:m=0.4:f=0.35,acompressor=threshold=-22dB:ratio=2.2:attack=10:release=180:knee=6"
 
+VOICE_DELAY = 2 * SR // 80   # afftdn works in hops of 1/80 s and hands sound on two hops late (measured: 25.0 ms)
+
 
 def measure_loudness(path: str, rc: RenderConfig) -> tuple[float, float]:
     """(integrated LUFS, true peak dBTP) by ffmpeg's EBU R 128 meter."""
@@ -235,9 +237,8 @@ def _audio(plan: EditPlan, source: Source, tl: Timeline, tmp: Path, rc: RenderCo
     target, ceiling = float(plan.audio.get("lufs", -14)), float(plan.audio.get("true_peak", -1))
     clean = tmp / "clean.wav"
     chain = VOICE if plan.audio.get("cleanup") == "voice" else "anull"
-    # afftdn delays by its window; trimming to n samples after apad keeps the length, and adelay is not needed
-    # because ffmpeg carries the filter's own timestamps through (checked by the sync test).
-    _run([*head, *base, "-af", f"{chain},apad,atrim=end_sample={n}", "-c:a", "pcm_f32le", str(clean)], rc, deadline=deadline)
+    late = VOICE_DELAY if chain is VOICE else 0
+    _run([*head, *base, "-af", f"{chain},apad,atrim=start_sample={late}:end_sample={n + late},asetpts=N/SR/TB", "-c:a", "pcm_f32le", str(clean)], rc, deadline=deadline)
     loud, _ = measure_loudness(str(clean), rc)
     if loud < -60:                                       # silence: lifting it would only lift noise
         shutil.copy(clean, wav)

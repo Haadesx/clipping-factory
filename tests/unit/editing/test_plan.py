@@ -53,6 +53,16 @@ def test_cards_show_the_number_with_its_unit():
     assert "80 degrees" in cards
 
 
+@pytest.mark.parametrize("style", names("styles"))
+@pytest.mark.parametrize("profile", ["shorts", "square", "longform"])
+def test_the_ad_label_is_never_covered(style, profile):
+    p = make(style, profile, text="It starts slowly and quietly enough at first. " + TEXT, disclosure="Ad")
+    d = next(o for o in p.overlays if o.kind == "disclosure").box
+    for o in p.overlays:
+        if o.kind == "text":
+            assert o.box.y >= d.y + d.h - 1e-6, o
+
+
 def broken(edit) -> set[str]:
     p = make()
     edit(p)

@@ -9,6 +9,7 @@ from clipfactory.core.models import (
     Analysis,
     Box,
     Candidate,
+    CaptionPage,
     CaptionWord,
     EditPlan,
     LayoutSpan,
@@ -66,9 +67,11 @@ def build_plan(candidate: Candidate, transcript: Transcript, analysis: Analysis,
     cam = Camera(tl, analysis, source, prof, st.framing)
     beats = cam.beats(all_shots, turns(edit.words, tl))
     layouts = cam.spans(all_shots, beats, zooms, joins)
-    pages = paginate(cap_words, st, prof, float(tl.fps), tl.duration,
-                     [(b.out_start, abs(anchor(st, a.layout) - anchor(st, b.layout)) > 0.02) for a, b in zip(layouts, layouts[1:], strict=False)])
+    def paged(calm: float) -> list[CaptionPage]:
+        moves = [(b.out_start, abs(anchor(st, a.layout) - anchor(st, b.layout)) > 0.02) for a, b in zip(layouts, layouts[1:], strict=False)]
+        return paginate(cap_words, st, prof, float(tl.fps), tl.duration, moves, calm)
 
+    pages: list[CaptionPage] = []
     label = disclosure or source.meta.get("disclosure") or (DISCLOSURE if source.campaign_id else None)
     label_box = _band(prof, prof.safe.top / prof.height, 58 * prof.unit / prof.height)
     lo, hi = prof.safe.top / prof.height, 1 - prof.safe.bottom / prof.height
@@ -95,13 +98,15 @@ def build_plan(candidate: Candidate, transcript: Transcript, analysis: Analysis,
     head = st.framing.header if layouts[0].layout == "stack_content" and st.framing.content_fit == "contain" else 0.0
     # On a seam the captions have one right place and the title works round them; elsewhere the title picks first.
     if layouts[0].layout in ("split2", "stack_content", "letterbox_blur"):
+        pages = paged(0.0)
         steps += _caption_steps(layouts, analysis, tl, st, prof, lo, hi, None)
         hook = title()
     else:
         hook = title()
+        pages = paged(hook.out_end if hook else 0.0)
         steps += _caption_steps(layouts, analysis, tl, st, prof, lo, hi, hook)
     overlays: list[Overlay] = [hook] if hook else []
-    overlays += _cards(cap_words, st, prof, tl, min(hook.out_end, 2.5) if hook else 0.0, clear, head)
+    overlays += _cards(cap_words, st, prof, tl, min(hook.out_end, 2.5) if hook else 0.0, clear, head, lo)
     if label:
         overlays.append(Overlay(kind="disclosure", out_start=0, out_end=tl.duration, text=str(label), box=label_box))
     if st.progress:
@@ -237,7 +242,7 @@ def _hook(c: Candidate, st: Style, p: Profile, tl: Timeline, clear: Clear, head:
                    style={"role": "hook", "design": "header" if stays else st.hook.design, "em": round(em, 2)})
 
 
-def _cards(words: Sequence[CaptionWord], st: Style, p: Profile, tl: Timeline, after: float, clear: Clear, head: float) -> list[Overlay]:
+def _cards(words: Sequence[CaptionWord], st: Style, p: Profile, tl: Timeline, after: float, clear: Clear, head: float, lo: float) -> list[Overlay]:
     """Keyword cards: the emphasised number or term, held until its sentence is over."""
     if not st.cards.enabled:
         return []
@@ -258,7 +263,7 @@ def _cards(words: Sequence[CaptionWord], st: Style, p: Profile, tl: Timeline, af
             if out and out[-1].out_end > a:
                 out[-1].out_end = a
             h = st.cards.size * p.unit * 1.62 / p.height
-            y = p.safe.top / p.height + max(0.0, head - p.safe.top / p.height - h) * 0.5 if head else clear(h, 1.0, st.cards.y, a, b)
+            y = lo + max(0.0, head - lo - h) * 0.5 if head else clear(h, 1.0, st.cards.y, a, b)
             out.append(Overlay(kind="text", out_start=a, out_end=tl.t(tl.frame(b)), text=text[:1].upper() + text[1:], box=_band(p, y, h),
                                style={"role": "card", "n": len(out) + 1}))
         i = k + 1

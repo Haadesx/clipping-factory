@@ -83,11 +83,11 @@ def _line_ems(line: Sequence[CaptionWord], style: Style, profile: Profile) -> tu
     return em, total
 
 
-def break_lines(words: Sequence[CaptionWord], bond: Sequence[bool], style: Style, profile: Profile) -> tuple[float, list[list[CaptionWord]]] | None:
+def break_lines(words: Sequence[CaptionWord], bond: Sequence[bool], style: Style, profile: Profile, flat: bool = False) -> tuple[float, list[list[CaptionWord]]] | None:
     """Best split into at most ``max_lines`` lines, or None when the words do not fit."""
     c, limit, n = style.captions, max_width(style, profile), len(words)
     forced: int | None = None
-    if c.stack_emphasis and any(w.emphasis for w in words) and not all(w.emphasis for w in words):
+    if c.stack_emphasis and not flat and any(w.emphasis for w in words) and not all(w.emphasis for w in words):
         flags = [w.emphasis for w in words]
         first, last = flags.index(True), n - flags[::-1].index(True)
         if all(flags[first:last]) and (first == 0 or last == n):
@@ -107,6 +107,8 @@ def break_lines(words: Sequence[CaptionWord], bond: Sequence[bool], style: Style
             widths.append(w)
         if cost >= INF:
             continue
+        if cut < n and flat:
+            cost += 8.0
         if cut < n and not forced:
             cost += 0.6 + (30 if bond[cut - 1] else 0)
             cost += 1.6 if low(words[cut - 1].text) in WEAK else 0
@@ -119,11 +121,12 @@ def break_lines(words: Sequence[CaptionWord], bond: Sequence[bool], style: Style
 
 
 def paginate(words: Sequence[CaptionWord], style: Style, profile: Profile, fps: float, out_duration: float,
-             breaks: Sequence[tuple[float, bool]] = ()) -> list[CaptionPage]:
+             breaks: Sequence[tuple[float, bool]] = (), one_line_until: float = 0.0) -> list[CaptionPage]:
     """Optimal page breaks by dynamic programming over a phrase cost.
 
     ``breaks`` are (output time, block moves) of layout changes. A page prefers to end there, strongly so when
-    the caption block sits elsewhere in the next layout, but a phrase is not torn apart for it."""
+    the caption block sits elsewhere in the next layout, but a phrase is not torn apart for it. Until
+    ``one_line_until`` pages stay on one line, because a title shares the screen."""
     n, c = len(words), style.captions
     if not n:
         return []
@@ -147,7 +150,8 @@ def paginate(words: Sequence[CaptionWord], style: Style, profile: Profile, fps: 
     @cache
     def page(i: int, j: int) -> tuple[float, tuple[int, ...]] | None:
         span = words[i:j + 1]
-        got = break_lines(span, bond[i:j + 1], style, profile)
+        flat = span[0].out_start < one_line_until
+        got = break_lines(span, bond[i:j + 1], style, profile, flat)
         if got is None:
             return None
         cost, lines = got
@@ -163,7 +167,7 @@ def paginate(words: Sequence[CaptionWord], style: Style, profile: Profile, fps: 
             cost += (c.min_page_s - dur) * 9
         cps = (sum(len(display(w.text, style)) for w in span) + len(span) - 1) / dur
         cost += max(0.0, cps - AIM_CPS) * 0.35
-        if c.stack_emphasis and any(w.emphasis for w in span):
+        if c.stack_emphasis and not flat and any(w.emphasis for w in span):
             flags = [w.emphasis for w in span]
             tidy = flags[0] or flags[-1]
             cost += -1.4 if tidy else 1.6
@@ -255,6 +259,9 @@ def place(page: CaptionPage, style: Style, profile: Profile, at: tuple[float, in
     for line in page.lines:
         em, w = _line_ems(line, style, profile)
         rows.append((line, em, w))
+    if not c.stack_emphasis:                             # one page, one size: a line that had to shrink takes the other with it
+        small = min(em for _, em, _ in rows)
+        rows = [(ln, small, w * small / em) for ln, em, w in rows]
     caps = [fonts.cap_height(_font(style, any(w.emphasis for w in ln)), em) for ln, em, _ in rows]
     # The white gap between lines is the same whatever the line sizes are.
     em0 = c.size * profile.unit

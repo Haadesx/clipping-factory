@@ -80,7 +80,7 @@
     "min_hold_s": 2.5,
     "dead_zone": 0.2,
     "move_s": 1.1,
-    "letterbox_y": 0.414,
+    "letterbox_y": 0.404,
     "eye_y": 0.33
   },
   "hook": {
