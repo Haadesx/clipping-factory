@@ -1,0 +1,24 @@
+{
+  "id": "snapchat",
+  "platform": "snapchat_spotlight",
+  "aspect": "9:16",
+  "width": 1080,
+  "height": 1920,
+  "max_fps": 60,
+  "max_duration_s": 60,
+  "safe": {
+    "top": 192,
+    "bottom": 672,
+    "left": 65,
+    "right": 162
+  },
+  "lufs": -14.0,
+  "true_peak": -1.0,
+  "max_video_kbps": 12000,
+  "sources": {
+    "loudness": "-14 LUFS: https://productionadvice.co.uk/youtube-loudness/ (independent measurement of YouTube playback, not a YouTube spec). True peak -1 dBTP: EBU R 128 https://tech.ebu.ch/docs/r/r128v4_0.pdf",
+    "safe": "businesshelp.snapchat.com safe-zone article did not load here (UNVERIFIED); margins via https://adkit.so/tools/safe-zones/snapchat: 192/672/65, right column 162",
+    "max_duration_s": "house rule until the operator confirms the current limit",
+    "max_video_kbps": "house rule"
+  }
+}

@@ -1,0 +1,135 @@
+{
+  "id": "kinetic_bold",
+  "name": "Kinetic bold",
+  "description": "One to four words at a time, landing on the voice. The word that matters takes its own line, larger and in colour.",
+  "rules": {
+    "captions.target_words": "RETENTION-TARGETS: narration runs 20-22 characters per second, so chunk short",
+    "captions.stack_emphasis": "house rule",
+    "framing.punch.scale": "house rule",
+    "tighten": "house rule"
+  },
+  "fonts": {
+    "caption": {
+      "file": "anton/Anton-Regular.ttf",
+      "family": "Anton"
+    },
+    "emphasis": {
+      "file": "anton/Anton-Regular.ttf",
+      "family": "Anton"
+    },
+    "title": {
+      "file": "anton/Anton-Regular.ttf",
+      "family": "Anton"
+    },
+    "label": {
+      "file": "barlow/Barlow-SemiBold.ttf",
+      "family": "Barlow SemiBold"
+    }
+  },
+  "palette": {
+    "text": "#FFFFFF",
+    "ink": "#0B0B0F",
+    "accent": "#FF6A3D",
+    "accent2": "#4FD8FF"
+  },
+  "captions": {
+    "mode": "reveal",
+    "case": "upper",
+    "punctuation": "light",
+    "size": 100,
+    "max_words": 5,
+    "target_words": 3,
+    "max_lines": 2,
+    "max_chars_line": 16,
+    "emphasis_scale": 1.5,
+    "stack_emphasis": true,
+    "line_height": 1.2,
+    "word_gap": 0.24,
+    "tracking": 0.01,
+    "anchor_y": {
+      "single": 0.605,
+      "split2": 0.5,
+      "stack_content": 0.5,
+      "letterbox_blur": 0.6,
+      "full": 0.585
+    },
+    "outline": 7,
+    "shadow": 6,
+    "shadow_blur": 10,
+    "shadow_alpha": 0.45,
+    "min_page_s": 0.5,
+    "tail_s": 0.25
+  },
+  "emphasis": {
+    "min_score": 1.2,
+    "min_gap_s": 1.3
+  },
+  "tighten": {
+    "max_gap_s": 0.32,
+    "keep_gap_s": 0.14,
+    "dramatic_keep_s": 0.5,
+    "min_piece_s": 0.9,
+    "tail_s": 0.3
+  },
+  "framing": {
+    "two_speakers": "switch",
+    "punch": {
+      "mode": "cut",
+      "scale": 1.18,
+      "min_gap_s": 3.2,
+      "max_hold_s": 2.6
+    },
+    "min_hold_s": 1.0,
+    "letterbox_y": 0.42,
+    "eye_y": 0.32
+  },
+  "hook": {
+    "design": "slam",
+    "size": 118,
+    "max_s": 2.4,
+    "y": 0.17,
+    "max_chars_line": 14
+  },
+  "aspects": {
+    "9:16": {},
+    "1:1": {
+      "captions": {
+        "size": 80,
+        "anchor_y": {
+          "single": 0.76,
+          "split2": 0.76,
+          "stack_content": 0.76,
+          "letterbox_blur": 0.8,
+          "full": 0.76
+        }
+      },
+      "framing": {
+        "eye_y": 0.32,
+        "face_h": 0.34,
+        "letterbox_y": 0.5
+      },
+      "hook": {
+        "size": 92,
+        "y": 0.08
+      }
+    },
+    "16:9": {
+      "captions": {
+        "size": 84,
+        "max_chars_line": 24,
+        "anchor_y": {
+          "single": 0.8,
+          "full": 0.8
+        }
+      },
+      "hook": {
+        "size": 104,
+        "y": 0.1,
+        "max_chars_line": 20
+      },
+      "framing": {
+        "letterbox_y": 0.5
+      }
+    }
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "id": "x_vertical",
+  "platform": "x",
+  "aspect": "9:16",
+  "width": 1080,
+  "height": 1920,
+  "max_fps": 60,
+  "max_duration_s": 140,
+  "safe": {
+    "top": 288,
+    "bottom": 672,
+    "left": 120,
+    "right": 192
+  },
+  "lufs": -14.0,
+  "true_peak": -1.0,
+  "max_video_kbps": 10000,
+  "sources": {
+    "loudness": "-14 LUFS: https://productionadvice.co.uk/youtube-loudness/ (independent measurement of YouTube playback, not a YouTube spec). True peak -1 dBTP: EBU R 128 https://tech.ebu.ch/docs/r/r128v4_0.pdf",
+    "safe": "house rule: X publishes no safe zone (https://help.x.com/en/business-and-advertising/creative-ad-specifications, opened 2026-12-23), so the strictest of the other platforms is used",
+    "max_duration_s": "same X page: up to 2:20 supported",
+    "max_video_kbps": "same X page: target 5-10 Mbps, maximum 25 Mbps"
+  }
+}

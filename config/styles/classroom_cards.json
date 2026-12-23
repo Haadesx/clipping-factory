@@ -1,0 +1,155 @@
+{
+  "id": "classroom_cards",
+  "name": "Classroom cards",
+  "description": "An explainer: the term or number is set large on a paper card and underlined while it is explained; captions run in ink on a strip.",
+  "rules": {
+    "cards": "signaling helps transfer (Beege et al. 2021, https://link.springer.com/article/10.1007/s10339-020-01002-5, via RETENTION-TARGETS); one card at a time is a house rule",
+    "captions": "Netflix English timed text guide I.10, I.14",
+    "tighten": "house rule"
+  },
+  "fonts": {
+    "caption": {
+      "file": "barlow/Barlow-SemiBold.ttf",
+      "family": "Barlow SemiBold"
+    },
+    "emphasis": {
+      "file": "barlow/Barlow-Bold.ttf",
+      "family": "Barlow",
+      "bold": true
+    },
+    "title": {
+      "file": "barlow/Barlow-Bold.ttf",
+      "family": "Barlow",
+      "bold": true
+    },
+    "label": {
+      "file": "barlow/Barlow-SemiBold.ttf",
+      "family": "Barlow SemiBold"
+    },
+    "card": {
+      "file": "barlowcondensed/BarlowCondensed-Bold.ttf",
+      "family": "Barlow Condensed",
+      "bold": true
+    }
+  },
+  "palette": {
+    "text": "#FFFFFF",
+    "ink": "#17202B",
+    "paper": "#F6F1E4",
+    "accent": "#D9381E",
+    "accent2": "#1F5FBF",
+    "canvas": "#17202B"
+  },
+  "captions": {
+    "mode": "karaoke",
+    "case": "sentence",
+    "size": 56,
+    "max_words": 8,
+    "target_words": 5,
+    "max_lines": 2,
+    "max_chars_line": 26,
+    "line_height": 1.52,
+    "word_gap": 0.26,
+    "anchor_y": {
+      "single": 0.615,
+      "split2": 0.5,
+      "stack_content": 0.612,
+      "letterbox_blur": 0.61,
+      "full": 0.6
+    },
+    "min_page_s": 0.8
+  },
+  "emphasis": {
+    "min_score": 2.8,
+    "min_gap_s": 3.0
+  },
+  "tighten": {
+    "max_gap_s": 0.55,
+    "keep_gap_s": 0.25,
+    "dramatic_keep_s": 0.7,
+    "min_piece_s": 1.2
+  },
+  "framing": {
+    "two_speakers": "auto",
+    "facecam": "stack",
+    "facecam_on": "bottom",
+    "content_fit": "contain",
+    "wide_keep": 0.9,
+    "punch": {
+      "mode": "cut",
+      "scale": 1.13,
+      "min_gap_s": 8.0,
+      "max_hold_s": 4.0
+    },
+    "min_hold_s": 1.4,
+    "header": 0.29,
+    "letterbox_y": 0.45,
+    "eye_y": 0.33
+  },
+  "hook": {
+    "design": "paper",
+    "size": 84,
+    "max_s": 3.2,
+    "y": 0.185,
+    "max_chars_line": 20,
+    "stay": true
+  },
+  "cards": {
+    "enabled": true,
+    "max_count": 5,
+    "min_gap_s": 4.0,
+    "size": 170,
+    "y": 0.17
+  },
+  "aspects": {
+    "9:16": {},
+    "1:1": {
+      "captions": {
+        "size": 48,
+        "anchor_y": {
+          "single": 0.84,
+          "split2": 0.84,
+          "stack_content": 0.84,
+          "letterbox_blur": 0.86,
+          "full": 0.84
+        }
+      },
+      "framing": {
+        "face_h": 0.34,
+        "letterbox_y": 0.5
+      },
+      "hook": {
+        "size": 56,
+        "y": 0.1
+      },
+      "cards": {
+        "size": 112,
+        "y": 0.09
+      }
+    },
+    "16:9": {
+      "captions": {
+        "size": 46,
+        "max_words": 10,
+        "target_words": 7,
+        "max_chars_line": 36,
+        "anchor_y": {
+          "single": 0.86,
+          "full": 0.86
+        }
+      },
+      "hook": {
+        "size": 60,
+        "y": 0.12,
+        "max_chars_line": 26
+      },
+      "cards": {
+        "size": 118,
+        "y": 0.1
+      },
+      "framing": {
+        "letterbox_y": 0.5
+      }
+    }
+  }
+}

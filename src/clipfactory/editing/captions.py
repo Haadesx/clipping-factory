@@ -1,0 +1,287 @@
+"""Caption pages: which words share a screen, where lines break, where each word sits.
+
+Sources for the limits: two lines at most, breaks before conjunctions and prepositions, names kept whole,
+20 characters per second (Netflix English timed text guide I.10, I.14). Speech in shorts runs faster than
+broadcast, so 22 is what paging aims under and 30 is where the validator refuses (house rules).
+"""
+from __future__ import annotations
+
+from collections.abc import Sequence
+from dataclasses import dataclass
+from functools import cache
+
+from clipfactory.core.models import CaptionPage, CaptionWord, EditPlan, Word
+
+from . import fonts
+from .styles import Font, Profile, Style
+from .textrules import WEAK, bonds, core, ends_clause, ends_sentence, low
+
+AIM_CPS = 22.0
+INF = 1e9
+
+
+@dataclass(frozen=True)
+class Placed:
+    word: CaptionWord
+    text: str
+    font: Font
+    em: float
+    cx: float
+    baseline: float
+    width: float
+    line: int
+
+
+@dataclass(frozen=True)
+class PlacedPage:
+    words: list[Placed]
+    x0: float
+    y0: float
+    x1: float
+    y1: float
+
+
+def display(text: str, style: Style) -> str:
+    c = style.captions
+    if c.punctuation == "light":
+        tail = "".join(ch for ch in text[len(text.rstrip("?!.,;:\u2026\"')\u201d")):] if ch in "?!")
+        text = core(text) + tail[:1]
+    return text.upper() if c.case == "upper" else text
+
+
+def max_width(style: Style, profile: Profile) -> float:
+    s = profile.safe
+    if style.captions.align == "left":
+        return profile.width - s.left - s.right
+    return profile.width - 2 * max(s.left, s.right)       # centred on the frame, clear of the wider margin
+
+
+def _font(style: Style, emphasis: bool) -> Font:
+    return style.fonts.emphasis if emphasis else style.fonts.caption
+
+
+def _word_width(w: CaptionWord, style: Style, em: float) -> float:
+    return fonts.width(_font(style, w.emphasis), display(w.text, style), em, style.captions.tracking)
+
+
+def _rigid(line: Sequence[CaptionWord]) -> bool:
+    """One word, one name or one quantity: set smaller rather than broken."""
+    return len(line) == 1 or all(bonds([_as_word(w) for w in line])[:-1])
+
+
+def _line_ems(line: Sequence[CaptionWord], style: Style, profile: Profile) -> tuple[float, float]:
+    """(em, natural width) of a line. Stacked emphasis lines are set larger, then shrunk to fit."""
+    c = style.captions
+    em = c.size * profile.unit
+    stacked = c.stack_emphasis and all(w.emphasis for w in line)
+    if stacked:
+        em *= c.emphasis_scale
+    total = sum(_word_width(w, style, em) for w in line) + c.word_gap * em * (len(line) - 1)
+    limit = max_width(style, profile)
+    if total > limit and (stacked or _rigid(line)):
+        em, total = em * limit / total, limit
+    return em, total
+
+
+def break_lines(words: Sequence[CaptionWord], bond: Sequence[bool], style: Style, profile: Profile, flat: bool = False) -> tuple[float, list[list[CaptionWord]]] | None:
+    """Best split into at most ``max_lines`` lines, or None when the words do not fit."""
+    c, limit, n = style.captions, max_width(style, profile), len(words)
+    forced: int | None = None
+    if c.stack_emphasis and not flat and any(w.emphasis for w in words) and not all(w.emphasis for w in words):
+        flags = [w.emphasis for w in words]
+        first, last = flags.index(True), n - flags[::-1].index(True)
+        if all(flags[first:last]) and (first == 0 or last == n):
+            forced = last if first == 0 else first
+    best: tuple[float, list[list[CaptionWord]]] | None = None
+    for cut in ([forced] if forced else [n, *range(1, n)] if c.max_lines > 1 else [n]):
+        lines = [list(words)] if cut == n else [list(words[:cut]), list(words[cut:])]
+        cost = 0.0
+        widths = []
+        for ln in lines:
+            em, w = _line_ems(ln, style, profile)
+            if em < c.size * profile.unit * 0.8:         # a long quantity: breaking before the unit beats tiny type
+                cost += 40.0
+            chars = sum(len(display(x.text, style)) for x in ln) + len(ln) - 1
+            if w > limit + 0.5 or (chars > c.max_chars_line and not _rigid(ln)):
+                cost = INF
+            widths.append(w)
+        if cost >= INF:
+            continue
+        if cut < n and flat:
+            cost += 8.0
+        if cut < n and not forced:
+            cost += 0.6 + (30 if bond[cut - 1] else 0)
+            cost += 1.6 if low(words[cut - 1].text) in WEAK else 0
+            cost -= 0.8 if ends_clause(words[cut - 1].text) or ends_sentence(words[cut - 1].text) else 0
+            cost += abs(widths[0] - widths[1]) / limit * 1.2 + (0.35 if widths[0] > widths[1] else 0)
+            cost += 2.2 * sum(len(ln) == 1 and widths[k] < limit * 0.35 for k, ln in enumerate(lines))   # no orphans
+        if best is None or cost < best[0] - 1e-9:
+            best = (cost, lines)
+    return best
+
+
+def paginate(words: Sequence[CaptionWord], style: Style, profile: Profile, fps: float, out_duration: float,
+             breaks: Sequence[tuple[float, bool]] = (), one_line_until: float = 0.0) -> list[CaptionPage]:
+    """Optimal page breaks by dynamic programming over a phrase cost.
+
+    ``breaks`` are (output time, block moves) of layout changes. A page prefers to end there, strongly so when
+    the caption block sits elsewhere in the next layout, but a phrase is not torn apart for it. Until
+    ``one_line_until`` pages stay on one line, because a title shares the screen."""
+    n, c = len(words), style.captions
+    if not n:
+        return []
+    bond = bonds([_as_word(w) for w in words])
+    starts = [w.out_start for w in words]
+
+    def must(k: int) -> bool:                            # a page cannot run from word k to word k + 1
+        a, b = words[k], words[k + 1]
+        return a.speaker != b.speaker or b.out_start - a.out_end > 0.9
+
+    def end_cost(k: int) -> float:
+        if k == n - 1:
+            return 0.0
+        t, gap = words[k].text, words[k + 1].out_start - words[k].out_end
+        cost = 60.0 if bond[k] else 0.0
+        cost += -3.0 if ends_sentence(t) else -1.6 if ends_clause(t) else 0.0
+        cost += -1.2 if gap > 0.25 else 0.0
+        cost += 2.6 if low(t) in WEAK and not ends_sentence(t) else 0.0
+        return cost
+
+    @cache
+    def page(i: int, j: int) -> tuple[float, tuple[int, ...]] | None:
+        span = words[i:j + 1]
+        flat = span[0].out_start < one_line_until
+        got = break_lines(span, bond[i:j + 1], style, profile, flat)
+        if got is None:
+            return None
+        cost, lines = got
+        cost += ((len(span) - c.target_words) / max(1, c.target_words)) ** 2 * 2.2
+        if len(span) == 1 and i and not ends_sentence(words[i - 1].text) and span[0].out_start - words[i - 1].out_end < 0.4:
+            cost += 1.6                                  # one word left over from a phrase
+        cost += 3.0 * sum(ends_sentence(w.text) for w in span[:-1])
+        cost += 1.1 * sum(ends_clause(w.text) for w in span[:-1])
+        cost += sum(3.5 if moves else 0.6 for t, moves in breaks if span[0].out_end < t < span[-1].out_start + 0.02)
+        until = starts[j + 1] if j + 1 < n and starts[j + 1] - span[-1].out_end < 0.5 else span[-1].out_end + c.tail_s
+        dur = max(0.05, until - span[0].out_start)
+        if dur < c.min_page_s:
+            cost += (c.min_page_s - dur) * 9
+        cps = (sum(len(display(w.text, style)) for w in span) + len(span) - 1) / dur
+        cost += max(0.0, cps - AIM_CPS) * 0.35
+        if c.stack_emphasis and not flat and any(w.emphasis for w in span):
+            flags = [w.emphasis for w in span]
+            tidy = flags[0] or flags[-1]
+            cost += -1.4 if tidy else 1.6
+            cost += 2.0 * max(0, sum(1 for a, b in zip([False, *flags], flags, strict=False) if b and not a) - 1)
+        return cost, tuple(len(x) for x in lines)
+
+    best = [INF] * (n + 1)
+    back: list[tuple[int, tuple[int, ...]]] = [(0, ())] * (n + 1)
+    best[0] = 0.0
+    for j in range(n):
+        for i in range(j, max(-1, j - c.max_words), -1):
+            if i < j and must(i):                        # word i and i + 1 may not share a page
+                break
+            got = page(i, j)
+            if got is None or best[i] >= INF:
+                continue
+            total = best[i] + got[0] + end_cost(j)
+            if total < best[j + 1] - 1e-9:
+                best[j + 1], back[j + 1] = total, (i, got[1])
+    groups, j = [], n
+    while j > 0:
+        i, sizes = back[j]
+        if best[j] >= INF:
+            i, sizes = j - 1, (1,)
+        groups.append((i, sizes))
+        j = i
+    groups.reverse()
+    return _timed(words, groups, style, fps, out_duration)
+
+
+def _as_word(w: CaptionWord) -> Word:
+    return Word(text=w.text, start=w.out_start, end=w.out_end, speaker=w.speaker)
+
+
+def _timed(words: Sequence[CaptionWord], groups: list[tuple[int, tuple[int, ...]]], style: Style, fps: float, duration: float) -> list[CaptionPage]:
+    c, pages = style.captions, []
+    firsts = [g[0] for g in groups] + [len(words)]
+    on = [max(0, round(words[i].out_start * fps) - c.lead_frames) for i in firsts[:-1]]
+    for k in range(1, len(on)):
+        on[k] = max(on[k], on[k - 1] + 1)
+    total = round(duration * fps)
+    for k, (i, sizes) in enumerate(groups):
+        last = words[firsts[k + 1] - 1]
+        off = min(total, round((last.out_end + c.tail_s) * fps))
+        if k + 1 < len(on) and on[k + 1] - round(last.out_end * fps) < 0.5 * fps:
+            off = on[k + 1]                              # no blink between pages of continuous speech
+        elif k + 1 < len(on):
+            off = min(off, on[k + 1])
+        lines, p = [], i
+        for s in sizes:
+            lines.append(list(words[p:p + s]))
+            p += s
+        pages.append(CaptionPage(out_start=on[k] / fps, out_end=max(off, on[k] + 1) / fps, lines=lines))
+    return pages
+
+
+def anchor(style: Style, layout: str) -> float:
+    a = style.captions.anchor_y
+    return a.get(layout, a["single"])
+
+
+def anchor_at(plan: EditPlan, style: Style, page: CaptionPage) -> tuple[float, int]:
+    """(block centre, grip) for a page. Grip says where a page with fewer lines sits inside the full block:
+    1 on its bottom line, -1 on its top line, 0 in the middle (on a seam between panels).
+
+    ``plan.audio["caption_y"]`` holds [out start, y, grip] steps chosen to keep clear of faces; they live there
+    only until CaptionPage has a field for its position."""
+    t = (page.out_start + page.out_end) / 2
+    steps = plan.audio.get("caption_y")
+    if steps:
+        _, y, grip = [s for s in steps if s[0] <= t + 1e-6][-1]
+        return float(y), int(grip)
+    span = next((s for s in plan.layouts if s.out_start <= t < s.out_end), plan.layouts[-1])
+    return anchor(style, span.layout), 0
+
+
+def block_height(style: Style, profile: Profile) -> float:
+    """Height of a full block (all lines) as a share of the frame."""
+    c, em = style.captions, style.captions.size * profile.unit
+    cap = fonts.cap_height(style.fonts.caption, em)
+    big = c.emphasis_scale if c.stack_emphasis else 1.0
+    return (cap * (c.max_lines - 1 + big) + (c.line_height * em - cap) * (c.max_lines - 1) + 0.3 * em) / profile.height
+
+
+def place(page: CaptionPage, style: Style, profile: Profile, at: tuple[float, int]) -> PlacedPage:
+    """Exact word positions in output pixels for a block at ``at`` (centre, grip), kept inside the safe area."""
+    c, s = style.captions, profile.safe
+    rows = []
+    for line in page.lines:
+        em, w = _line_ems(line, style, profile)
+        rows.append((line, em, w))
+    if not c.stack_emphasis:                             # one page, one size: a line that had to shrink takes the other with it
+        small = min(em for _, em, _ in rows)
+        rows = [(ln, small, w * small / em) for ln, em, w in rows]
+    caps = [fonts.cap_height(_font(style, any(w.emphasis for w in ln)), em) for ln, em, _ in rows]
+    # The white gap between lines is the same whatever the line sizes are.
+    em0 = c.size * profile.unit
+    lead = c.line_height * em0 - fonts.cap_height(style.fonts.caption, em0)
+    height = sum(caps) + lead * (len(rows) - 1)
+    desc = 0.22 * rows[-1][1]
+    spare = max(0.0, block_height(style, profile) * profile.height - height - desc) / 2
+    top = at[0] * profile.height - (height + desc) / 2 + at[1] * spare
+    top = max(min(top, profile.height - s.bottom - height - desc), float(s.top))
+    out: list[Placed] = []
+    base = top + caps[0]
+    left = profile.width
+    right = 0.0
+    for k, (line, em, w) in enumerate(rows):
+        if k:
+            base += lead + caps[k]
+        x = s.left if c.align == "left" else (profile.width - w) / 2
+        left, right = min(left, x), max(right, x + w)
+        for word in line:
+            ww = _word_width(word, style, em)
+            out.append(Placed(word, display(word.text, style), _font(style, word.emphasis), em, x + ww / 2, base, ww, k))
+            x += ww + c.word_gap * em
+    return PlacedPage(out, left, top, right, top + height + desc)

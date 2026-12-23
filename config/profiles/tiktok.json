@@ -1,0 +1,24 @@
+{
+  "id": "tiktok",
+  "platform": "tiktok",
+  "aspect": "9:16",
+  "width": 1080,
+  "height": 1920,
+  "max_fps": 60,
+  "max_duration_s": 600,
+  "safe": {
+    "top": 240,
+    "bottom": 660,
+    "left": 120,
+    "right": 180
+  },
+  "lufs": -14.0,
+  "true_peak": -1.0,
+  "max_video_kbps": 12000,
+  "sources": {
+    "loudness": "-14 LUFS: https://productionadvice.co.uk/youtube-loudness/ (independent measurement of YouTube playback, not a YouTube spec). True peak -1 dBTP: EBU R 128 https://tech.ebu.ch/docs/r/r128v4_0.pdf",
+    "safe": "https://ads.tiktok.com/help/article/video-ads-specifications (official: margins are only in its downloadable templates); template measured by https://www.manypixels.co/blog/social-media-design/tiktok-ad-specs on 2026-11-11: 240/660/120, right button column 180",
+    "max_duration_s": "house rule: longest clip worth making for the feed",
+    "max_video_kbps": "house rule; TikTok asks for at least 2,500 kbps (https://ads.tiktok.com/help/article/tiktok-reservation-in-feed-ads-reach-frequency)"
+  }
+}
