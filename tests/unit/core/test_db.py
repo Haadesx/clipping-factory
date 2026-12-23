@@ -300,16 +300,21 @@ def test_concurrent_claimers_never_double_run_a_job(tmp_path):
     s = Store(db)
     ids = [s.enqueue("k", {"n": n}, max_attempts=1) for n in range(200)]
 
+    errors = []
+
     def thread(n):
-        while (job := s.claim(f"t{n}")) is not None:
-            with open(log, "a") as f:
-                f.write(f"{job.id}\n")
-            s.complete_job(job)
+        try:
+            while (job := s.claim(f"t{n}")) is not None:
+                with open(log, "a") as f:
+                    f.write(f"{job.id}\n")
+                s.complete_job(job)
+        except Exception as e:
+            errors.append(e)
 
     threads = [threading.Thread(target=thread, args=(n,)) for n in range(4)]
     [t.start() for t in threads]
     [t.join() for t in threads]
-    assert [p.wait(60) for p in procs] == [0] * 5
+    assert [p.wait(60) for p in procs] == [0] * 5 and errors == []
     ran = log.read_text().split()
     assert sorted(ran) == sorted(ids)                    # every job ran, none twice
     assert s.queue_counts() == {"k": {"done": 200}} and s.integrity_check() == []

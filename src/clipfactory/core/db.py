@@ -207,7 +207,7 @@ class Store:
                 if time.monotonic() > deadline:
                     raise StoreError(f"database busy for more than {self.busy_timeout_s:g} s: {self.path}") from None
                 time.sleep(pause * random.uniform(0.5, 1.5))
-                pause = min(pause * 2, 0.05)
+                pause = min(pause * 2, 0.01)
         try:
             yield
         finally:
