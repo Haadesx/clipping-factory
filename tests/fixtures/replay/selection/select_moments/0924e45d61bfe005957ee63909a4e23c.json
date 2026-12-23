@@ -1,0 +1,16 @@
+{
+ "request": {
+  "task": "select_moments",
+  "model": "dev-strong-baseline",
+  "about": "pod_late_checkout, window 0: lines 0-59"
+ },
+ "result": {
+  "text": "{\"picks\": [{\"hook_sid\": 32, \"payoff_sid\": 47, \"end_sid\": 49, \"needs_context\": \"no\", \"kind\": \"surprise\", \"strength\": 5, \"flags\": [], \"title\": \"Our best month ever is what killed us\", \"why\": \"A paradox in the first line, explained step by step down to eleven pounds in the account.\"}]}",
+  "reasoning": "",
+  "reported_model": "dev-strong-baseline",
+  "prompt_tokens": null,
+  "cached_tokens": 0,
+  "completion_tokens": null,
+  "finish_reason": null
+ }
+}

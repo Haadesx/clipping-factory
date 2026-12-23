@@ -1,0 +1,16 @@
+{
+ "request": {
+  "task": "select_moments",
+  "model": "dev-strong-baseline",
+  "about": "talk_numbers, window 1: lines 46-105"
+ },
+ "result": {
+  "text": "{\"picks\": [{\"hook_sid\": 54, \"payoff_sid\": 61, \"end_sid\": 62, \"needs_context\": \"no\", \"kind\": \"emotion\", \"strength\": 5, \"flags\": [], \"title\": \"Two nights looking for one penny\", \"why\": \"A frightened beginner, a cleaner with a penny, and what he should have done.\"}, {\"hook_sid\": 71, \"payoff_sid\": 77, \"end_sid\": 78, \"needs_context\": \"no\", \"kind\": \"useful\", \"strength\": 4, \"flags\": [], \"title\": \"Never store money as pounds\", \"why\": \"One rule, one example, and why it works.\"}, {\"hook_sid\": 95, \"payoff_sid\": 102, \"end_sid\": 103, \"needs_context\": \"no\", \"kind\": \"humor\", \"strength\": 4, \"flags\": [], \"title\": \"Not a number is a number\", \"why\": \"Three questions to the computer, each answer sillier than the last.\"}]}",
+  "reasoning": "",
+  "reported_model": "dev-strong-baseline",
+  "prompt_tokens": null,
+  "cached_tokens": 0,
+  "completion_tokens": null,
+  "finish_reason": null
+ }
+}

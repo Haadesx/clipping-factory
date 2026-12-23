@@ -1,0 +1,16 @@
+{
+ "request": {
+  "task": "select_moments",
+  "model": "dev-strong-baseline",
+  "about": "game_orbit_salvage, window 3: lines 121-142"
+ },
+ "result": {
+  "text": "{\"picks\": [{\"hook_sid\": 131, \"payoff_sid\": 138, \"end_sid\": 139, \"needs_context\": \"no\", \"kind\": \"disagreement\", \"strength\": 3, \"flags\": [], \"title\": \"My mum plays on easy mode\", \"why\": \"A complaint from chat, a good answer and a closing joke.\"}]}",
+  "reasoning": "",
+  "reported_model": "dev-strong-baseline",
+  "prompt_tokens": null,
+  "cached_tokens": 0,
+  "completion_tokens": null,
+  "finish_reason": null
+ }
+}

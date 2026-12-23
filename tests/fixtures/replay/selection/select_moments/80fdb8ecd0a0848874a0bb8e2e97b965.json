@@ -1,0 +1,16 @@
+{
+ "request": {
+  "task": "select_moments",
+  "model": "dev-strong-baseline",
+  "about": "pod_late_checkout, window 2: lines 75-134"
+ },
+ "result": {
+  "text": "{\"picks\": [{\"hook_sid\": 121, \"payoff_sid\": 128, \"end_sid\": 129, \"needs_context\": \"no\", \"kind\": \"emotion\", \"strength\": 5, \"flags\": [], \"title\": \"I didn't tell anyone it was the last day\", \"why\": \"The girl with the coins and see you next week. Quiet and complete.\"}, {\"hook_sid\": 75, \"payoff_sid\": 83, \"end_sid\": 88, \"needs_context\": \"no\", \"kind\": \"humor\", \"strength\": 4, \"flags\": [], \"title\": \"There's a handle sticking out of it\", \"why\": \"Tired baker, lost spoon, and the price of it.\"}, {\"hook_sid\": 108, \"payoff_sid\": 117, \"end_sid\": 120, \"needs_context\": \"no\", \"kind\": \"emotion\", \"strength\": 3, \"flags\": [], \"title\": \"I stopped paying my staff\", \"why\": \"Opens like advice and turns into the thing he is most ashamed of. Unfair without the second half.\"}]}",
+  "reasoning": "",
+  "reported_model": "dev-strong-baseline",
+  "prompt_tokens": null,
+  "cached_tokens": 0,
+  "completion_tokens": null,
+  "finish_reason": null
+ }
+}

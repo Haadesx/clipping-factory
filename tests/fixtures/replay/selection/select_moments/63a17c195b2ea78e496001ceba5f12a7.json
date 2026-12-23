@@ -1,0 +1,16 @@
+{
+ "request": {
+  "task": "select_moments",
+  "model": "dev-strong-baseline",
+  "about": "pod_late_checkout, window 3: lines 116-175"
+ },
+ "result": {
+  "text": "{\"picks\": [{\"hook_sid\": 121, \"payoff_sid\": 128, \"end_sid\": 129, \"needs_context\": \"no\", \"kind\": \"emotion\", \"strength\": 5, \"flags\": [], \"title\": \"See you next week\", \"why\": \"He could not say that the shop was closing. The end is strong and needs nothing before it.\"}, {\"hook_sid\": 143, \"payoff_sid\": 156, \"end_sid\": 157, \"needs_context\": \"no\", \"kind\": \"useful\", \"strength\": 5, \"flags\": [], \"title\": \"Write down the day you'll quit\", \"why\": \"A rule that sounds wrong, the reason for it, and what ignoring it cost him.\"}]}",
+  "reasoning": "",
+  "reported_model": "dev-strong-baseline",
+  "prompt_tokens": null,
+  "cached_tokens": 0,
+  "completion_tokens": null,
+  "finish_reason": null
+ }
+}
