@@ -1,0 +1,215 @@
+# Disclosure, platform limits, operator switches. Platform numbers live in platforms.yaml.
+schema_version: 1
+name: publishing
+version: 1.0.0
+
+defines:
+  ai_label_needed: "missing(limits.ai_label_required) or limits.ai_label_required"
+
+labels:
+  derived.commercial: whether money is attached to this clip
+  clip.paid_label_set: whether the platform's paid promotion switch is on
+  clip.synthetic_realistic: whether AI made something realistic in this clip that did not happen
+  package.ai_label: whether the AI label is on
+  clip.duration_s: how long the clip is
+  account.posts_last_24h: how many posts this account made in the last 24 hours
+  limits.max_posts_per_day: how many posts a day the platform accepts
+  limits.max_duration_s: the longest video the platform accepts
+  limits.min_duration_s: the shortest video the platform accepts
+  limits.paid_label_required: whether the platform requires its paid promotion switch
+
+rules:
+  # ---- telling viewers ----------------------------------------------------------
+  - id: disclosure.paid_missing
+    title: Paid clip without a disclosure
+    scope: clip
+    effect: block
+    actions: [package, publish, submit]
+    when: "known(package) and blank(package.disclosure) and (derived.commercial or (known(campaign) and campaign.disclosure_required == true))"
+    reason: "Money is attached to this clip and viewers are not told. Paid posts must say so clearly."
+    fix: "Add a clear line such as 'Paid partnership' that viewers cannot miss, in the video as well as the caption."
+    fix_by: factory
+    basis: law_guidance
+    source_url: https://www.ftc.gov/business-guidance/resources/disclosures-101-social-media-influencers
+    verified_on: 2026-12-23
+    effective_from: 2026-12-23
+
+  - id: disclosure.platform_switch
+    title: Platform's paid promotion switch is off
+    scope: clip
+    effect: block
+    on_unknown: escalate
+    actions: [publish]
+    when: "known(limits) and known(clip) and derived.commercial and limits.paid_label_required and not clip.paid_label_set"
+    reason: "{platform} wants paid posts marked with its own switch, and that switch is off."
+    fix: "Turn on the paid promotion or paid partnership switch for this post."
+    fix_by: factory
+    basis: official
+    source_fact: paid_label_required
+    effective_from: 2026-12-23
+
+  - id: disclosure.ai_label
+    title: Realistic AI content without a label
+    scope: clip
+    effect: block
+    actions: [publish, submit]
+    when: "known(clip) and known(package) and ai_label_needed and clip.synthetic_realistic and not package.ai_label"
+    reason: "AI made something realistic in this clip that did not happen, and the AI label is off."
+    fix: "Turn the AI label on. Captions, cropping and sound clean-up do not need it."
+    fix_by: factory
+    basis: official
+    source_fact: ai_label_required
+    effective_from: 2026-12-23
+
+  # ---- platform limits ------------------------------------------------------------
+  - id: platform.not_chosen
+    title: No platform chosen
+    scope: platform
+    effect: block
+    actions: [package, publish, submit, activate_monetization]
+    when: "missing(platform)"
+    reason: "No platform is chosen, and permission and limits depend on it."
+    fix: "Choose the platform."
+    fix_by: operator
+    basis: house_rule
+    effective_from: 2026-12-23
+
+  - id: platform.no_facts
+    title: Platform not researched
+    scope: platform
+    effect: escalate
+    actions: [package, publish, submit]
+    when: "known(platform) and missing(limits)"
+    reason: "We have no checked facts about {platform}."
+    fix: "Add {platform} to config/rules/platforms.yaml with sources."
+    fix_by: operator
+    basis: house_rule
+    effective_from: 2026-12-23
+
+  - id: platform.clip_length
+    title: Clip length outside the platform's limits
+    scope: clip
+    effect: block
+    on_unknown: escalate
+    actions: [package, publish, submit]
+    when: "known(clip) and known(limits) and (clip.duration_s > limits.max_duration_s or (known(limits.min_duration_s) and clip.duration_s < limits.min_duration_s))"
+    reason: "The clip is {clip.duration_s} seconds; {platform} takes at most {limits.max_duration_s} seconds."
+    fix: "Recut the clip to fit."
+    fix_by: factory
+    basis: official
+    source_fact: max_duration_s
+    effective_from: 2026-12-23
+
+  - id: platform.daily_volume
+    title: Daily posting limit reached
+    scope: clip
+    effect: block
+    on_unknown: escalate
+    actions: [publish]
+    when: "known(limits) and account.posts_last_24h >= limits.max_posts_per_day"
+    reason: "This account made {account.posts_last_24h} posts in the last 24 hours; {platform} takes {limits.max_posts_per_day}."
+    fix: "Schedule the post for later."
+    fix_by: factory
+    basis: official
+    source_fact: max_posts_per_day
+    effective_from: 2026-12-23
+
+  - id: platform.reused_content
+    title: Platform may not pay for reused footage
+    scope: platform
+    effect: escalate
+    on_unknown: ignore
+    actions: [activate_monetization]
+    when: "known(limits) and limits.reused_content_limits and not (known(grant) and grant.permission == 'owned')"
+    reason: "{platform} does not pay for views on reposted or barely edited footage from others, even with permission."
+    fix: "Check that the clips add something of their own, then accept this once."
+    fix_by: operator
+    basis: official
+    source_fact: reused_content_limits
+    effective_from: 2026-12-23
+
+  # ---- switches only a person can turn on ---------------------------------------------
+  - id: operator.commercial_activation
+    title: You have not switched on earning
+    scope: operator
+    effect: block
+    actions: [publish, submit, activate_monetization]
+    when: "not operator.commercial_activation"
+    reason: "Commercial activation is off. It stays off until you confirm you are allowed to earn from this work."
+    fix: "Confirm that you may earn from this, then switch on commercial activation yourself."
+    fix_by: operator
+    basis: house_rule
+    effective_from: 2026-12-23
+
+  - id: operator.publishing_off
+    title: Publishing is switched off
+    scope: operator
+    effect: block
+    actions: [publish]
+    when: "not operator.publishing_enabled"
+    reason: "Publishing is switched off for the whole factory."
+    fix: "Switch publishing on in the settings when you are ready."
+    fix_by: operator
+    basis: house_rule
+    effective_from: 2026-12-23
+
+  - id: clip.nothing_to_post
+    title: No finished clip attached
+    scope: clip
+    effect: block
+    actions: [publish, submit]
+    when: "missing(clip) or missing(package)"
+    reason: "There is no finished clip and post text to send."
+    fix: "Finish the clip and its post text first."
+    fix_by: factory
+    basis: house_rule
+    effective_from: 2026-12-23
+
+  - id: clip.qa_not_passed
+    title: Quality check not passed
+    scope: clip
+    effect: block
+    actions: [publish, submit]
+    when: "known(clip) and (missing(clip.qa_verdict) or clip.qa_verdict != 'pass')"
+    reason: "The clip has not passed the quality check (result: {clip.qa_verdict})."
+    fix: "Fix what the quality check found and run it again."
+    fix_by: factory
+    basis: house_rule
+    effective_from: 2026-12-23
+
+  - id: clip.not_approved
+    title: Not approved by a person
+    scope: clip
+    effect: block
+    actions: [publish, submit]
+    when: "known(clip) and not clip.human_approved"
+    reason: "Nobody has watched and approved this clip."
+    fix: "Watch the clip and approve it."
+    fix_by: operator
+    basis: house_rule
+    effective_from: 2026-12-23
+
+  # ---- research mode --------------------------------------------------------------------
+  - id: research.stays_here
+    title: Research work stays on this machine
+    scope: operator
+    effect: block
+    actions: [package, publish, submit, activate_monetization]
+    when: "mode == 'research'"
+    reason: "Research mode never sends anything out."
+    fix: "Run the item in production mode, where the full checks apply."
+    fix_by: operator
+    basis: house_rule
+    effective_from: 2026-12-23
+
+  - id: research.wrong_kind
+    title: Research mode does not cover this footage
+    scope: rights
+    effect: block
+    actions: [ingest, process, render]
+    when: "mode == 'research' and known(grant) and not (grant.permission in ['owned', 'public_domain', 'commercial_authorized'])"
+    reason: "Research mode only covers our own, public domain or commercially licensed footage; this is {grant.permission}."
+    fix: "Use footage of one of those three kinds."
+    fix_by: operator
+    basis: house_rule
+    effective_from: 2026-12-23

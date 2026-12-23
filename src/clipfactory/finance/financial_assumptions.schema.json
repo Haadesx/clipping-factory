@@ -1,0 +1,491 @@
+{
+  "$defs": {
+    "Costs": {
+      "additionalProperties": false,
+      "properties": {
+        "gpu_minutes_per_clip": {
+          "$ref": "#/$defs/Range"
+        },
+        "watts": {
+          "$ref": "#/$defs/Range"
+        },
+        "electricity_micros_per_kwh": {
+          "$ref": "#/$defs/Range"
+        },
+        "api_micros_per_clip": {
+          "$ref": "#/$defs/Range"
+        },
+        "storage_gb_per_clip": {
+          "$ref": "#/$defs/Range"
+        },
+        "storage_micros_per_gb_month": {
+          "$ref": "#/$defs/Range"
+        },
+        "human_minutes_per_clip": {
+          "$ref": "#/$defs/Range"
+        },
+        "human_micros_per_hour": {
+          "$ref": "#/$defs/Range"
+        },
+        "subscriptions_micros_per_month": {
+          "$ref": "#/$defs/Range"
+        },
+        "setup_micros": {
+          "$ref": "#/$defs/Range"
+        }
+      },
+      "required": [
+        "gpu_minutes_per_clip",
+        "watts",
+        "electricity_micros_per_kwh",
+        "api_micros_per_clip",
+        "storage_gb_per_clip",
+        "storage_micros_per_gb_month",
+        "human_minutes_per_clip",
+        "human_micros_per_hour",
+        "subscriptions_micros_per_month",
+        "setup_micros"
+      ],
+      "title": "Costs",
+      "type": "object"
+    },
+    "Range": {
+      "additionalProperties": false,
+      "properties": {
+        "low": {
+          "title": "Low",
+          "type": "number"
+        },
+        "mode": {
+          "title": "Mode",
+          "type": "number"
+        },
+        "high": {
+          "title": "High",
+          "type": "number"
+        },
+        "unit": {
+          "title": "Unit",
+          "type": "string"
+        },
+        "basis": {
+          "enum": [
+            "placeholder",
+            "official",
+            "reported",
+            "anecdote",
+            "estimate",
+            "measured"
+          ],
+          "title": "Basis",
+          "type": "string"
+        },
+        "source": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source"
+        },
+        "verified_on": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Verified On"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Note"
+        }
+      },
+      "required": [
+        "low",
+        "mode",
+        "high",
+        "unit",
+        "basis"
+      ],
+      "title": "Range",
+      "type": "object"
+    },
+    "Scenario": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "label": {
+          "title": "Label",
+          "type": "string"
+        },
+        "streams": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Streams",
+          "type": "array"
+        },
+        "reference_clips_per_day": {
+          "exclusiveMinimum": 0,
+          "title": "Reference Clips Per Day",
+          "type": "integer"
+        },
+        "multipliers": {
+          "additionalProperties": {
+            "type": "number"
+          },
+          "title": "Multipliers",
+          "type": "object"
+        }
+      },
+      "required": [
+        "id",
+        "label",
+        "streams",
+        "reference_clips_per_day"
+      ],
+      "title": "Scenario",
+      "type": "object"
+    },
+    "Stream": {
+      "additionalProperties": false,
+      "description": "One way to earn.\n\nper_view: ``amount`` per 1,000 qualified views. per_action: ``amount`` per action, with ``actions_per_view``.\nper_clip: ``amount`` per accepted clip. per_month: ``amount`` a month if the deal is won (``acceptance``).",
+      "properties": {
+        "label": {
+          "title": "Label",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "per_view",
+            "per_clip",
+            "per_month",
+            "per_action"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "amount_micros": {
+          "$ref": "#/$defs/Range"
+        },
+        "clip_share": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Range"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "exclusive_group": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Exclusive Group"
+        },
+        "qualified_view_share": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Range"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "acceptance": {
+          "$ref": "#/$defs/Range"
+        },
+        "reliability": {
+          "$ref": "#/$defs/Range"
+        },
+        "actions_per_view": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Range"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "min_views_per_clip": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Min Views Per Clip",
+          "type": "integer"
+        },
+        "cap_per_clip_micros": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cap Per Clip Micros"
+        },
+        "cap_per_month_micros": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cap Per Month Micros"
+        },
+        "fee_bps": {
+          "default": 0,
+          "maximum": 10000,
+          "minimum": 0,
+          "title": "Fee Bps",
+          "type": "integer"
+        },
+        "monetisation_delay_days": {
+          "$ref": "#/$defs/Range"
+        },
+        "payout_delay_days": {
+          "$ref": "#/$defs/Range"
+        },
+        "min_withdrawal_micros": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Min Withdrawal Micros",
+          "type": "integer"
+        },
+        "ramp_days": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Range"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "label",
+        "kind",
+        "amount_micros",
+        "acceptance",
+        "reliability",
+        "monetisation_delay_days",
+        "payout_delay_days"
+      ],
+      "title": "Stream",
+      "type": "object"
+    },
+    "Views": {
+      "additionalProperties": false,
+      "properties": {
+        "median_per_clip": {
+          "$ref": "#/$defs/Range"
+        },
+        "sigma_log": {
+          "$ref": "#/$defs/Range"
+        },
+        "saturation_exponent": {
+          "$ref": "#/$defs/Range"
+        },
+        "saturation_reference_clips_per_day": {
+          "exclusiveMinimum": 0,
+          "title": "Saturation Reference Clips Per Day",
+          "type": "number"
+        },
+        "ramp_days": {
+          "$ref": "#/$defs/Range"
+        },
+        "starting_share": {
+          "$ref": "#/$defs/Range"
+        },
+        "max_per_clip": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Per Clip"
+        }
+      },
+      "required": [
+        "median_per_clip",
+        "sigma_log",
+        "saturation_exponent",
+        "saturation_reference_clips_per_day",
+        "ramp_days",
+        "starting_share"
+      ],
+      "title": "Views",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "status": {
+      "enum": [
+        "placeholder",
+        "researched"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "notes": {
+      "title": "Notes",
+      "type": "string"
+    },
+    "seed": {
+      "default": 7,
+      "title": "Seed",
+      "type": "integer"
+    },
+    "trials": {
+      "default": 500,
+      "maximum": 20000,
+      "minimum": 20,
+      "title": "Trials",
+      "type": "integer"
+    },
+    "horizon_days": {
+      "default": 360,
+      "maximum": 1080,
+      "minimum": 180,
+      "title": "Horizon Days",
+      "type": "integer"
+    },
+    "period_days": {
+      "default": 10,
+      "maximum": 30,
+      "minimum": 1,
+      "title": "Period Days",
+      "type": "integer"
+    },
+    "checkpoints_days": {
+      "items": {
+        "type": "integer"
+      },
+      "title": "Checkpoints Days",
+      "type": "array"
+    },
+    "monthly_views_grid": {
+      "items": {
+        "type": "integer"
+      },
+      "title": "Monthly Views Grid",
+      "type": "array"
+    },
+    "clips_per_day_grid": {
+      "items": {
+        "type": "integer"
+      },
+      "title": "Clips Per Day Grid",
+      "type": "array"
+    },
+    "operator_hours_per_day": {
+      "exclusiveMinimum": 0,
+      "maximum": 24,
+      "title": "Operator Hours Per Day",
+      "type": "number"
+    },
+    "views": {
+      "$ref": "#/$defs/Views"
+    },
+    "clip_leakage": {
+      "additionalProperties": {
+        "$ref": "#/$defs/Range"
+      },
+      "title": "Clip Leakage",
+      "type": "object"
+    },
+    "revenue_leakage": {
+      "additionalProperties": {
+        "$ref": "#/$defs/Range"
+      },
+      "title": "Revenue Leakage",
+      "type": "object"
+    },
+    "costs": {
+      "$ref": "#/$defs/Costs"
+    },
+    "streams": {
+      "additionalProperties": {
+        "$ref": "#/$defs/Stream"
+      },
+      "title": "Streams",
+      "type": "object"
+    },
+    "scenarios": {
+      "items": {
+        "$ref": "#/$defs/Scenario"
+      },
+      "minItems": 1,
+      "title": "Scenarios",
+      "type": "array"
+    }
+  },
+  "required": [
+    "schema_version",
+    "status",
+    "notes",
+    "monthly_views_grid",
+    "clips_per_day_grid",
+    "operator_hours_per_day",
+    "views",
+    "clip_leakage",
+    "revenue_leakage",
+    "costs",
+    "streams",
+    "scenarios"
+  ],
+  "title": "Assumptions",
+  "type": "object"
+}
