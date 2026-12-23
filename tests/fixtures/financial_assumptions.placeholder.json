@@ -190,6 +190,14 @@
    "basis": "placeholder",
    "note": "made-up test value"
   },
+  "compliance_micros_per_month": {
+   "low": 0,
+   "mode": 10000000,
+   "high": 40000000,
+   "unit": "micro-USD",
+   "basis": "placeholder",
+   "note": "made-up test value"
+  },
   "setup_micros": {
    "low": 0,
    "mode": 50000000,

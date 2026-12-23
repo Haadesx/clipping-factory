@@ -1,0 +1,327 @@
+{
+ "schema_version": 1,
+ "status": "research",
+ "notes": "Researched on 2026-12-23. Ranges carry their source; anything marked 'house assumption' is judgement waiting for our own measurements. Results are ranges for a new, unknown, solo operation, not a forecast for any person.",
+ "seed": 7,
+ "trials": 2000,
+ "horizon_days": 360,
+ "period_days": 10,
+ "checkpoints_days": [30, 60, 90, 180],
+ "monthly_views_grid": [10000, 100000, 500000, 1000000, 5000000, 10000000, 50000000],
+ "clips_per_day_grid": [5, 10, 25, 50, 100],
+ "operator_hours_per_day": 2,
+ "views": {
+  "posts_per_clip": 3,
+  "median_per_clip": {"low": 80, "mode": 530, "high": 16000, "unit": "views per post", "shape": "lognormal", "basis": "docs/commercial/CLIPPING_INDUSTRY.md [S36][S39]", "verified_on": "2026-12-23", "note": "The middle post of an account that has grown for a while, on one platform. Set so that the median new TikTok account posting once a day gets about 21,800 views in month one and the top tenth about 564,000. The low end is judgement: no source gives the bottom tenth. YouTube Shorts and Reels are assumed to behave like TikTok (new Reels accounts: 29,800)."},
+  "sigma_log": {"low": 1.2, "mode": 1.5, "high": 1.8, "unit": "log units", "basis": "docs/commercial/PAYOUT_MECHANICS.md [S1]", "verified_on": "2026-12-23", "note": "Spread between clips of one account. 1.5 is the spread used in PAYOUT_MECHANICS. Together with the spread between accounts it gives about 3.0, close to the 3.1 implied by 1% of 1.7M posts taking 77% of views."},
+  "saturation_exponent": {"low": 0.2, "mode": 0.5, "high": 1.0, "unit": "exponent", "basis": "house assumption", "note": "No dataset measures this. Evidence only shows that 1 to 2 posts a day is normal and that the best account posted less (CLIPPING_INDUSTRY section 14). At 1.0, more clips add almost no views."},
+  "saturation_reference_clips_per_day": 2,
+  "ramp_days": {"low": 90, "mode": 180, "high": 360, "unit": "days", "basis": "house assumption", "note": "How slowly reach grows. No source."},
+  "starting_share": {"low": 0.17, "mode": 0.4, "high": 1.0, "unit": "share", "basis": "docs/commercial/CLIPPING_INDUSTRY.md [S36]", "verified_on": "2026-12-23", "note": "Day-one reach against grown reach. 0.17 is 24,600 / 146,000 monthly views (accounts under 1,000 followers against 1,000 to 10,000). 1.0 means the account never grows. The middle is judgement, because accounts that grew are survivors."},
+  "max_per_clip": 50000000
+ },
+ "clip_leakage": {
+  "worth_posting": {"low": 0.62, "mode": 0.75, "high": 0.87, "unit": "share", "basis": "docs/commercial/COMPETITOR_ANALYSIS.md [S3]", "verified_on": "2026-12-23", "note": "In the best-documented test 47 of 76 clips were usable as they came and 66 of 76 after light edits. One competitor's test of another tool."},
+  "posted_and_kept_up": {"low": 0.9, "mode": 0.97, "high": 1.0, "unit": "share", "basis": "house assumption", "note": "Clips lost to missed posting, takedowns and late submission."}
+ },
+ "revenue_leakage": {},
+ "tax_set_aside_share": {"low": 0.14, "mode": 0.27, "high": 0.42, "unit": "share of profit", "basis": "docs/commercial/PROFITABILITY.md [S2][S3][S5]", "verified_on": "2026-12-23", "note": "Generic US sole proprietor: self-employment tax alone (15.3% on 92.35%), plus a 12% bracket, up to a 24% bracket plus about 6% state tax. Not a calculation for anyone; it ignores deductions, thresholds and other income."},
+ "costs": {
+  "gpu_minutes_per_clip": {"low": 1, "mode": 5, "high": 30, "unit": "minutes", "shape": "lognormal", "basis": "house assumption", "note": "UNMEASURED on the target GPU. Transcription, scoring, reframing and rendering, source minutes included."},
+  "watts": {"low": 300, "mode": 550, "high": 850, "unit": "watts", "basis": "house assumption", "note": "Whole machine under load. Unmeasured."},
+  "electricity_micros_per_kwh": {"low": 182200, "mode": 240900, "high": 342200, "unit": "micro-USD/kWh", "basis": "docs/commercial/PROFITABILITY.md [S1]", "verified_on": "2026-12-23", "note": "EIA residential averages: US 18.22 cents and New Jersey 24.09 cents for January to October 2026 (New Jersey stands in for an expensive state), Rhode Island 34.22 cents in October 2026, the highest of the 48 lower states."},
+  "api_micros_per_clip": {"low": 0, "mode": 0, "high": 20000, "unit": "micro-USD", "basis": "house assumption", "note": "Zero with local models. The high end is an occasional paid second opinion on a clip."},
+  "storage_gb_per_clip": {"low": 0.1, "mode": 0.5, "high": 3, "unit": "GB", "basis": "house assumption", "note": "Finished files plus a share of the source video."},
+  "storage_micros_per_gb_month": {"low": 0, "mode": 1000, "high": 23000, "unit": "micro-USD", "basis": "house assumption", "note": "An owned disk written off over about three years, up to a typical cloud price."},
+  "human_minutes_per_clip": {"low": 5, "mode": 12, "high": 25, "unit": "minutes", "basis": "house assumption", "note": "UNMEASURED. Review, fix, post by hand to three apps, disclose and submit links within 30 minutes. TikTok does not accept self-use upload tools, so posting stays manual."},
+  "human_micros_per_hour": {"low": 15000000, "mode": 22000000, "high": 50000000, "unit": "micro-USD", "basis": "docs/research/partnerships_and_services.md [S6][S7]", "verified_on": "2026-12-23", "note": "What buyers offered for this work: $20-22 and $30-50 an hour. The low end is judgement. A price for comparing options, not anyone's wage."},
+  "subscriptions_micros_per_month": {"low": 0, "mode": 15000000, "high": 60000000, "unit": "micro-USD", "basis": "docs/commercial/COMPETITOR_ANALYSIS.md [S1]", "verified_on": "2026-12-23", "note": "Nothing, one clipping tool as a benchmark ($15), or a few tools."},
+  "compliance_micros_per_month": {"low": 15000000, "mode": 30000000, "high": 60000000, "unit": "micro-USD", "basis": "docs/commercial/PROFITABILITY.md [S4]", "verified_on": "2026-12-23", "note": "One to four extra hours a year of a tax professional at the $182 average hourly rate, spread over twelve months, rounded."},
+  "setup_micros": {"low": 0, "mode": 50000000, "high": 400000000, "unit": "micro-USD", "basis": "house assumption", "note": "From nothing to a small-company filing and a reviewed contract template. No equipment is counted, because the machine is owned."}
+ },
+ "streams": {
+  "A_shorts": {
+   "label": "YouTube Shorts ad share, original commentary",
+   "kind": "per_view",
+   "amount_micros": {"low": 70000, "mode": 180000, "high": 330000, "unit": "micro-USD per 1,000 views", "basis": "docs/research/platforms_youtube_tiktok.md [S43][S44]", "verified_on": "2026-12-23", "note": "Per 1,000 total Shorts views, after YouTube's cut. Low, middle and high of 274 channels and four named creators; not clip channels."},
+   "qualified_view_share": {"low": 1, "mode": 1, "high": 1, "unit": "share", "basis": "house assumption", "note": "The rate is already per 1,000 total views."},
+   "all_or_nothing": {"low": 0.2, "mode": 0.5, "high": 0.8, "unit": "chance", "basis": "house assumption", "note": "Chance that the whole channel passes the originality review. The rule is per channel and ignores permission; plain clips are close to 0."},
+   "gate": {
+    "unlock_views": 20000000,
+    "keep_views": 10000000,
+    "window_days": 90,
+    "review_days": 30
+   },
+   "acceptance": {"low": 0.85, "mode": 0.95, "high": 1, "unit": "share", "basis": "house assumption", "note": "Single Shorts lost to claims or ad suitability."},
+   "reliability": {"low": 0.95, "mode": 0.99, "high": 1, "unit": "share", "basis": "house assumption", "note": "AdSense pays on a fixed schedule."},
+   "monetisation_delay_days": {"low": 0, "mode": 0, "high": 0, "unit": "days", "basis": "docs/research/platforms_youtube_tiktok.md [S2][S3][S4]", "verified_on": "2026-12-23", "note": "The view gate decides. From 2027-02-01: 20M Shorts views in 90 days to join, 10M in 90 days to be paid. A channel started now cannot use the old, lower bar in time."},
+   "payout_delay_days": {"low": 21, "mode": 36, "high": 56, "unit": "days", "basis": "docs/research/platforms_youtube_tiktok.md [S14][S19]", "verified_on": "2026-12-23", "note": "Paid on the 21st to 26th of the next month."},
+   "min_withdrawal_micros": 100000000
+  },
+  "A_tiktok": {
+   "label": "TikTok Creator Rewards, original commentary over one minute",
+   "kind": "per_view",
+   "amount_micros": {"low": 180000, "mode": 900000, "high": 2690000, "unit": "micro-USD per 1,000 qualified views", "shape": "lognormal", "basis": "docs/research/platforms_youtube_tiktok.md [S33]", "verified_on": "2026-12-23", "note": "Three dashboard screenshots and a 35-creator median. The base-only median is $0.26, so the middle is generous. Low confidence."},
+   "qualified_view_share": {"low": 0.3, "mode": 0.5, "high": 0.7, "unit": "share", "basis": "docs/research/platforms_youtube_tiktok.md [S45]", "verified_on": "2026-12-23", "note": "A vendor's rule of thumb. No measured figure exists."},
+   "all_or_nothing": {"low": 0.2, "mode": 0.5, "high": 0.8, "unit": "chance", "basis": "house assumption", "note": "Chance the account is accepted and stays accepted as original."},
+   "gate": {
+    "unlock_views": 265000,
+    "window_days": 30,
+    "review_days": 10
+   },
+   "acceptance": {"low": 0.5, "mode": 0.8, "high": 0.95, "unit": "share", "basis": "house assumption", "note": "Single videos marked unoriginal, too short or under 1,000 views."},
+   "reliability": {"low": 0.9, "mode": 0.97, "high": 1, "unit": "share", "basis": "house assumption", "note": "Rewards can be forfeited after violations."},
+   "monetisation_delay_days": {"low": 0, "mode": 0, "high": 0, "unit": "days", "basis": "docs/research/platforms_youtube_tiktok.md [S31][S32]", "verified_on": "2026-12-23", "note": "The gate decides. The real bar is 10,000 followers and 100,000 views in 30 days. Followers are the binding part; 265,000 monthly views is our stand-in, midway between the medians of the two account sizes on either side of 10,000 followers."},
+   "payout_delay_days": {"low": 15, "mode": 30, "high": 45, "unit": "days", "basis": "docs/research/platforms_youtube_tiktok.md [S32]", "verified_on": "2026-12-23", "note": "Paid on the 15th of the next month."},
+   "min_withdrawal_micros": 50000000
+  },
+  "A_long": {
+   "label": "Long-form YouTube ad share",
+   "kind": "per_view",
+   "amount_micros": {"low": 1250000, "mode": 3000000, "high": 5500000, "unit": "micro-USD per 1,000 views", "basis": "docs/research/platforms_youtube_tiktok.md [S43][S44]", "verified_on": "2026-12-23", "note": "Gaming channels and named creators. Per 1,000 total views after YouTube's cut."},
+   "qualified_view_share": {"low": 1, "mode": 1, "high": 1, "unit": "share", "basis": "house assumption", "note": "The rate is already per 1,000 total views."},
+   "acceptance": {"low": 1, "mode": 1, "high": 1, "unit": "share", "basis": "house assumption", "note": "Used only for a channel that is already accepted."},
+   "reliability": {"low": 0.95, "mode": 0.99, "high": 1, "unit": "share", "basis": "house assumption", "note": "AdSense pays on a fixed schedule."},
+   "monetisation_delay_days": {"low": 0, "mode": 0, "high": 0, "unit": "days", "basis": "house assumption", "note": "Used only for given monthly views of a channel that is already in the programme."},
+   "payout_delay_days": {"low": 21, "mode": 36, "high": 56, "unit": "days", "basis": "docs/research/platforms_youtube_tiktok.md [S14][S19]", "verified_on": "2026-12-23", "note": "Paid on the 21st to 26th of the next month."},
+   "min_withdrawal_micros": 100000000
+  },
+  "B": {
+   "label": "Paid clipping campaigns",
+   "kind": "per_view",
+   "amount_micros": {"low": 500000, "mode": 1250000, "high": 2000000, "unit": "micro-USD per 1,000 views", "basis": "docs/commercial/CAMPAIGN_DATABASE.md [S5][S1]", "verified_on": "2026-12-23", "note": "Posted rates. Median $1.25, half of 261 campaigns between $1.00 and $2.00; the full range is $0.10 to $5.00 and the $0.50 low end is our cut-off for campaigns worth joining."},
+   "qualified_view_share": {"low": 0.6, "mode": 0.85, "high": 1, "unit": "share", "basis": "docs/commercial/PAYOUT_MECHANICS.md [S3][S4]", "verified_on": "2026-12-23", "note": "Views from paid countries. The rule is documented; its size is the judgement used in PAYOUT_MECHANICS for a new account."},
+   "acceptance": {"low": 0.68, "mode": 0.8, "high": 0.96, "unit": "share", "basis": "docs/commercial/PAYOUT_MECHANICS.md [S1]", "verified_on": "2026-12-23", "note": "13.6% denied on average and 32.1% in the worst finished campaign; the middle is lower than average because new pages are judged harder."},
+   "within_budget_share": {"low": 0.27, "mode": 0.69, "high": 0.98, "unit": "share", "basis": "docs/commercial/PAYOUT_MECHANICS.md [S1]", "verified_on": "2026-12-23", "note": "Median share of the posted rate really paid on finished promote.fun campaigns, with its full range. May already contain clips that missed a minimum, so part of the loss could be counted twice (at most a factor of 1.5)."},
+   "reliability": {"low": 0.8, "mode": 0.93, "high": 1, "unit": "share", "basis": "docs/commercial/PAYOUT_MECHANICS.md [S23][S24][S26]", "verified_on": "2026-12-23", "note": "Money withheld or reversed after approval. Reviews show it happens; nobody publishes how often."},
+   "min_views_per_clip": {"low": 1000, "mode": 1500, "high": 5000, "unit": "views per post", "shape": "lognormal", "basis": "docs/commercial/CAMPAIGN_DATABASE.md [S1]", "verified_on": "2026-12-23", "note": "Views needed before a post earns anything. Live campaigns run from 715 to 100,000; this assumes we choose low-minimum ones."},
+   "cap_per_clip_micros": {"low": 150000000, "mode": 400000000, "high": 600000000, "unit": "micro-USD per post", "basis": "docs/commercial/CAMPAIGN_DATABASE.md [S1]", "verified_on": "2026-12-23", "note": "Caps on 27 live campaigns run mostly from $150 to $600."},
+   "cap_per_month_micros": {"low": 300000000, "mode": 1500000000, "high": 15000000000, "unit": "micro-USD a month", "shape": "lognormal", "basis": "house assumption", "note": "Budget we can reach in a month. Middle: 8 campaigns, median $785 left (CAMPAIGN_DATABASE), a quarter of it for us. High: ten good campaigns with $10,000 left and 15% of each. 41 creators share the median campaign."},
+   "fee_bps": 1000,
+   "monetisation_delay_days": {"low": 3, "mode": 10, "high": 30, "unit": "days", "basis": "house assumption", "note": "Setting up accounts, passing campaign entry rules, first accepted brief."},
+   "payout_delay_days": {"low": 12, "mode": 20, "high": 45, "unit": "days", "basis": "docs/commercial/PAYOUT_MECHANICS.md [S5][S6]", "verified_on": "2026-12-23", "note": "7 days of earning, 3 days held, up to 5 working days to transfer, plus time waiting for approval."},
+   "min_withdrawal_micros": 25000000,
+   "withdrawal_fee_micros": 2500000,
+   "clip_share": {"low": 1, "mode": 1, "high": 1, "unit": "share", "basis": "house assumption", "note": "All clips, unless a scenario splits them. One post may enter one campaign only."},
+   "exclusive_group": "posted"
+  },
+  "C_views": {
+   "label": "Direct pay from a streamer, per view, with a written deal",
+   "kind": "per_view",
+   "amount_micros": {"low": 200000, "mode": 400000, "high": 500000, "unit": "micro-USD per 1,000 views", "basis": "docs/research/partnerships_and_services.md [S45]", "verified_on": "2026-12-23", "note": "N3on $0.40 to $0.50 and MrBeast $0.50 per 1,000; the low end is the $0.20 an agency paid on a Kick campaign (CLIPPING_INDUSTRY S38)."},
+   "qualified_view_share": {"low": 0.7, "mode": 0.9, "high": 1, "unit": "share", "basis": "house assumption", "note": "Views the payer accepts."},
+   "acceptance": {"low": 0.7, "mode": 0.85, "high": 0.97, "unit": "share", "basis": "house assumption", "note": "Clips the payer accepts."},
+   "reliability": {"low": 0.7, "mode": 0.9, "high": 1, "unit": "share", "basis": "docs/research/partnerships_and_services.md [S31][S34]", "verified_on": "2026-12-23", "note": "Deals are often made in chat with no contract; disputes and sudden removals are reported. The size is judgement."},
+   "monetisation_delay_days": {"low": 30, "mode": 90, "high": 180, "unit": "days", "basis": "house assumption", "note": "Time to win a deal, for those who win one. The chance of winning one is UNKNOWN, so every C figure assumes a deal."},
+   "payout_delay_days": {"low": 7, "mode": 20, "high": 45, "unit": "days", "basis": "house assumption", "note": "Terms vary; net 14 to 15 is a template norm."},
+   "clip_share": {"low": 0, "mode": 0, "high": 1, "unit": "share", "basis": "house assumption", "note": "Set by each scenario that uses it."},
+   "exclusive_group": "posted"
+  },
+  "C_clips": {
+   "label": "Direct pay from a streamer, per approved clip, with a deal",
+   "kind": "per_clip",
+   "amount_micros": {"low": 1000000, "mode": 3000000, "high": 6000000, "unit": "micro-USD per clip", "basis": "docs/research/partnerships_and_services.md [S1][S2][S3][S4]", "verified_on": "2026-12-23", "note": "Four live job posts: $1, $2-3, $4-6 and $4-6."},
+   "acceptance": {"low": 0.6, "mode": 0.8, "high": 0.95, "unit": "share", "basis": "house assumption", "note": "One post pays for approved clips only."},
+   "reliability": {"low": 0.8, "mode": 0.93, "high": 1, "unit": "share", "basis": "house assumption", "note": "Mostly through a marketplace that holds the money."},
+   "monetisation_delay_days": {"low": 14, "mode": 45, "high": 120, "unit": "days", "basis": "house assumption", "note": "Time to win the job, for those who win one."},
+   "payout_delay_days": {"low": 7, "mode": 14, "high": 30, "unit": "days", "basis": "house assumption", "note": "Weekly or fortnightly pay plus a hold."}
+  },
+  "D": {
+   "label": "Clipping service on monthly retainers",
+   "kind": "retainer",
+   "amount_micros": {"low": 300000000, "mode": 425000000, "high": 600000000, "unit": "micro-USD per client a month", "basis": "docs/research/partnerships_and_services.md [S11][S13][S20]", "verified_on": "2026-12-23", "note": "What an unknown solo provider should plan on: $10-20 a clip, 20 to 30 clips. Asking prices, not proven sales."},
+   "acceptance": {"low": 1, "mode": 1, "high": 1, "unit": "share", "basis": "house assumption", "note": "Work is delivered to a client who has signed."},
+   "reliability": {"low": 0.85, "mode": 0.95, "high": 1, "unit": "share", "basis": "house assumption", "note": "Late and unpaid invoices."},
+   "monetisation_delay_days": {"low": 14, "mode": 21, "high": 45, "unit": "days", "basis": "house assumption", "note": "Samples and outreach before anyone can sign."},
+   "payout_delay_days": {"low": 0, "mode": 10, "high": 30, "unit": "days", "basis": "docs/research/partnerships_and_services.md [S32][S33]", "verified_on": "2026-12-23", "note": "Half up front or net 14 to 15."},
+   "service": {
+    "new_clients_per_month": {"low": 0.2, "mode": 0.5, "high": 1.5, "unit": "clients a month", "shape": "lognormal", "basis": "docs/research/partnerships_and_services.md [S35][S37]", "verified_on": "2026-12-23", "note": "Weak evidence: one seller won 1 contract from 60 proposals; cold email gets 0.7% replies. Matches a first retainer in one to three months or more."},
+    "monthly_churn": {"low": 0.05, "mode": 0.08, "high": 0.2, "unit": "share a month", "basis": "docs/research/partnerships_and_services.md [S39]", "verified_on": "2026-12-23", "note": "Agencies lose 5% to 8% a month. New providers do worse; no clipping-specific figure exists."},
+    "clips_per_client_month": {"low": 20, "mode": 25, "high": 30, "unit": "clips", "basis": "docs/research/partnerships_and_services.md [S11][S13]", "verified_on": "2026-12-23", "note": "Common plan size."},
+    "minutes_per_clip": {"low": 8, "mode": 20, "high": 60, "unit": "minutes", "shape": "lognormal", "basis": "docs/research/partnerships_and_services.md [S21]", "verified_on": "2026-12-23", "note": "UNMEASURED for us. The only published figure is 81 minutes for do-it-yourself church clips. Our own gate is 15."},
+    "admin_hours_per_client_month": {"low": 2, "mode": 4, "high": 8, "unit": "hours", "basis": "house assumption", "note": "Calls, two revision rounds, invoices."},
+    "sales_hours_per_month": {"low": 10, "mode": 20, "high": 40, "unit": "hours", "basis": "house assumption", "note": "60 proposals in three weeks is roughly this. Spent only while there is room."}
+   }
+  },
+  "E": {
+   "label": "Revenue share on a creator's own Shorts channel",
+   "kind": "per_view",
+   "amount_micros": {"low": 21000, "mode": 72000, "high": 165000, "unit": "micro-USD per 1,000 views", "basis": "docs/research/partnerships_and_services.md [S50]", "verified_on": "2026-12-23", "note": "30%, 40% or 50% of $0.07, $0.18 or $0.33 per 1,000 Shorts views."},
+   "qualified_view_share": {"low": 1, "mode": 1, "high": 1, "unit": "share", "basis": "house assumption", "note": "The rate is already per 1,000 total views."},
+   "gate": {
+    "unlock_views": 10000000,
+    "keep_views": 10000000,
+    "window_days": 90
+   },
+   "acceptance": {"low": 0.85, "mode": 0.95, "high": 1, "unit": "share", "basis": "house assumption", "note": "Single Shorts lost to claims."},
+   "reliability": {"low": 0.7, "mode": 0.9, "high": 1, "unit": "share", "basis": "house assumption", "note": "Paid by the creator, from the creator's own figures."},
+   "monetisation_delay_days": {"low": 30, "mode": 90, "high": 180, "unit": "days", "basis": "house assumption", "note": "Time to agree a deal. The creator's channel is assumed to be in the programme; from 2027-02-01 it still needs 10M Shorts views in 90 days to be paid at all."},
+   "payout_delay_days": {"low": 36, "mode": 51, "high": 86, "unit": "days", "basis": "house assumption", "note": "The creator is paid first."}
+  }
+ },
+ "scenarios": [
+  {
+   "id": "pessimistic",
+   "label": "1 Pessimistic: reach is cut",
+   "streams": ["B"],
+   "reference_clips_per_day": 10,
+   "fixed": {
+    "views.median_per_clip": 80,
+    "streams.B.acceptance": 0.68,
+    "streams.B.within_budget_share": 0.27
+   },
+   "likelihood": "Unknown. Nobody publishes the bottom of the distribution. Clips repeatedly judged unoriginal would land here."
+  },
+  {
+   "id": "low",
+   "label": "2 Low: under half the median reach",
+   "streams": ["B"],
+   "reference_clips_per_day": 10,
+   "fixed": {
+    "views.median_per_clip": 250
+   },
+   "likelihood": "Unknown."
+  },
+  {
+   "id": "median",
+   "label": "3 Median account",
+   "streams": ["B"],
+   "reference_clips_per_day": 10,
+   "fixed": {
+    "views.median_per_clip": 530
+   },
+   "likelihood": "About half of new accounts that keep posting do worse on views (viral.app, vendor data). That is a likelihood for views, not income."
+  },
+  {
+   "id": "strong",
+   "label": "4 Strong: top tenth on views",
+   "streams": ["B"],
+   "reference_clips_per_day": 10,
+   "fixed": {
+    "views.median_per_clip": 16000
+   },
+   "likelihood": "About 1 in 10 on views (viral.app, vendor data, accounts that kept posting 20 or more videos)."
+  },
+  {
+   "id": "exceptional",
+   "label": "5 Exceptional: top reach, open budgets and a direct deal",
+   "streams": ["B", "C_views"],
+   "reference_clips_per_day": 10,
+   "fixed": {
+    "views.median_per_clip": 16000,
+    "streams.B.cap_per_month_micros": 15000000000,
+    "streams.B.clip_share": 0.7,
+    "streams.C_views.clip_share": 0.3
+   },
+   "likelihood": "Unknown. One set of interviews put about 1% of clippers above $1,000 a month (Reddit, anecdote)."
+  }
+ ],
+ "strategies": [
+  {
+   "id": "A",
+   "label": "A Own commentary channel, platform ads",
+   "streams": ["A_shorts", "A_tiktok"],
+   "reference_clips_per_day": 2,
+   "posts_per_clip": 2,
+   "platform_share": {
+    "A_shorts": 0.5,
+    "A_tiktok": 0.5
+   },
+   "multipliers": {
+    "costs.human_minutes_per_clip": 3
+   },
+   "likelihood": "House assumption: real commentary takes three times the human minutes."
+  },
+  {
+   "id": "A_views_shorts",
+   "label": "A YouTube Shorts ads",
+   "streams": ["A_shorts"],
+   "reference_clips_per_day": 2,
+   "posts_per_clip": 1,
+   "fixed": {
+    "streams.A_shorts.all_or_nothing": 1
+   },
+   "over_time": false,
+   "likelihood": "Only if the channel passes the originality review."
+  },
+  {
+   "id": "A_views_tiktok",
+   "label": "A TikTok Creator Rewards",
+   "streams": ["A_tiktok"],
+   "reference_clips_per_day": 2,
+   "posts_per_clip": 1,
+   "fixed": {
+    "streams.A_tiktok.all_or_nothing": 1
+   },
+   "over_time": false,
+   "likelihood": "Only if the account is accepted as original."
+  },
+  {
+   "id": "B",
+   "label": "B Paid campaigns, new accounts",
+   "streams": ["B"],
+   "reference_clips_per_day": 10
+  },
+  {
+   "id": "C_views",
+   "label": "C Streamer pays per view (if a deal is won)",
+   "streams": ["C_views"],
+   "reference_clips_per_day": 5,
+   "fixed": {
+    "streams.C_views.clip_share": 1
+   }
+  },
+  {
+   "id": "C_clips",
+   "label": "C Streamer pays per clip (if a job is won)",
+   "streams": ["C_clips"],
+   "reference_clips_per_day": 5,
+   "posts_per_clip": 1,
+   "fixed": {
+    "clip_leakage.posted_and_kept_up": 1
+   }
+  },
+  {
+   "id": "D",
+   "label": "D Clipping service, retainers",
+   "streams": ["D"],
+   "reference_clips_per_day": 0
+  },
+  {
+   "id": "E",
+   "label": "E Revenue share on a creator's Shorts",
+   "streams": ["E"],
+   "reference_clips_per_day": 1,
+   "posts_per_clip": 1,
+   "over_time": false
+  },
+  {
+   "id": "F",
+   "label": "F Original-content factory, Shorts",
+   "streams": ["A_shorts"],
+   "reference_clips_per_day": 1,
+   "posts_per_clip": 1,
+   "fixed": {
+    "clip_leakage.worth_posting": 1,
+    "clip_leakage.posted_and_kept_up": 1,
+    "views.median_per_clip": 325,
+    "views.sigma_log": 1.5,
+    "views.starting_share": 1,
+    "views.saturation_exponent": 0,
+    "streams.A_shorts.all_or_nothing": 1,
+    "costs.gpu_minutes_per_clip": 60,
+    "costs.human_minutes_per_clip": 20
+   },
+   "likelihood": "Weak anecdote: about 1,000 views per Short so far. GPU and human minutes are guesses."
+  },
+  {
+   "id": "F_long",
+   "label": "F Long-form YouTube, channel already accepted",
+   "streams": ["A_long"],
+   "reference_clips_per_day": 1,
+   "posts_per_clip": 1,
+   "over_time": false
+  }
+ ],
+ "client_grid": [1, 2, 3, 5, 10]
+}

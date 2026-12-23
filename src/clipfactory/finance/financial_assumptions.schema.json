@@ -30,6 +30,9 @@
         "subscriptions_micros_per_month": {
           "$ref": "#/$defs/Range"
         },
+        "compliance_micros_per_month": {
+          "$ref": "#/$defs/Range"
+        },
         "setup_micros": {
           "$ref": "#/$defs/Range"
         }
@@ -44,13 +47,49 @@
         "human_minutes_per_clip",
         "human_micros_per_hour",
         "subscriptions_micros_per_month",
+        "compliance_micros_per_month",
         "setup_micros"
       ],
       "title": "Costs",
       "type": "object"
     },
+    "Gate": {
+      "additionalProperties": false,
+      "description": "A platform pays nothing until a channel has enough views in a rolling window, and may stop paying below a floor.",
+      "properties": {
+        "unlock_views": {
+          "exclusiveMinimum": 0,
+          "title": "Unlock Views",
+          "type": "integer"
+        },
+        "keep_views": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Keep Views",
+          "type": "integer"
+        },
+        "window_days": {
+          "exclusiveMinimum": 0,
+          "title": "Window Days",
+          "type": "integer"
+        },
+        "review_days": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Review Days",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "unlock_views",
+        "window_days"
+      ],
+      "title": "Gate",
+      "type": "object"
+    },
     "Range": {
       "additionalProperties": false,
+      "description": "triangular: low and high are the ends. lognormal: low, mode and high are read as p10, p50 and p90, for\nquantities that differ by whole multiples (views, budgets), where a triangle would put the middle far too high.",
       "properties": {
         "low": {
           "title": "Low",
@@ -68,29 +107,18 @@
           "title": "Unit",
           "type": "string"
         },
-        "basis": {
+        "shape": {
+          "default": "triangular",
           "enum": [
-            "placeholder",
-            "official",
-            "reported",
-            "anecdote",
-            "estimate",
-            "measured"
+            "triangular",
+            "lognormal"
           ],
-          "title": "Basis",
+          "title": "Shape",
           "type": "string"
         },
-        "source": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Source"
+        "basis": {
+          "title": "Basis",
+          "type": "string"
         },
         "verified_on": {
           "anyOf": [
@@ -147,9 +175,37 @@
           "type": "array"
         },
         "reference_clips_per_day": {
-          "exclusiveMinimum": 0,
+          "minimum": 0,
           "title": "Reference Clips Per Day",
           "type": "integer"
+        },
+        "posts_per_clip": {
+          "anyOf": [
+            {
+              "maximum": 6,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Posts Per Clip"
+        },
+        "platform_share": {
+          "additionalProperties": {
+            "type": "number"
+          },
+          "title": "Platform Share",
+          "type": "object"
+        },
+        "fixed": {
+          "additionalProperties": {
+            "type": "number"
+          },
+          "title": "Fixed",
+          "type": "object"
         },
         "multipliers": {
           "additionalProperties": {
@@ -157,6 +213,23 @@
           },
           "title": "Multipliers",
           "type": "object"
+        },
+        "likelihood": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Likelihood"
+        },
+        "over_time": {
+          "default": true,
+          "title": "Over Time",
+          "type": "boolean"
         }
       },
       "required": [
@@ -168,9 +241,43 @@
       "title": "Scenario",
       "type": "object"
     },
+    "Service": {
+      "additionalProperties": false,
+      "description": "What clients on a monthly retainer need. The operator's hours, not views, are the limit.",
+      "properties": {
+        "new_clients_per_month": {
+          "$ref": "#/$defs/Range"
+        },
+        "monthly_churn": {
+          "$ref": "#/$defs/Range"
+        },
+        "clips_per_client_month": {
+          "$ref": "#/$defs/Range"
+        },
+        "minutes_per_clip": {
+          "$ref": "#/$defs/Range"
+        },
+        "admin_hours_per_client_month": {
+          "$ref": "#/$defs/Range"
+        },
+        "sales_hours_per_month": {
+          "$ref": "#/$defs/Range"
+        }
+      },
+      "required": [
+        "new_clients_per_month",
+        "monthly_churn",
+        "clips_per_client_month",
+        "minutes_per_clip",
+        "admin_hours_per_client_month",
+        "sales_hours_per_month"
+      ],
+      "title": "Service",
+      "type": "object"
+    },
     "Stream": {
       "additionalProperties": false,
-      "description": "One way to earn.\n\nper_view: ``amount`` per 1,000 qualified views. per_action: ``amount`` per action, with ``actions_per_view``.\nper_clip: ``amount`` per accepted clip. per_month: ``amount`` a month if the deal is won (``acceptance``).",
+      "description": "One way to earn.\n\nper_view: ``amount`` per 1,000 qualified views. per_action: ``amount`` per action, with ``actions_per_view``.\nper_clip: ``amount`` per accepted clip. per_month: ``amount`` a month if the deal is won (``acceptance``).\nretainer: ``amount`` a month from every client, with ``service`` saying how clients arrive, leave and cost time.",
       "properties": {
         "label": {
           "title": "Label",
@@ -181,7 +288,8 @@
             "per_view",
             "per_clip",
             "per_month",
-            "per_action"
+            "per_action",
+            "retainer"
           ],
           "title": "Kind",
           "type": "string"
@@ -223,8 +331,41 @@
           ],
           "default": null
         },
+        "all_or_nothing": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Range"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "gate": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Gate"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "acceptance": {
           "$ref": "#/$defs/Range"
+        },
+        "within_budget_share": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Range"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         },
         "reliability": {
           "$ref": "#/$defs/Range"
@@ -241,16 +382,24 @@
           "default": null
         },
         "min_views_per_clip": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "$ref": "#/$defs/Range"
+            }
+          ],
           "default": 0,
-          "minimum": 0,
-          "title": "Min Views Per Clip",
-          "type": "integer"
+          "title": "Min Views Per Clip"
         },
         "cap_per_clip_micros": {
           "anyOf": [
             {
-              "minimum": 0,
               "type": "integer"
+            },
+            {
+              "$ref": "#/$defs/Range"
             },
             {
               "type": "null"
@@ -262,8 +411,10 @@
         "cap_per_month_micros": {
           "anyOf": [
             {
-              "minimum": 0,
               "type": "integer"
+            },
+            {
+              "$ref": "#/$defs/Range"
             },
             {
               "type": "null"
@@ -291,10 +442,27 @@
           "title": "Min Withdrawal Micros",
           "type": "integer"
         },
+        "withdrawal_fee_micros": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Withdrawal Fee Micros",
+          "type": "integer"
+        },
         "ramp_days": {
           "anyOf": [
             {
               "$ref": "#/$defs/Range"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "service": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Service"
             },
             {
               "type": "null"
@@ -318,6 +486,13 @@
     "Views": {
       "additionalProperties": false,
       "properties": {
+        "posts_per_clip": {
+          "default": 1,
+          "maximum": 6,
+          "minimum": 1,
+          "title": "Posts Per Clip",
+          "type": "integer"
+        },
         "median_per_clip": {
           "$ref": "#/$defs/Range"
         },
@@ -374,7 +549,7 @@
     "status": {
       "enum": [
         "placeholder",
-        "researched"
+        "research"
       ],
       "title": "Status",
       "type": "string"
@@ -470,6 +645,31 @@
       "minItems": 1,
       "title": "Scenarios",
       "type": "array"
+    },
+    "strategies": {
+      "items": {
+        "$ref": "#/$defs/Scenario"
+      },
+      "title": "Strategies",
+      "type": "array"
+    },
+    "client_grid": {
+      "items": {
+        "type": "integer"
+      },
+      "title": "Client Grid",
+      "type": "array"
+    },
+    "tax_set_aside_share": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Range"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
     }
   },
   "required": [
