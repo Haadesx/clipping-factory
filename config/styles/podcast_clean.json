@@ -1,0 +1,133 @@
+{
+  "id": "podcast_clean",
+  "name": "Clean podcast",
+  "description": "Two people talking, treated like a well-lit studio show: calm type, the speaker's own colour on the word being said, size changes only on edits and on the key line.",
+  "rules": {
+    "captions.max_lines": "Netflix English timed text guide I.10: maximum two lines",
+    "captions.lead_frames": "ITU-R BT.1359 as cited in EDITING-LAYER-SPEC F10: late is noticed before early",
+    "framing.eye_y": "house rule: eyes on the upper third line",
+    "framing.punch.scale": "house rule",
+    "tighten": "house rule",
+    "palette": "house rule: contrast of text on ink and accents on ink is at least 4.5:1 (tested)"
+  },
+  "fonts": {
+    "caption": {
+      "file": "bevietnampro/BeVietnamPro-SemiBold.ttf",
+      "family": "Be Vietnam Pro SemiBold"
+    },
+    "emphasis": {
+      "file": "bevietnampro/BeVietnamPro-SemiBold.ttf",
+      "family": "Be Vietnam Pro SemiBold"
+    },
+    "title": {
+      "file": "bevietnampro/BeVietnamPro-Bold.ttf",
+      "family": "Be Vietnam Pro",
+      "bold": true
+    },
+    "label": {
+      "file": "bevietnampro/BeVietnamPro-Medium.ttf",
+      "family": "Be Vietnam Pro Medium"
+    }
+  },
+  "palette": {
+    "text": "#FFFFFF",
+    "ink": "#0E1116",
+    "accent": "#8FE3B0",
+    "accent2": "#FFC27A"
+  },
+  "captions": {
+    "mode": "highlight",
+    "case": "sentence",
+    "size": 62,
+    "max_words": 8,
+    "target_words": 5,
+    "max_lines": 2,
+    "max_chars_line": 24,
+    "line_height": 1.22,
+    "word_gap": 0.25,
+    "tracking": -0.012,
+    "anchor_y": {
+      "single": 0.6,
+      "split2": 0.5,
+      "stack_content": 0.5,
+      "letterbox_blur": 0.615,
+      "full": 0.6
+    },
+    "shadow": 3,
+    "shadow_blur": 14,
+    "shadow_alpha": 0.62,
+    "min_page_s": 0.9,
+    "dim": 1.0
+  },
+  "emphasis": {
+    "min_score": 2.6,
+    "min_gap_s": 3.0
+  },
+  "tighten": {
+    "max_gap_s": 0.6,
+    "keep_gap_s": 0.28,
+    "dramatic_keep_s": 0.8,
+    "min_piece_s": 1.4
+  },
+  "framing": {
+    "two_speakers": "auto",
+    "punch": {
+      "mode": "cut",
+      "scale": 1.14,
+      "min_gap_s": 7.0,
+      "max_hold_s": 4.0
+    },
+    "min_hold_s": 1.6
+  },
+  "hook": {
+    "design": "scrim_left",
+    "size": 70,
+    "max_s": 3.4,
+    "y": 0.175,
+    "max_chars_line": 20
+  },
+  "aspects": {
+    "9:16": {},
+    "1:1": {
+      "captions": {
+        "size": 54,
+        "anchor_y": {
+          "single": 0.8,
+          "split2": 0.5,
+          "stack_content": 0.8,
+          "letterbox_blur": 0.86,
+          "full": 0.8
+        }
+      },
+      "framing": {
+        "eye_y": 0.34,
+        "face_h": 0.34
+      },
+      "hook": {
+        "size": 58,
+        "y": 0.1
+      }
+    },
+    "16:9": {
+      "captions": {
+        "size": 50,
+        "max_words": 10,
+        "target_words": 7,
+        "max_chars_line": 34,
+        "anchor_y": {
+          "single": 0.86,
+          "full": 0.86
+        }
+      },
+      "framing": {
+        "two_speakers": "switch",
+        "eye_y": 0.36
+      },
+      "hook": {
+        "size": 60,
+        "y": 0.12,
+        "max_chars_line": 26
+      }
+    }
+  }
+}

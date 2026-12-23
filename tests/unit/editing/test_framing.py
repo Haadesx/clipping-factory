@@ -1,0 +1,139 @@
+import pytest
+from build import ana, cand, face, say, src, tr
+
+from clipfactory.editing import build_plan, validate
+from clipfactory.editing.framing import box_at
+
+
+def plan(words, analysis, style="podcast_clean", profile="shorts", source=None, **kw):
+    s = source or src()
+    p = build_plan(cand(words[0].start, words[-1].end, **kw), tr(words), analysis, s, style, profile)
+    validate(p, s)
+    return p
+
+
+LONG = "This is a long steady sentence that keeps going for quite a while so nothing has to change on screen at all."
+
+
+def test_single_speaker_is_centred_with_eyes_on_the_upper_third():
+    p = plan(say(LONG), ana(tracks=[face(0, 0.6)]))
+    assert [s.layout for s in p.layouts] == ["single"]
+    b = p.layouts[0].panels[0].keys[0].box
+    assert abs((0.65 - b.x) / b.w - 0.5) < 0.02
+    assert 0.2 < (0.25 + 0.42 * 0.3 - b.y) / b.h < 0.45
+
+
+def test_small_drift_does_not_move_the_camera():
+    p = plan(say(LONG), ana(tracks=[face(0, 0.5, path=lambda t: 0.5 + 0.015 * ((t * 2) % 2 - 1))]), style="podcast_clean")
+    assert all(k.ease == "hold" for k in p.layouts[0].panels[0].keys)
+
+
+def test_big_move_is_followed_smoothly_and_kept_in_frame():
+    t = face(0, 0.2, path=lambda t: 0.2 if t < 3 else 0.6)
+    p = plan(say(LONG), ana(tracks=[t]))
+    ks = p.layouts[0].panels[0].keys
+    assert any(k.ease == "smooth" for k in ks)
+    last = ks[-1].box
+    assert last.x < 0.6 and 0.7 < last.x + last.w
+
+
+def test_camera_cuts_with_the_scene_instead_of_panning():
+    a = face(0, 0.1, t1=3.99)
+    b = face(1, 0.7, t0=4.0)
+    p = plan(say(LONG), ana(tracks=[a, b], scene_cuts=[4.0]))
+    keys = [k for s in p.layouts for k in s.panels[0].keys]
+    assert all(k.ease == "hold" for k in keys)
+    xs = [(k.out_t, k.box.x) for k in keys]
+    jump = next(t for (t, x), (_, x0) in zip(xs[1:], xs, strict=False) if abs(x - x0) > 0.3)
+    start = p.cuts[0].start
+    assert abs(jump - (4.0 - start)) < 1 / 30 + 1e-6
+
+
+def two(style, a_words=12, **kw):
+    w = say("This is the first of us talking for a good long time now.", speaker="A")
+    x = say("And now the other one of us answers for a good long time too.", start=w[-1].end + 0.2, speaker="B")
+    an = ana(tracks=[face(0, 0.15, speaker="A"), face(1, 0.75, speaker="B")])
+    return plan(w + x, an, style, **kw), x
+
+
+def test_speaker_switch_is_a_cut_just_before_the_first_word():
+    p, x = two("podcast_clean")
+    assert [s.layout for s in p.layouts] == ["single", "single"]
+    a, b = (s.panels[0].keys[0].box for s in p.layouts)
+    assert a.x < 0.2 and b.x > 0.6
+    first = x[0].start - p.cuts[0].start
+    assert 0 <= first - p.layouts[1].out_start <= 0.15
+
+
+def test_quick_exchange_becomes_a_split():
+    ws, t = [], 0.5
+    for i, s in enumerate(["Did you see it?", "No I did not.", "It was right there.", "I was not looking.", "You never are though.", "That is not fair."]):
+        got = say(s, start=t, speaker="AB"[i % 2])
+        ws += got
+        t = got[-1].end + 0.15
+    p = plan(ws, ana(tracks=[face(0, 0.15, speaker="A"), face(1, 0.75, speaker="B")]))
+    assert [s.layout for s in p.layouts] == ["split2"]
+    top, bottom = p.layouts[0].panels
+    assert top.dest.y == 0 and bottom.dest.y > 0.49 and top.keys[0].box.x < bottom.keys[0].box.x
+
+
+def test_short_reply_does_not_flash_the_other_face():
+    w = say("This is the first of us talking for a good long time now", speaker="A")
+    y = say("Yes.", start=w[-1].end + 0.1, speaker="B")
+    z = say("and then the first one of us carries on for a good long time again.", start=y[-1].end + 0.1, speaker="A")
+    p = plan(w + y + z, ana(tracks=[face(0, 0.15, speaker="A"), face(1, 0.75, speaker="B")]), style="kinetic_bold")
+    assert all(s.out_end - s.out_start >= 1.0 - 1e-6 for s in p.layouts)
+
+
+def test_facecam_stack_does_not_show_the_camera_twice():
+    cam = face(0, 0.05, y=0.75, w=0.06, h=0.14)
+    p = plan(say(LONG), ana(tracks=[cam]), style="gaming_stack")
+    s = p.layouts[0]
+    assert s.layout == "stack_content" and len(s.panels) == 2
+    game = s.panels[1].keys[0].box
+    assert game.x >= 0.11 or game.x + game.w <= 0.05
+
+
+def test_screen_share_keeps_the_whole_width():
+    cam = face(0, 0.9, y=0.05, w=0.05, h=0.12)
+    p = plan(say(LONG), ana(tracks=[cam]), style="classroom_cards")
+    s = p.layouts[0]
+    assert s.layout == "stack_content"
+    assert s.panels[1].keys[0].box.w > 0.97
+
+
+def test_no_face_goes_letterbox():
+    p = plan(say(LONG), ana(), style="documentary_subtle")
+    assert p.layouts[0].layout == "letterbox_blur" and p.layouts[0].panels[0].fit == "contain_blur"
+
+
+def test_joins_change_the_shot_size_and_accents_do_not_stutter():
+    ws = say("one thing led to another and then it all fell apart badly for the rest of us over there.", gaps={5: 1.5, 11: 1.5})
+    p = plan(ws, ana(tracks=[face(0, 0.45)]), style="kinetic_bold")
+    assert len(p.cuts) == 3
+    joins = [p.cuts[0].end - p.cuts[0].start, sum(c.end - c.start for c in p.cuts[:2])]
+    ks = [k for s in p.layouts for k in s.panels[0].keys]
+    for j in joins:
+        before = [k for k in ks if k.out_t < j - 0.01][-1]
+        after = next(k for k in ks if abs(k.out_t - j) < 0.02)
+        r = before.box.h / after.box.h
+        assert max(r, 1 / r) >= 1.08
+
+
+@pytest.mark.parametrize("profile", ["square", "longform", "x_landscape", "tiktok", "reels", "snapchat", "x_vertical", "shorts"])
+@pytest.mark.parametrize("size", [(1920, 1080), (1280, 720), (3840, 2160), (1080, 1920), (1440, 1080), (1080, 1080)])
+def test_any_source_shape_in_any_profile_is_a_valid_plan(profile, size):
+    plan(say(LONG), ana(tracks=[face(0, 0.4)]), profile=profile, source=src(w=size[0], h=size[1]))
+
+
+def test_same_inputs_same_plan_and_style_changes_the_id():
+    a, _ = two("podcast_clean")
+    b, _ = two("podcast_clean")
+    c, _ = two("kinetic_bold")
+    assert a == b and a.id != c.id
+
+
+def test_box_at_interpolates_and_gives_up_on_gaps():
+    t = face(0, 0.0, path=lambda t: t / 100)
+    assert abs(box_at(t, 1.1).x - 0.011) < 1e-9
+    assert box_at(face(0, 0.1, t1=1), 5) is None

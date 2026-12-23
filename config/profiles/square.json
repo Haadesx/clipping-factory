@@ -1,0 +1,24 @@
+{
+  "id": "square",
+  "platform": "feed_square",
+  "aspect": "1:1",
+  "width": 1080,
+  "height": 1080,
+  "max_fps": 60,
+  "max_duration_s": 140,
+  "safe": {
+    "top": 65,
+    "bottom": 86,
+    "left": 65,
+    "right": 65
+  },
+  "lufs": -14.0,
+  "true_peak": -1.0,
+  "max_video_kbps": 10000,
+  "sources": {
+    "loudness": "-14 LUFS: https://productionadvice.co.uk/youtube-loudness/ (independent measurement of YouTube playback, not a YouTube spec). True peak -1 dBTP: EBU R 128 https://tech.ebu.ch/docs/r/r128v4_0.pdf",
+    "safe": "house rule: 6% margins, bottom 8% for a player bar",
+    "max_duration_s": "X page above: 2:20 is the shortest limit among square feeds",
+    "max_video_kbps": "X page above: 6-10 Mbps for 1080p"
+  }
+}

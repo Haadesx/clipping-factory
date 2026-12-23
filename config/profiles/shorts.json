@@ -1,0 +1,24 @@
+{
+  "id": "shorts",
+  "platform": "youtube_shorts",
+  "aspect": "9:16",
+  "width": 1080,
+  "height": 1920,
+  "max_fps": 60,
+  "max_duration_s": 180,
+  "safe": {
+    "top": 288,
+    "bottom": 672,
+    "left": 120,
+    "right": 192
+  },
+  "lufs": -14.0,
+  "true_peak": -1.0,
+  "max_video_kbps": 12000,
+  "sources": {
+    "loudness": "-14 LUFS: https://productionadvice.co.uk/youtube-loudness/ (independent measurement of YouTube playback, not a YouTube spec). True peak -1 dBTP: EBU R 128 https://tech.ebu.ch/docs/r/r128v4_0.pdf",
+    "safe": "https://support.google.com/google-ads/answer/9128498 (official page, opened 2026-12-23; the numbers are inside its diagram, read via https://segwise.ai/free-tools/youtube-shorts-safe-zone.md: 288/672/48/192); left raised from 48 to 120 to match the owner's EDITING-LAYER-SPEC F13",
+    "max_duration_s": "https://blog.youtube/news-and-events/tall-updates-coming-to-shorts/ (via RETENTION-TARGETS)",
+    "max_video_kbps": "https://support.google.com/youtube/answer/1722171 (opened 2026-12-23): 8 Mbps for 1080p30, 12 Mbps for 1080p60, H.264 High, closed GOP, 2 B-frames, BT.709, AAC-LC 48 kHz, fast start"
+  }
+}

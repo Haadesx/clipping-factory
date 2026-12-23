@@ -1,0 +1,24 @@
+{
+  "id": "reels",
+  "platform": "instagram_reels",
+  "aspect": "9:16",
+  "width": 1080,
+  "height": 1920,
+  "max_fps": 60,
+  "max_duration_s": 180,
+  "safe": {
+    "top": 269,
+    "bottom": 672,
+    "left": 65,
+    "right": 65
+  },
+  "lufs": -14.0,
+  "true_peak": -1.0,
+  "max_video_kbps": 12000,
+  "sources": {
+    "loudness": "-14 LUFS: https://productionadvice.co.uk/youtube-loudness/ (independent measurement of YouTube playback, not a YouTube spec). True peak -1 dBTP: EBU R 128 https://tech.ebu.ch/docs/r/r128v4_0.pdf",
+    "safe": "https://www.facebook.com/business/ads-guide/update/image/instagram-reels (official, opened 2026-12-23): leave roughly 14% of the top, 35% of the bottom and 6% on each side free",
+    "max_duration_s": "house rule until the operator confirms the current limit",
+    "max_video_kbps": "house rule, same master as Shorts"
+  }
+}
