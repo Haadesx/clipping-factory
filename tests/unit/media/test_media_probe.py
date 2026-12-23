@@ -7,7 +7,6 @@ from media_fixtures import make
 from clipfactory.media import ffmpeg as ff
 from clipfactory.media import probe as pr
 
-
 X264 = ["-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p"]
 
 
