@@ -328,7 +328,7 @@ def main(argv: list[str] | None = None) -> int:
         runs.append(run("deterministic", vs, "deterministic", a.k, settings=settings))
     with tempfile.TemporaryDirectory() as tmp, Store(Path(tmp) / "eval.db") as store:       # its own usage table; the config's daily budget holds inside this run
         quiet: Callable[[float], None] = lambda _: None  # noqa: E731
-        cfg = None
+        cfg, failed = None, False
         if a.route and a.route != STRONG:
             cfg = Config.load(a.config or (None if _env_config() else ROOT / "config" / "clipfactory.example.yaml"))
             llm, label = LLM(only(cfg, a.route), store), a.route
@@ -353,6 +353,7 @@ def main(argv: list[str] | None = None) -> int:
             data["evals"] = {label: measured}
             answered = asked["single_llm"].stats["valid_json"]
             if answered == 0:
+                failed = True
                 text += f"\nNothing was written for the router: '{label}' answered no request ({'; '.join(asked['single_llm'].selections[0].degraded)[:300]}).\n"
             elif not a.no_write_evals:
                 file = evals.write(a.evals or evals.evals_file(cfg), label, measured, note={"split": a.split, "k": a.k, "videos": len(vs), "valid_json": answered})
@@ -363,7 +364,7 @@ def main(argv: list[str] | None = None) -> int:
         atomic_write(a.out / f"{stem}.md", text)
         print(text)
         print("files:", a.out / stem, ".json .md")
-    return 0
+    return int(failed)
 
 
 def _env_config() -> bool:

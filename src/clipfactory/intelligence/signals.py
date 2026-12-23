@@ -83,8 +83,11 @@ class Signals:
         self.cuts = analysis.scene_cuts if analysis else []
         self._edge: dict[int, float | None] = {}
         self._starts: dict[int, tuple[float, str, float, str]] = {}
-        loud = analysis.signal("loudness") if analysis else None
-        spoken = [v for s in sentences for v in values(loud, s.start, s.end)]
+        self.series = {n: analysis.signal(n) if analysis else None for n in ("excitement", "laughter", "motion")}
+        rate, loud = (analysis.signal(n) if analysis else None for n in ("speech_rate", "loudness"))
+        self.rate, self.loud = ([values(x, s.start, s.end) for s in sentences] for x in (rate, loud))
+        self.reactions = [self._reaction(s) for s in sentences] if self.niche == "gaming" else []
+        spoken = [v for part in self.loud for v in part]
         self.loud_mid = sorted(spoken)[len(spoken) // 2] if spoken else None
 
     # ------------------------------------------------ parts of the reading
@@ -164,17 +167,15 @@ class Signals:
         v["topic_edges"] = None if e1 is None or e2 is None else (e1 + e2) / 2
         n["topic_edges"] = "one subject from edge to edge"
         third = a + (b - a) / 3
-        ex = self.an.signal("excitement") if self.an else None
+        ex = self.series["excitement"]
         calm, hot = mean(ex, a, third), peak(ex, third, b + 1)
         v["energy_change"] = None if calm is None or hot is None else hot - calm
         n["energy_change"] = "the delivery rises"
-        v["laughter_after"] = peak(self.an.signal("laughter") if self.an else None, max(a, b - 4), b + 2.5)
+        v["laughter_after"] = peak(self.series["laughter"], max(a, b - 4), b + 2.5)
         n["laughter_after"] = "laughter or crowd noise at the end"
-        rate = [x for s in ss for x in values(self.an.signal("speech_rate") if self.an else None, s.start, s.end)]
-        v["rate_contrast"] = _spread(rate)
+        v["rate_contrast"] = _spread([x for part in self.rate[i:j + 1] for x in part])
         n["rate_contrast"] = "the pace changes"
-        loud = [x for s in ss for x in values(self.an.signal("loudness") if self.an else None, s.start, s.end)]
-        v["loudness_contrast"] = _spread(loud, floor=(self.loud_mid or 0) - 25)
+        v["loudness_contrast"] = _spread([x for part in self.loud[i:j + 1] for x in part], floor=(self.loud_mid or 0) - 25)
         n["loudness_contrast"] = "quiet and loud parts"
         silent = sum(max(0.0, min(b, y) - max(a, x)) for x, y in self.long_silences) / (b - a)
         v["little_dead_air"] = None if self.an is None else _clip(1 - 2.5 * silent)
@@ -182,10 +183,10 @@ class Signals:
         rare = sorted((self.lex.idf[w] for w in self.lex.vector(i, j)), reverse=True)
         v["rare_words"] = sum(rare[:15]) / len(rare[:15]) if rare else None
         n["rare_words"] = "words heard nowhere else in the recording"
-        motion = mean(self.an.signal("motion") if self.an else None, a, b)
+        motion = mean(self.series["motion"], a, b)
         v["picture_change"] = None if motion is None else motion + 0.02 * (bisect_right(self.cuts, b) - bisect_left(self.cuts, a))
         n["picture_change"] = "the picture moves"
-        v["game_reaction"] = self._reaction(ss, ex) if self.niche == "gaming" else None
+        v["game_reaction"] = max((x for x in self.reactions[i + len(ss) // 3:j + 1] if x is not None), default=None)
         n["game_reaction"] = "excitement jumps and somebody reacts"
         v["teaching_shape"] = self._teaching(ss) if self.niche == "education" else None
         n["teaching_shape"] = "asks, explains and concludes"
@@ -194,14 +195,9 @@ class Signals:
         n["length_fit"] = f"{d:.0f} s"
         return r
 
-    def _reaction(self, ss: Sequence[Sentence], ex: object) -> float | None:
-        best = None
-        for s in ss[len(ss) // 3:]:
-            jump_to, base = peak(ex, s.start - 1, s.end), mean(ex, s.start - 9, s.start - 2)      # type: ignore[arg-type]
-            if jump_to is None or base is None:
-                continue
-            best = max(best or 0.0, _clip(jump_to - base) * (1.0 if REACTION.search(s.text) else 0.4))
-        return best
+    def _reaction(self, s: Sentence) -> float | None:
+        jump_to, base = peak(self.series["excitement"], s.start - 1, s.end), mean(self.series["excitement"], s.start - 9, s.start - 2)
+        return None if jump_to is None or base is None else _clip(jump_to - base) * (1.0 if REACTION.search(s.text) else 0.4)
 
     @staticmethod
     def _teaching(ss: Sequence[Sentence]) -> float:

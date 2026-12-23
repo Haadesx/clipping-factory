@@ -57,3 +57,13 @@ def test_unknown_models_are_ignored_and_a_broken_file_is_explained(cfg, tmp_path
     f.write_text("models: 1")
     with pytest.raises(ConfigError, match="does not hold"):
         evals.read(f)
+
+
+def test_the_stage_key_follows_the_selector_and_its_prompts(cfg, tmp_path):
+    from clipfactory.intelligence import STAGE, fingerprints
+    with Store(tmp_path / "x.db") as store, LLM(cfg, store) as llm:
+        one, both = (fingerprints({"selector": s}, llm) for s in ("single_llm", "hybrid"))
+        assert one and both and one != both
+        assert fingerprints({"selector": "deterministic"}, llm) is None and fingerprints(None, None) is None
+    other = cfg.model_copy(update={"stages": {"select": {"min_s": 20}}})
+    assert STAGE.key({}, cfg, model=one) != STAGE.key({}, other, model=one) != STAGE.key({}, other, model=both)
