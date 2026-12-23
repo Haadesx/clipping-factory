@@ -94,6 +94,23 @@ talk_numbers: 72 frames; owen 72/72; false faces 0; mean score 0.92
 It is a photographic face that never speaks: a trap for active-speaker and reframing code. It was not animated to speak,
 because that would put invented words in a real person's mouth.
 
+## Cuts, shot kinds and webcam windows
+`check_shots.py` runs the analyser and compares it with the labels. Thresholds were set on dev; holdout was run once, on 2026-12-23.
+A window's score is its overlap (IoU) with the drawn one, border included.
+
+| Video | Split | Shot kind right (time) | Shots right | Cuts found | False cuts | Cut kind right | Window IoU |
+|---|---|---|---|---|---|---|---|
+| pod_side_door | dev | 100% | 96/96 | 95/95 | 0 | 95/95 | none, correctly |
+| talk_calendar | dev | 100% | 8/8 | 16/16 | 0 | 16/16 | 0.96 |
+| game_lantern_run | dev | 100% | 1/1 | 7/7 | 0 | 7/7 | 0.95 |
+| pod_late_checkout | holdout | 100% | 1/1 | 0/0 | 0 | - | none, correctly |
+| talk_numbers | holdout | 100% | 1/1 | 0/0 | 11 | - | 0.93 |
+| game_orbit_salvage | holdout | **0%** | **0/1** | 3/4 | 1 | 3/3 | 0.96 |
+
+- `game_orbit_salvage` was called a screen share. The webcam window was right, so it still gets the webcam-over-content layout.
+- `talk_numbers` has 11 cuts nobody labelled, in a terminal. They do not end a shot.
+- Both are left as they are: fixing them now would mean tuning on holdout. They need new dev material of that sort first.
+
 ## Licences
 | Item | Source | Licence |
 |---|---|---|

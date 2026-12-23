@@ -19,7 +19,7 @@ import re
 from datetime import UTC, date, datetime
 from enum import StrEnum
 from fractions import Fraction
-from typing import Annotated, Any, ClassVar, Literal, TypeVar
+from typing import Annotated, Any, ClassVar, Literal
 
 from pydantic import (
     AfterValidator,
@@ -83,9 +83,6 @@ class Span(M):
         return self
 
 
-T = TypeVar("T", bound=BaseModel)
-
-
 class SchemaError(ValueError):
     """The row was written by a program this one does not understand."""
 
@@ -94,7 +91,7 @@ def newer_than_this(version: str) -> bool:
     return tuple(map(int, version.split("."))) > tuple(map(int, SCHEMA_VERSION.split(".")))
 
 
-def load(model: type[T], text: str | bytes) -> T:
+def load[T: BaseModel](model: type[T], text: str | bytes) -> T:
     """Read a stored row. A newer minor version keeps its number, so that ``Store`` refuses to write it back
     without the fields dropped here; an older one becomes the current version."""
     data = json.loads(text)

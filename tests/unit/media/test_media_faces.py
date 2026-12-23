@@ -1,5 +1,4 @@
 """Tracking logic on hand-made detections: no model needed."""
-import cv2
 import numpy as np
 import pytest
 

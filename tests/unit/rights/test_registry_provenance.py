@@ -121,6 +121,20 @@ def test_context_fills_in_the_paperwork(reg):
     assert reg.context(source=source(), use=use(grant_id="ghost"), today=DAY).grant is None
 
 
+def test_one_file_two_campaigns_two_answers(reg):
+    """The same footage may be used for one campaign and not for the other; the file itself says nothing."""
+    from rights_factory import RULES, campaign
+
+    from clipfactory.rights import RuleEngine
+    reg.add_grant(grant(id="for_k1", permission=P.CAMPAIGN_CONDITIONAL, campaign_id="k1"), AGENT)
+    reg.confirm_grant("for_k1", HUMAN, "read it")
+    reg.add_grant(grant(id="for_k2", permission=P.PROHIBITED, campaign_id="k2"), AGENT)
+    engine, file = RuleEngine.load(RULES), source()
+    answers = {k: engine.decide("ingest", reg.context(source=file, use=use(id=f"u_{k}", grant_id=f"for_{k}", campaign_id=k), campaign=campaign(id=k),
+                                                      platform="youtube", today=DAY)).outcome for k in ("k1", "k2")}
+    assert answers == {"k1": "allow", "k2": "block"}
+
+
 # -------------------------------------------------------------------- provenance
 def build(key=None):
     c = ProvenanceChain(key=key)

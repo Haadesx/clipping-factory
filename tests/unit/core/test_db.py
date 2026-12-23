@@ -1,3 +1,4 @@
+import json
 import os
 import signal
 import sqlite3
@@ -492,3 +493,97 @@ def test_time_is_stored_as_utc(store):
     e = entry(occurred_at=datetime(2026, 1, 1, tzinfo=UTC))
     store.add_ledger(e)
     assert store.conn.execute("SELECT occurred_at FROM ledger").fetchone()[0] == 1767225600.0
+
+
+# ------------------------------------------------------------------ contracts v2
+def test_one_file_serves_two_campaigns(store):
+    seed(store)
+    store.put(m.RightsGrant(id="g2", creator_id="cr", permission=m.PermissionClass.CAMPAIGN_CONDITIONAL, campaign_id="k2"))
+    for use, clip, k in (("u1", "c1", "k1"), ("u2", "c2", "k2")):
+        store.put(m.SourceUse(id=use, source_id="src", grant_id="g" if k == "k1" else "g2", campaign_id=k))
+        store.put(Clip(id=clip, candidate_id="cand", source_id="src", use_id=use, campaign_id=k))
+    assert {c.id: store.get(m.SourceUse, c.use_id).campaign_id for c in store.list(Clip, use_id=["u1", "u2"])} == {"c1": "k1", "c2": "k2"}
+    with pytest.raises(sqlite3.IntegrityError):          # the same file for the same campaign is the same use
+        store.put(m.SourceUse(id="u3", source_id="src", grant_id="g", campaign_id="k1"))
+    with pytest.raises(sqlite3.IntegrityError):
+        store.put(Clip(id="c3", candidate_id="cand", source_id="src", use_id="ghost"))
+
+
+def test_a_v1_database_moves_its_permissions_to_uses(tmp_path):
+    v1 = load_migrations()[:1]
+    with Store(tmp_path / "s.db", migrations=v1) as old:
+        c = old.conn
+        c.execute("INSERT INTO creators VALUES ('cr','C',NULL,'{\"id\":\"cr\",\"name\":\"C\"}',1,1)")
+        c.execute("INSERT INTO grants VALUES ('g','cr',NULL,'owned',NULL,0,'{\"id\":\"g\",\"creator_id\":\"cr\",\"permission\":\"owned\"}',1,1)")
+        for sid, g, k in (("s1", "'g'", "'k'"), ("s2", "NULL", "NULL")):
+            body = m.Source(id=sid, path="/x", title="t", creator_id="cr", acquisition_method="self_made", sha256=("1" if sid == "s1" else "2") * 64, duration_s=9,
+                            width=1, height=1, fps=30).model_dump(mode="json", exclude_none=True, exclude={"schema_version"})
+            body |= {"grant_id": "g", "campaign_id": "k"} if sid == "s1" else {"grant_id": None, "campaign_id": None}
+            c.execute(f"INSERT INTO sources VALUES (?,'cr',{g},{k},?,?,1,1)", (sid, body["sha256"], json.dumps(body)))
+        c.execute("INSERT INTO candidates VALUES ('cand','s1',1,2,0,'x','{\"id\":\"cand\",\"source_id\":\"s1\",\"start\":1,\"end\":2}',1,1)")
+        c.execute("INSERT INTO clips VALUES ('clip','cand','s1',NULL,NULL,NULL,'planned','{\"id\":\"clip\",\"candidate_id\":\"cand\",\"source_id\":\"s1\"}',1,1)")
+        c.execute("INSERT INTO approvals (clip_id, render_sha256, outcome, approver, created_at) VALUES ('clip', ?, 'rejected', 'op', 1)", ("a" * 64,))
+    with Store(tmp_path / "s.db") as new:
+        assert new.integrity_check() == [] and new.get(m.Source, "s1").sha256 == "1" * 64
+        assert [(u.source_id, u.grant_id, u.campaign_id) for u in new.list(m.SourceUse)] == [("s1", "g", "k")]
+        assert new.approval("clip").method == "unrecorded" and new.approval("clip").actor.name == "op"
+        assert new.get(Clip, "clip").use_id is None
+
+
+def test_rows_from_a_newer_program_are_read_only(store):
+    seed(store)
+    row = json.loads(store.conn.execute("SELECT json FROM clips").fetchone()[0]) | {"schema_version": "2.99", "future": 1}
+    store.conn.execute("UPDATE clips SET json=?", (json.dumps(row),))
+    clip = store.get(Clip, "clip1")
+    for write in (lambda: store.put(clip), lambda: store.set_clip_state("clip1", S.RENDERED, render_sha256="a" * 64)):
+        with pytest.raises(m.SchemaError, match="newer program"):
+            write()
+    assert "future" in store.conn.execute("SELECT json FROM clips").fetchone()[0]
+
+
+def test_the_store_checks_what_a_copy_let_through(store):
+    seed(store)
+    bad = m.QAReport(clip_id="clip1", render_sha256="a" * 64, scorer="x", checks=[], score=0, verdict="revise").model_copy(update={"verdict": "pass"})
+    with pytest.raises(ValueError, match="without checks"):
+        store.put(bad)
+
+
+def test_an_approval_records_who_and_how(store):
+    ready(store)
+    with pytest.raises(ValueError, match="only a person"):
+        store.approve("clip1", actor=m.Actor(name="agent", kind="agent"), method="api_token", render_sha256="a" * 64)
+    with pytest.raises(ValueError):
+        store.approve("clip1", actor=HADES, method="unrecorded", render_sha256="a" * 64)
+    store.approve("clip1", actor=HADES, method="web_session", render_sha256="a" * 64)
+    got = store.approval("clip1")
+    assert (got.actor, got.method, got.render_sha256) == (HADES, "web_session", "a" * 64)
+    with pytest.raises(sqlite3.IntegrityError, match="only a person"):
+        store.conn.execute("INSERT INTO approvals (clip_id, render_sha256, outcome, approver, actor_kind, method, created_at) VALUES ('clip1','x','approved','bot','agent','cli',1)")
+
+
+def test_a_degraded_result_is_used_until_a_better_one_exists(store, clock):
+    run = store.begin_stage("score", "k")
+    store.finish_stage(run, {"v": 1}, degraded="the model was down")
+    again = store.begin_stage("score", "k")
+    assert (again.status, again.mine, again.output, again.degraded) == ("done", False, {"v": 1}, "the model was down")
+    assert [r.key for r in store.stage_runs(degraded=True)] == ["k"] and store.stage_runs(degraded=False, stage="score") == []
+    better = store.begin_stage("score", "k", upgrade=True)
+    assert better.mine and store.begin_stage("score", "k").output == {"v": 1}
+    store.fail_stage(better, "still down")
+    assert (store.begin_stage("score", "k").status, store.begin_stage("score", "k").output) == ("done", {"v": 1})
+    store.begin_stage("score", "k", upgrade=True)
+    clock.t += 61                                        # the upgrading worker died
+    assert store.begin_stage("score", "k").status == "done"
+    store.finish_stage(store.begin_stage("score", "k", upgrade=True), {"v": 2})
+    done = store.begin_stage("score", "k", upgrade=True)
+    assert (done.mine, done.output, done.degraded) == (False, {"v": 2}, None)
+
+
+def test_preferences_and_earning_links_are_queryable(store):
+    seed(store)
+    store.put(Clip(id="clip2", candidate_id="cand", source_id="src"))
+    store.put(m.Preference(id="p", winner="clip2", loser="clip1", rater=HADES, reasons=["faster start"], blind=True))
+    assert [p.reasons for p in store.list(m.Preference, winner="clip2")] == [["faster start"]]
+    store.add_ledger(entry(id="e#1", earning_id="e"))
+    store.add_ledger(entry(id="e#2", earning_id="e", kind="received", evidence="statement", external_ref="demo:p1"))
+    assert [x.id for x in store.ledger(earning_id="e")] == ["e#1", "e#2"] and [x.id for x in store.ledger(external_ref="demo:p1")] == ["e#2"]

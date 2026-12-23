@@ -159,6 +159,7 @@ def test_loudness_tags_faststart_and_sidecars(tmp_path):
     srt = Path(r.captions_path).read_text()
     assert "Four hundred" in srt and srt.count("-->") == len(p.captions)
     assert cv2.imread(r.thumbnail_path).shape == (1920, 1080, 3)
+    assert r.encoder_fallback is None and abs(r.av_offset_ms) < 1 and r.tools["ffmpeg"][0].isdigit()
     sheet = contact_sheet(r.path, tmp_path / "sheet.jpg", count=4, columns=4, width=120, profile=load_profile("shorts"))
     assert cv2.imread(str(sheet)) is not None
 
@@ -273,6 +274,15 @@ def test_splice_keeps_length_and_has_no_clicks():
     assert np.abs(np.diff(y[:, 0])).max() < steepest * 2.2
     assert np.allclose(y[SR // 2], x[SR + SR // 2])
     assert np.allclose(y[SR + SR // 4], x[3 * SR + SR // 4])
+
+
+def test_each_join_has_its_own_fade():
+    tl = Timeline([Cut(start=0, end=1), Cut(start=2, end=3), Cut(start=4, end=5)], 30)
+    x = np.ones((6 * SR, 2), np.float32)
+    x[2 * SR - SR // 2:3 * SR + SR // 2] = -1
+    y = R.splice(x, 0.0, tl, [12, 0, 200], lambda *_: None)[:, 0]
+    assert y[SR - 1] == 1 and y[SR] == -1                # no fade: a hard join
+    assert abs(y[2 * SR]) < 0.05 and y[2 * SR - SR // 20] < -0.4 and y[2 * SR - SR // 9] == -1
 
 
 @pytest.mark.gpu

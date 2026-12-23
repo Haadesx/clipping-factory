@@ -823,7 +823,7 @@ def _table(model: type[BaseModel]) -> _Table:
         raise TypeError(f"{model.__name__} has its own method or is not stored") from None
 
 
-def _sound(obj: T) -> T:
+def _sound[S: BaseModel](obj: S) -> S:
     """Check again what assignment and ``model_copy`` let through. Rows from a newer program are read-only here."""
     version = getattr(obj, "schema_version", None)
     if version and m.newer_than_this(version):

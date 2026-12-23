@@ -41,6 +41,17 @@ def test_disclosure_lasts_the_whole_clip_and_defaults_on_for_campaigns():
     assert d.out_start == 0 and d.out_end == pytest.approx(p.out_duration) and "Ad" in d.text
 
 
+def test_one_file_gets_the_label_of_its_use():
+    label = lambda use: [o.text for o in make(use=use).overlays if o.kind == "disclosure"]  # noqa: E731
+    assert label(None) == label(used()) == [] and label(used(disclosure="Werbung")) == ["Werbung"] and len(label(used(campaign_id="k", disclosure=""))) == 1
+    assert make(use=used(campaign_id="k")).id != make(use=used()).id
+
+
+def test_every_page_knows_its_place():
+    p = make()
+    assert all(0 < c.y < 1 and c.align == "bottom" for c in p.captions)
+
+
 def test_hook_and_disclosure_do_not_collide():
     p = make(use=used(disclosure="Ad"))
     h = next(o for o in p.overlays if o.style.get("role") == "hook").box
