@@ -1,0 +1,18 @@
+id: snapchat
+name: Snapchat Spotlight
+one_text: true
+count: utf16
+title_max: {value: 90, note: "house rule"}
+text_max: {value: 300, note: "house rule: no official limit was read. If the app refuses the text, shorten the story, never the credit or the disclosure"}
+hashtags_max: {value: 5, note: "house rule: no official limit was read"}
+mentions_max: {value: null, note: "No limit found."}
+paid_switch: "Turn on the Paid Partnership tag"
+ai_switch: "Turn on the AI label when the answer is yes"
+thumbnail: "Choose the cover frame before posting"
+privacy_words: {private: "Save to Memories", unlisted: "Save to Memories", public: Spotlight}
+schedule:
+  basis: "House rule for spacing posts. No official or controlled evidence for a best hour was found."
+posting:
+  adapter: null
+  why: "The posting API is open to approved partners only."
+  source_url: https://developers.snap.com/api/marketing-api/Public-Profile-API/GetStarted
