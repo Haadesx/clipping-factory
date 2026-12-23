@@ -398,7 +398,8 @@ def filtergraph(plan: EditPlan, source: Source, tl: Timeline, first: int, info: 
 
 
 def _blurred(cut: str, m: Move, dw: int, dh: int, source: Source, tag: str, y_share: float) -> str:
-    """The whole crop in the frame, over its own soft enlargement, dark enough for white type on any footage."""
+    """The whole crop in the frame, over its own soft enlargement, dark enough for white type on any footage.
+    The surround is computed in 10 bits and dithered, or its slow gradients would show bands."""
     w, h, x, y = _px(m.a, source.width, source.height)
     k = min(dw / w, dh / h)
     fw, fh = min(_even(w * k), dw), min(_even(h * k), dh)
@@ -406,7 +407,8 @@ def _blurred(cut: str, m: Move, dw: int, dh: int, source: Source, tag: str, y_sh
     sw, sh = _even(dw / 12), _even(dh / 12)
     top = min(max(round((dh * y_share - fh / 2) / 2) * 2, 0), dh - fh)
     return (f"{cut},crop={w}:{h}:{x}:{y},split=2[fa{tag}][ba{tag}];"
-            f"[ba{tag}]crop={bw}:{bh},scale={sw}:{sh}:flags=area,gblur=sigma=6,lutyuv=y='16+(val-16)*0.40':u='128+(val-128)*0.75':v='128+(val-128)*0.75',scale={dw}:{dh}:flags=bicubic,setsar=1[bb{tag}];"
+            f"[ba{tag}]crop={bw}:{bh},scale={sw}:{sh}:flags=area,format=yuv420p10le,gblur=sigma=6,lutyuv=y='64+(val-64)*0.40':u='512+(val-512)*0.75':v='512+(val-512)*0.75',"
+            f"scale={dw}:{dh}:flags=bicubic:sws_dither=bayer,format=yuv420p,setsar=1[bb{tag}];"
             f"[fa{tag}]scale={fw}:{fh}:flags=lanczos,setsar=1[fb{tag}];"
             f"[bb{tag}][fb{tag}]overlay={(dw - fw) // 2 // 2 * 2}:{top}:format=yuv420,setsar=1[c{tag}]")
 

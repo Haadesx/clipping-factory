@@ -36,18 +36,18 @@
     "mode": "reveal",
     "case": "upper",
     "punctuation": "light",
-    "size": 108,
+    "size": 100,
     "max_words": 5,
     "target_words": 3,
     "max_lines": 2,
     "max_chars_line": 16,
-    "emphasis_scale": 1.6,
+    "emphasis_scale": 1.5,
     "stack_emphasis": true,
     "line_height": 1.2,
     "word_gap": 0.24,
     "tracking": 0.01,
     "anchor_y": {
-      "single": 0.585,
+      "single": 0.605,
       "split2": 0.5,
       "stack_content": 0.5,
       "letterbox_blur": 0.6,
@@ -80,7 +80,8 @@
       "max_hold_s": 2.6
     },
     "min_hold_s": 1.0,
-    "letterbox_y": 0.42
+    "letterbox_y": 0.42,
+    "eye_y": 0.32
   },
   "hook": {
     "design": "slam",
@@ -96,7 +97,7 @@
         "size": 80,
         "anchor_y": {
           "single": 0.76,
-          "split2": 0.5,
+          "split2": 0.76,
           "stack_content": 0.76,
           "letterbox_blur": 0.8,
           "full": 0.76

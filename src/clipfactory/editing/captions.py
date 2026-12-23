@@ -152,6 +152,8 @@ def paginate(words: Sequence[CaptionWord], style: Style, profile: Profile, fps: 
             return None
         cost, lines = got
         cost += ((len(span) - c.target_words) / max(1, c.target_words)) ** 2 * 2.2
+        if len(span) == 1 and i and not ends_sentence(words[i - 1].text) and span[0].out_start - words[i - 1].out_end < 0.4:
+            cost += 1.6                                  # one word left over from a phrase
         cost += 3.0 * sum(ends_sentence(w.text) for w in span[:-1])
         cost += 1.1 * sum(ends_clause(w.text) for w in span[:-1])
         cost += sum(3.5 if moves else 0.6 for t, moves in breaks if span[0].out_end < t < span[-1].out_start + 0.02)
@@ -223,15 +225,19 @@ def anchor(style: Style, layout: str) -> float:
     return a.get(layout, a["single"])
 
 
-def anchor_at(plan: EditPlan, style: Style, page: CaptionPage) -> float:
-    """Block centre for a page. ``plan.audio["caption_y"]`` holds [out start, y] steps chosen to keep clear of
-    faces; it lives there only until CaptionPage has a field for it."""
+def anchor_at(plan: EditPlan, style: Style, page: CaptionPage) -> tuple[float, int]:
+    """(block centre, grip) for a page. Grip says where a page with fewer lines sits inside the full block:
+    1 on its bottom line, -1 on its top line, 0 in the middle (on a seam between panels).
+
+    ``plan.audio["caption_y"]`` holds [out start, y, grip] steps chosen to keep clear of faces; they live there
+    only until CaptionPage has a field for its position."""
     t = (page.out_start + page.out_end) / 2
     steps = plan.audio.get("caption_y")
     if steps:
-        return float([y for at, y in steps if at <= t + 1e-6][-1])
+        _, y, grip = [s for s in steps if s[0] <= t + 1e-6][-1]
+        return float(y), int(grip)
     span = next((s for s in plan.layouts if s.out_start <= t < s.out_end), plan.layouts[-1])
-    return anchor(style, span.layout)
+    return anchor(style, span.layout), 0
 
 
 def block_height(style: Style, profile: Profile) -> float:
@@ -242,8 +248,8 @@ def block_height(style: Style, profile: Profile) -> float:
     return (cap * (c.max_lines - 1 + big) + (c.line_height * em - cap) * (c.max_lines - 1) + 0.3 * em) / profile.height
 
 
-def place(page: CaptionPage, style: Style, profile: Profile, y: float) -> PlacedPage:
-    """Exact word positions in output pixels around the block centre ``y``, kept inside the safe area."""
+def place(page: CaptionPage, style: Style, profile: Profile, at: tuple[float, int]) -> PlacedPage:
+    """Exact word positions in output pixels for a block at ``at`` (centre, grip), kept inside the safe area."""
     c, s = style.captions, profile.safe
     rows = []
     for line in page.lines:
@@ -255,7 +261,8 @@ def place(page: CaptionPage, style: Style, profile: Profile, y: float) -> Placed
     lead = c.line_height * em0 - fonts.cap_height(style.fonts.caption, em0)
     height = sum(caps) + lead * (len(rows) - 1)
     desc = 0.22 * rows[-1][1]
-    top = y * profile.height - (height + desc) / 2
+    spare = max(0.0, block_height(style, profile) * profile.height - height - desc) / 2
+    top = at[0] * profile.height - (height + desc) / 2 + at[1] * spare
     top = max(min(top, profile.height - s.bottom - height - desc), float(s.top))
     out: list[Placed] = []
     base = top + caps[0]

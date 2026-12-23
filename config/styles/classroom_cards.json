@@ -51,7 +51,7 @@
     "line_height": 1.52,
     "word_gap": 0.26,
     "anchor_y": {
-      "single": 0.6,
+      "single": 0.615,
       "split2": 0.5,
       "stack_content": 0.612,
       "letterbox_blur": 0.61,
@@ -83,7 +83,8 @@
     },
     "min_hold_s": 1.4,
     "header": 0.29,
-    "letterbox_y": 0.45
+    "letterbox_y": 0.45,
+    "eye_y": 0.33
   },
   "hook": {
     "design": "paper",
@@ -107,7 +108,7 @@
         "size": 48,
         "anchor_y": {
           "single": 0.84,
-          "split2": 0.5,
+          "split2": 0.84,
           "stack_content": 0.84,
           "letterbox_blur": 0.86,
           "full": 0.84

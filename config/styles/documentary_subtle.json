@@ -43,10 +43,10 @@
     "line_height": 1.2,
     "word_gap": 0.23,
     "anchor_y": {
-      "single": 0.6,
+      "single": 0.615,
       "split2": 0.5,
       "stack_content": 0.5,
-      "letterbox_blur": 0.612,
+      "letterbox_blur": 0.616,
       "full": 0.6
     },
     "shadow": 2,
@@ -80,14 +80,15 @@
     "min_hold_s": 2.5,
     "dead_zone": 0.2,
     "move_s": 1.1,
-    "letterbox_y": 0.408
+    "letterbox_y": 0.414,
+    "eye_y": 0.33
   },
   "hook": {
     "design": "chapter",
     "size": 74,
     "max_s": 3.8,
     "min_s": 2.4,
-    "y": 0.18,
+    "y": 0.145,
     "max_chars_line": 20
   },
   "aspects": {
@@ -98,7 +99,7 @@
         "max_chars_line": 34,
         "anchor_y": {
           "single": 0.84,
-          "split2": 0.5,
+          "split2": 0.84,
           "stack_content": 0.84,
           "letterbox_blur": 0.88,
           "full": 0.84

@@ -2,7 +2,10 @@ import pytest
 from build import ana, cand, face, say, src, tr
 
 from clipfactory.editing import build_plan, validate
-from clipfactory.editing.framing import box_at
+from clipfactory.editing.captions import anchor_at, place
+from clipfactory.editing.framing import box_at, face_cover, faces_on_screen
+from clipfactory.editing.styles import load_profile, load_style
+from clipfactory.editing.timeline import Timeline
 
 
 def plan(words, analysis, style="podcast_clean", profile="shorts", source=None, **kw):
@@ -137,3 +140,46 @@ def test_box_at_interpolates_and_gives_up_on_gaps():
     t = face(0, 0.0, path=lambda t: t / 100)
     assert abs(box_at(t, 1.1).x - 0.011) < 1e-9
     assert box_at(face(0, 0.1, t1=1), 5) is None
+
+
+def test_square_split_is_two_columns():
+    ws, t = [], 0.5
+    for i, s in enumerate(["Did you see it?", "No I did not.", "It was right there.", "I was not looking.", "You never are though.", "That is not fair."]):
+        got = say(s, start=t, speaker="AB"[i % 2])
+        ws += got
+        t = got[-1].end + 0.15
+    p = plan(ws, ana(tracks=[face(0, 0.15, speaker="A"), face(1, 0.75, speaker="B")]), profile="square")
+    a, b = p.layouts[0].panels
+    assert a.dest.h == b.dest.h == 1 and b.dest.x > 0.49
+
+
+def test_known_webcam_rectangle_is_never_left():
+    cam = face(0, 0.05, y=0.75, w=0.06, h=0.14)
+    box = [0.0125, 0.7074, 0.2708, 0.2704]
+    p = plan(say(LONG), ana(tracks=[cam]), style="gaming_stack", source=src(meta={"facecam_box": box}))
+    top, game = p.layouts[0].panels
+    for k in top.keys:
+        assert k.box.x >= box[0] - 1e-6 and k.box.y >= box[1] - 1e-6 and k.box.x + k.box.w <= box[0] + box[2] + 1e-6 and k.box.y + k.box.h <= box[1] + box[3] + 1e-6
+    assert game.keys[0].box.x >= box[0] + box[2]
+
+
+@pytest.mark.parametrize("style", ["podcast_clean", "kinetic_bold", "documentary_subtle", "classroom_cards", "gaming_stack"])
+@pytest.mark.parametrize("y,h", [(0.1, 0.3), (0.28, 0.36), (0.45, 0.3), (0.2, 0.45)])
+def test_type_stays_off_eyes_and_mouth_once_the_title_has_gone(style, y, h):
+    ws = say(LONG + " And then it goes on for another sentence so that we can see what happens later.")
+    an = ana(tracks=[face(0, 0.45, y=y, h=h, w=h * 0.42)])
+    p = plan(ws, an, style=style, hook="A title of our own")
+    st, pr, tl = load_style(style), load_profile("shorts"), Timeline(p.cuts, p.fps)
+    title = next((o for o in p.overlays if o.style.get("role") == "hook"), None)
+    for pg in p.captions:
+        if title and pg.out_start < title.out_end:
+            continue
+        b = place(pg, st, pr, anchor_at(p, st, pg))
+        for f in faces_on_screen(p.layouts, an, tl, pg.out_start, pg.out_end):
+            assert face_cover(b.y0 / 1920, b.y1 / 1920, b.x0 / 1080, b.x1 / 1080, f) < 0.2, (pg.out_start, b, f)
+
+
+def test_title_that_repeats_the_opening_line_is_left_out():
+    ws = say("The pump never makes any cold at all. It only moves the heat somewhere else in the room.")
+    p = plan(ws, ana(tracks=[face(0, 0.45)]), hook="The pump never makes cold")
+    assert not [o for o in p.overlays if o.style.get("role") == "hook"] and any("title left out" in n for n in p.notes)

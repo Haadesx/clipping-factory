@@ -20,7 +20,8 @@ from clipfactory.core.models import Box, CropKey, Cut, EditPlan, LayoutSpan, Ove
 from clipfactory.editing import PlanError, ass, build_plan, fonts, load_profile, load_style, names  # noqa: E402
 from clipfactory.editing.sheet import contact_sheet  # noqa: E402
 from clipfactory.editing.timeline import Timeline  # noqa: E402
-from clipfactory.media import encoders, render as R  # noqa: E402
+from clipfactory.media import encoders  # noqa: E402
+from clipfactory.media import render as R
 
 pytestmark = pytest.mark.slow
 SR, BITS = 48000, 12
@@ -87,14 +88,16 @@ def onsets(x: np.ndarray, thr: float = 0.1) -> list[float]:
     return [hot[0] / SR, *[hot[i + 1] / SR for i in np.flatnonzero(np.diff(hot) > 0.1 * SR)]] if len(hot) else []
 
 
-@pytest.mark.parametrize("fps,tags", [(Fraction(30), ("bt709",) * 3), (Fraction(30000, 1001), ("bt709",) * 3), (Fraction(25), ("bt470bg", "bt470bg", "gamma28"))])
-def test_exact_frames_and_sync_through_cuts(tmp_path, fps, tags):
+@pytest.mark.parametrize("fps,tags,clean", [(Fraction(30), ("bt709",) * 3, "none"), (Fraction(30000, 1001), ("bt709",) * 3, "voice"), (Fraction(25), ("bt470bg", "bt470bg", "gamma28"), "voice")])
+def test_exact_frames_and_sync_through_cuts(tmp_path, fps, tags, clean):
     f = float(fps)
     beeps = [round(t * f) / f for t in (2.0, 3.5, 5.2, 7.7, 9.0)]
     src = make_source(tmp_path / "s.mkv", fps, 11, beeps, tags=tags)
     cuts = [(int(a * f), int((a + n) * f)) for a, n in ((1.37, 1.0), (3.17, 2.23), (7.3, 1.03), (8.8, 1.33))]
     seen: list[float] = []
-    r = R.render(wide_plan(src, cuts), src, tmp_path / "out", {**FAST, "progress": seen.append})
+    p = wide_plan(src, cuts)
+    p.audio["cleanup"] = clean                           # the voice chain must not delay the sound
+    r = R.render(p, src, tmp_path / "out", {**FAST, "progress": seen.append})
     fr = frames(r.path)
     want = [n for a, b in cuts for n in range(a, b)]
     got = numbers(fr)

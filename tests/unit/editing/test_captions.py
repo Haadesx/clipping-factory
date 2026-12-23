@@ -35,8 +35,8 @@ def test_pages_keep_every_word_in_order_on_two_lines_inside_the_safe_area(style,
         assert b.out_start >= a.out_end - 1e-9
     for p in got:
         assert 1 <= len(p.lines) <= st.captions.max_lines
-        for y in (0.0, 0.3, 0.5, 0.62, 1.0):
-            box = place(p, st, pr, y)
+        for at in ((0.0, -1), (0.3, -1), (0.5, 0), (0.62, 1), (1.0, 1)):
+            box = place(p, st, pr, at)
             assert box.x0 >= pr.safe.left - 1 and box.x1 <= pr.width - pr.safe.right + 1
             assert box.y0 >= pr.safe.top - 1 and box.y1 <= pr.height - pr.safe.bottom + 1
 
@@ -86,7 +86,7 @@ def test_a_page_ends_where_the_block_moves():
 def test_one_huge_word_is_shrunk_to_fit():
     st, pr = load_style("kinetic_bold"), load_profile("shorts")
     c = [CaptionWord(text="Donaudampfschifffahrtsgesellschaft", out_start=0, out_end=1, emphasis=True)]
-    box = place(paginate(c, st, pr, 30, 2)[0], st, pr, 0.6)
+    box = place(paginate(c, st, pr, 30, 2)[0], st, pr, (0.6, 0))
     assert box.x0 >= pr.safe.left and box.x1 <= pr.width - pr.safe.right
 
 

@@ -23,6 +23,7 @@ GAP_PX = 6                    # line between stacked panels, on a 1080 px short 
 SWITCH_LEAD_S = 0.10          # cut to a speaker just before the first word, as a vision mixer would
 FACECAM_MAX_H = 0.36          # a face smaller than this, parked near an edge, is a facecam
 STEP_S = 0.1
+MAX_FACE_H = 0.62             # forehead to chin, as a share of the crop
 WEBCAM_SLACK = 1.8            # a webcam is small in the source: a soft face beats showing the desktop around it
 
 
@@ -171,6 +172,8 @@ class Camera:
             w, h = w * k, h * k
         floor_h = self._min_h(dest, 1.25 * slack) if not bounds else h / 1.3
         z = min(zoom, max(1.0, h / floor_h)) if zoom > 1 else 1.0
+        if face and z > 1:                               # a close-up is already tight: do not crop the head
+            z = max(1.0, min(z, MAX_FACE_H * h / face.h))
         w, h = w / z, h / z
         t0, t1 = self.tl.t(f0), self.tl.t(f1)
         if face is None:
@@ -362,6 +365,10 @@ class Camera:
         if b.layout == "split2":
             h = (1 - gap) / 2
             top, bot = Box(x=0, y=0, w=1, h=h), Box(x=0, y=h + gap, w=1, h=h)
+            if self.profile.width / self.profile.height > 0.8:     # square: two columns, or each half would hold both people
+                g = GAP_PX * unit / self.profile.width
+                h = (1 - g) / 2
+                top, bot = Box(x=0, y=0, w=h, h=1), Box(x=h + g, y=0, w=h, h=1)
             return [Panel(dest=d, keys=self._keys(runs, d, t, True, eye_y=0.40, wanted=0.40)) for d, t in zip((top, bot), b.tracks, strict=True)]
         if b.layout == "stack_content":
             cam = self.facecam_box()
@@ -373,7 +380,7 @@ class Camera:
             fy, cy = (y0, y0 + face_h + gap) if cfg.facecam_on == "top" else (y0 + rest + gap, y0)
             fd, cd = Box(x=0, y=fy, w=1, h=face_h), Box(x=0, y=cy, w=1, h=rest)
             # Without a known webcam rectangle, stay so tight on the face that the desktop around it cannot show.
-            face_kw = {"bounds": cam, "eye_y": 0.44} if cam else {"wanted": 0.62, "eye_y": 0.44, "slack": WEBCAM_SLACK}
+            face_kw = {"bounds": cam, "eye_y": 0.46} if cam else {"wanted": 0.58, "eye_y": 0.49, "slack": WEBCAM_SLACK}
             return [Panel(dest=fd, keys=self._keys(runs, fd, b.tracks[0], True, **face_kw)),
                     Panel(dest=cd, keys=self._keys(runs, cd, None, False, centre=self._content_box(b.tracks[0], runs, cd)))]
         if b.layout == "letterbox_blur":
@@ -510,17 +517,26 @@ def faces_on_screen(layouts: Sequence[LayoutSpan], analysis: Analysis, tl: Timel
     return out
 
 
-def free_y(h: float, x0: float, x1: float, want: float, lo: float, hi: float, faces: Sequence[Box], bands: Sequence[tuple[float, float]]) -> float:
-    """The height nearest ``want`` where a title of height ``h`` covers no face and no caption."""
+# How bad it is to cover each part of a detected face (forehead to chin), top to bottom. House rule: hair and the
+# tip of the chin are cheap, eyes and mouth are not.
+FACE_COST = ((0.0, 0.12, 0.1), (0.12, 0.28, 0.5), (0.28, 0.84, 1.0), (0.84, 1.0, 0.25))
+
+
+def face_cover(y0: float, y1: float, x0: float, x1: float, f: Box) -> float:
+    """0..about 1: how much of a face a block hides, weighted by what it hides."""
+    wide = max(0.0, min(x1, f.x + f.w) - max(x0, f.x)) / max(f.w, 1e-6)
+    return wide * sum(w * max(0.0, min(y1, f.y + b * f.h) - max(y0, f.y + a * f.h)) / max(f.h, 1e-6) for a, b, w in FACE_COST)
+
+
+def free_y(h: float, x0: float, x1: float, want: float, lo: float, hi: float, faces: Sequence[Box], bands: Sequence[tuple[float, float]], pull: float = 1.0) -> float:
+    """The height nearest ``want`` where a block of height ``h`` hides no eyes or mouth and no caption.
+    ``pull`` is how strongly it holds on to ``want``."""
     best = (1e9, want)
     y = lo
     while y <= max(lo, hi - h) + 1e-9:
-        cost = abs(y - want) * 0.6
-        for f in faces:
-            ov = max(0.0, min(y + h, f.y + f.h) - max(y, f.y + f.h * 0.06)) * max(0.0, min(x1, f.x + f.w) - max(x0, f.x))
-            cost += 40.0 * ov / max(f.w * f.h, 1e-6) / max(1, len(faces))
-        for a, b in bands:
-            cost += 60.0 * max(0.0, min(y + h, b) - max(y, a))
+        hid = [face_cover(y, y + h, x0, x1, f) for f in faces] or [0.0]
+        cost = abs(y - want) * pull + 20.0 * sum(hid) / len(hid) + 20.0 * max(hid)
+        cost += sum(60.0 * max(0.0, min(y + h, b) - max(y, a)) for a, b in bands)
         if cost < best[0] - 1e-9:
             best = (cost, y)
         y += 0.004

@@ -75,7 +75,7 @@
     "no_face": "center",
     "punch": {
       "mode": "cut",
-      "scale": 1.2,
+      "scale": 1.12,
       "min_gap_s": 4.0,
       "max_hold_s": 2.2
     },
@@ -98,7 +98,7 @@
         "size": 60,
         "anchor_y": {
           "single": 0.84,
-          "split2": 0.5,
+          "split2": 0.84,
           "stack_content": 0.84,
           "letterbox_blur": 0.86,
           "full": 0.84

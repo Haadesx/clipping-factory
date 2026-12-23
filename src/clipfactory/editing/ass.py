@@ -137,19 +137,22 @@ def build(plan: EditPlan, style: Style, profile: Profile) -> Script:
 # -------------------------------------------------------------------- captions
 def _bed(s: Script, plan: EditPlan, style: Style, p: Profile) -> None:
     """One soft dark shape per run of pages at the same height. On dark footage it cannot be seen."""
-    runs: list[list[float]] = []
+    runs: list[list] = []
     for pg in plan.captions:
         f0, f1, y = round(pg.out_start * s.fps), round(pg.out_end * s.fps), anchor_at(plan, style, pg)
+        mid = (pg.out_start + pg.out_end) / 2
+        if any(x.layout == "letterbox_blur" and x.out_start <= mid < x.out_end for x in plan.layouts):
+            continue                                     # that surround is already dark
         box = place(pg, style, p, y)
-        if runs and f0 - runs[-1][1] <= s.fps * 0.6 and abs(runs[-1][2] - y) < 1e-6:
+        if runs and f0 - runs[-1][1] <= s.fps * 0.6 and runs[-1][2] == y:
             r = runs[-1]
             r[1], r[3], r[4] = f1, min(r[3], box.y0), max(r[4], box.y1)
         else:
             runs.append([f0, f1, y, box.y0, box.y1])
-    b, w = 34 * p.unit, max_width(style, p)
+    b, w = 56 * p.unit, max_width(style, p)
     x = p.safe.left if style.captions.align == "left" else (p.width - w) / 2
     for f0, f1, _, y0, y1 in runs:
-        s.shape(2, int(f0), int(f1), x - 0.4 * b, y0 - 0.5 * b, _rrect(w + 0.8 * b, y1 - y0 + b, 0.6 * b),
+        s.shape(2, int(f0), int(f1), x - 0.4 * b, y0 - 0.3 * b, _rrect(w + 0.8 * b, y1 - y0 + 0.6 * b, 0.6 * b),
                 rf"\bord0\blur{b:.0f}{_c(1, style.palette['ink'])}{_a(style.captions.scrim)}\fad(180,180)")
 
 

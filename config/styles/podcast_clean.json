@@ -47,7 +47,7 @@
     "word_gap": 0.25,
     "tracking": -0.012,
     "anchor_y": {
-      "single": 0.6,
+      "single": 0.615,
       "split2": 0.5,
       "stack_content": 0.5,
       "letterbox_blur": 0.615,
@@ -79,7 +79,8 @@
       "max_hold_s": 4.0
     },
     "min_hold_s": 1.6,
-    "letterbox_y": 0.42
+    "letterbox_y": 0.42,
+    "eye_y": 0.33
   },
   "hook": {
     "design": "scrim_left",
@@ -95,7 +96,7 @@
         "size": 54,
         "anchor_y": {
           "single": 0.8,
-          "split2": 0.5,
+          "split2": 0.8,
           "stack_content": 0.8,
           "letterbox_blur": 0.86,
           "full": 0.8

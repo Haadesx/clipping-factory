@@ -21,7 +21,7 @@ from . import fonts
 from .boundaries import clean_words, refine_window, tighten
 from .captions import anchor, block_height, paginate, place
 from .emphasis import choose, score_words
-from .framing import Camera, faces_on_screen, free_y, shots, turns, zoom_steps
+from .framing import Camera, face_cover, faces_on_screen, free_y, shots, turns, zoom_steps
 from .styles import Profile, Style, load_profile, load_style
 from .textrules import core, ends_sentence, low
 from .timeline import Timeline, output_fps
@@ -29,7 +29,7 @@ from .timeline import Timeline, output_fps
 HOOK_READ_S = 0.30           # seconds per word, as in the BBC subtitle guidance quoted in RETENTION-TARGETS
 HOOK_SETTLE_S = 0.7          # house rule: time to find the card before reading it
 _LEAD = {"none": 1.16, "scrim_left": 1.18, "slam": 1.13, "chapter": 1.18, "tag": 1.42, "paper": 1.16}   # line spacing drawn by ass.py
-HOOK_AIR_PX = 64             # room above the first line for a card edge or accent rule
+_PAD = {"none": (0, 0), "scrim_left": (36, 10), "slam": (12, 12), "chapter": (0, 24), "tag": (26, 22), "paper": (36, 36)}   # px that rules and cards add around the type
 DISCLOSURE = "Ad \u00b7 Paid partnership"   # FTC, Disclosures 101: plain words such as "ad"; in the video, not only the caption
 
 
@@ -66,31 +66,41 @@ def build_plan(candidate: Candidate, transcript: Transcript, analysis: Analysis,
     cam = Camera(tl, analysis, source, prof, st.framing)
     beats = cam.beats(all_shots, turns(edit.words, tl))
     layouts = cam.spans(all_shots, beats, zooms, joins)
-    pages = paginate(cap_words, st, prof, float(tl.fps), tl.duration, 
+    pages = paginate(cap_words, st, prof, float(tl.fps), tl.duration,
                      [(b.out_start, abs(anchor(st, a.layout) - anchor(st, b.layout)) > 0.02) for a, b in zip(layouts, layouts[1:], strict=False)])
-    steps = _caption_steps(layouts, analysis, tl, st, prof)
 
-    overlays: list[Overlay] = []
     label = disclosure or source.meta.get("disclosure") or (DISCLOSURE if source.campaign_id else None)
     label_box = _band(prof, prof.safe.top / prof.height, 58 * prof.unit / prof.height)
-    top = label_box.y + label_box.h + 0.012 if label else 0.0
+    lo, hi = prof.safe.top / prof.height, 1 - prof.safe.bottom / prof.height
+    if label:
+        lo = label_box.y + label_box.h + 0.012
+    steps: list[list[float]] = []
 
     def clear(h: float, x1: float, want: float, a: float, b: float) -> float:
+        """Height for a title or card shown from ``a`` to ``b``: off the faces and off the captions placed so far."""
         bands = []
-        for pg in pages:
+        for pg in pages if steps else ():
             if pg.out_start < b and pg.out_end > a:
-                box = place(pg, st, prof, [y for at, y in steps if at <= (pg.out_start + pg.out_end) / 2 + 1e-6][-1])
+                box = place(pg, st, prof, _step(steps, (pg.out_start + pg.out_end) / 2))
                 bands.append((box.y0 / prof.height - 0.012, box.y1 / prof.height + 0.012))
-        lo = max(prof.safe.top / prof.height, top)
-        return free_y(h, prof.safe.left / prof.width, x1, want, lo, 1 - prof.safe.bottom / prof.height, faces_on_screen(layouts, analysis, tl, a, b), bands)
+        return free_y(h, prof.safe.left / prof.width, x1, want, lo, hi, faces_on_screen(layouts, analysis, tl, a, b), bands)
+
+    def title() -> Overlay | None:
+        o = _hook(candidate, st, prof, tl, clear, head, lo)
+        if o and not head and _echoes(o.text or "", [w for w in cap_words if w.out_start < o.out_end + 1.0]):
+            notes.append("title left out: the opening line already says it, and the captions show that")
+            return None
+        return o
 
     head = st.framing.header if layouts[0].layout == "stack_content" and st.framing.content_fit == "contain" else 0.0
-    hook = _hook(candidate, st, prof, tl, clear, head, max(prof.safe.top / prof.height, top))
-    if hook and _echoes(hook.text or "", [w for w in cap_words if w.out_start < hook.out_end + 1.0]):
-        notes.append("title left out: the opening line already says it, and the captions show that")
-        hook = None
-    if hook:
-        overlays.append(hook)
+    # On a seam the captions have one right place and the title works round them; elsewhere the title picks first.
+    if layouts[0].layout in ("split2", "stack_content", "letterbox_blur"):
+        steps += _caption_steps(layouts, analysis, tl, st, prof, lo, hi, None)
+        hook = title()
+    else:
+        hook = title()
+        steps += _caption_steps(layouts, analysis, tl, st, prof, lo, hi, hook)
+    overlays: list[Overlay] = [hook] if hook else []
     overlays += _cards(cap_words, st, prof, tl, min(hook.out_end, 2.5) if hook else 0.0, clear, head)
     if label:
         overlays.append(Overlay(kind="disclosure", out_start=0, out_end=tl.duration, text=str(label), box=label_box))
@@ -115,28 +125,46 @@ def _echoes(text: str, spoken: Sequence[CaptionWord]) -> bool:
     return bool(ws) and sum(w in said for w in ws) / len(ws) >= 0.75
 
 
-def _caption_steps(layouts: Sequence[LayoutSpan], analysis: Analysis, tl: Timeline, st: Style, p: Profile) -> list[list[float]]:
-    """[out start, block centre] steps. One height per layout for the whole clip when that covers no face;
+def _caption_steps(layouts: Sequence[LayoutSpan], analysis: Analysis, tl: Timeline, st: Style, p: Profile, lo: float, hi: float,
+                   title: Overlay | None) -> list[list[float]]:
+    """[out start, block centre, grip] steps. One height per layout for the whole clip when that covers no face;
     a span only gets its own height when the shared one would sit on somebody."""
     h, u = block_height(st, p), max(p.safe.left, p.safe.right) / p.width
-    lo, hi = p.safe.top / p.height, 1 - p.safe.bottom / p.height
     faces = [faces_on_screen(layouts, analysis, tl, s.out_start, s.out_end) for s in layouts]
 
-    def pick(fs: Sequence[Box], want: float) -> float:
-        return free_y(h, u, 1 - u, want - h / 2, lo, hi, fs, ()) + h / 2
+    def pick(fs: Sequence[Box], want: float, bands: Sequence[tuple[float, float]] = ()) -> float:
+        return free_y(h, u, 1 - u, want - h / 2, lo, hi, fs, bands, pull=5.0) + h / 2
 
     def covered(fs: Sequence[Box], y: float) -> float:
-        return max((max(0.0, min(y + h / 2, f.y + f.h) - max(y - h / 2, f.y)) / f.h for f in fs), default=0.0)
+        return max((face_cover(y - h / 2, y + h / 2, u, 1 - u, f) for f in fs), default=0.0)
 
     shared = {name: pick([f for s, fs in zip(layouts, faces, strict=True) if s.layout == name for f in fs], anchor(st, name)) for name in {s.layout for s in layouts}}
     out: list[list[float]] = []
+
+    def put(at: float, y: float) -> None:
+        seam = s.layout == "stack_content" or (s.layout == "split2" and s.panels[0].dest.w > 0.9)
+        grip = 0 if seam else -1 if y < 0.5 or s.layout == "letterbox_blur" else 1
+        if not out or abs(out[-1][1] - y) > 1e-4 or out[-1][2] != grip:
+            out.append([round(at, 5) if out else 0.0, round(y, 5), grip])
+
     for s, fs in zip(layouts, faces, strict=True):
         y = shared[s.layout]
         if covered(fs, y) > 0.12:
             y = pick(fs, y)
-        if not out or abs(out[-1][1] - y) > 1e-6:
-            out.append([s.out_start if out else 0.0, round(y, 5)])
+        if title and s.out_start < title.out_end:        # step aside while the title is up, then come back
+            band = (title.box.y - 0.02, title.box.y + title.box.h + 0.02)
+            if y - h / 2 < band[1] and y + h / 2 > band[0]:
+                put(s.out_start, pick(fs, y, [band]))
+                if s.out_end > title.out_end:
+                    put(title.out_end, y)
+                continue
+        put(s.out_start, y)
     return out
+
+
+def _step(steps: Sequence[Sequence[float]], t: float) -> tuple[float, int]:
+    _, y, grip = [s for s in steps if s[0] <= t + 1e-6][-1]
+    return y, int(grip)
 
 
 def _band(p: Profile, y: float, h: float) -> Box:
@@ -198,13 +226,13 @@ def _hook(c: Candidate, st: Style, p: Profile, tl: Timeline, clear: Clear, head:
     stays = bool(head and st.hook.stay)
     if stays:
         secs = tl.duration
-    pad = 0.5 * HOOK_AIR_PX * p.unit / p.height          # the card edge or rule above and below the type
+    over, under = (v * p.unit / p.height for v in _PAD[st.hook.design])
     h = len(lines) * em * _LEAD[st.hook.design] / p.height
     wide = p.safe.left / p.width + max(fonts.width(st.fonts.title, x, em) for x in lines) / p.width
     if stays:
         y = top + max(0.0, head - top - h) * 0.5
     else:
-        y = clear(h + 2 * pad, wide, st.hook.y - pad, 0.0, secs) + pad
+        y = clear(h + over + under, wide, st.hook.y - over, 0.0, secs) + over
     return Overlay(kind="text", out_start=0.0, out_end=tl.t(tl.frame(secs)), text="\n".join(lines), box=_band(p, y, h),
                    style={"role": "hook", "design": "header" if stays else st.hook.design, "em": round(em, 2)})
 
