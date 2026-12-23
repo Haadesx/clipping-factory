@@ -7,6 +7,7 @@ from clipfactory.core.models import (
     Candidate,
     Segment,
     Source,
+    SourceUse,
     Track,
     TrackPoint,
     Transcript,
@@ -29,6 +30,10 @@ def tr(words: list[Word]) -> Transcript:
 
 def src(dur: float = 60, w: int = 1920, h: int = 1080, fps: float = 30, **kw) -> Source:
     return Source(id="s", path="/nope.mp4", title="t", creator_id="c", acquisition_method="self_made", sha256="0" * 64, duration_s=dur, width=w, height=h, fps=fps, **kw)
+
+
+def used(**kw) -> SourceUse:
+    return SourceUse(id="u", source_id="s", **kw)
 
 
 def cand(a: float, b: float, **kw) -> Candidate:

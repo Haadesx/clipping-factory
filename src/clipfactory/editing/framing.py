@@ -4,8 +4,7 @@ The camera behaves like an operator with a locked-off head: it holds, it cuts wh
 changes, and it only pans when the subject has clearly left the comfortable zone. All thresholds are house
 rules held in the style's ``framing`` block.
 
-CropKey contract: ``ease`` says how the window travels from that key to the next one. ``hold`` stays put
-and jumps at the next key, so a picture cut or an edit join is always a ``hold`` followed by a new key.
+A picture cut or an edit join is always a ``hold`` key followed by a new one; see ``CropKey``.
 """
 from __future__ import annotations
 

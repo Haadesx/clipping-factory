@@ -20,7 +20,7 @@ def W(text, start=0.0, step=0.3, prob=0.9):
 
 
 def source(path, duration=10.0):
-    return Source(id="s1", path=str(path), title="t", creator_id="c", acquisition_method="self_made", sha256="0",
+    return Source(id="s1", path=str(path), title="t", creator_id="c", acquisition_method="self_made", sha256="0" * 64,
                   duration_s=duration, width=2, height=2, fps=25)
 
 

@@ -155,7 +155,8 @@ def tighten(words: list[Word], start: float, end: float, analysis: Analysis, cfg
                 stutter = (i + 1 < len(words) and low(w.text) == low(words[i + 1].text) and low(w.text) in STUTTERS
                            and not ends_sentence(w.text))
                 # Word times are good to a few hundredths; without air on the sides a cut would clip a neighbour.
-                if (is_filler(w.text) or stutter) and room >= 0.08 and i + 1 < len(words):
+                guessed = any(x.timing == "interpolated" for x in words[max(0, i - 1):i + 2])
+                if (is_filler(w.text) or stutter) and room >= 0.08 and i + 1 < len(words) and not guessed:
                     before = min(w.start - prev, cfg.keep_gap_s * 0.55)
                     lead = min(nxt - w.end, cfg.keep_gap_s * 0.45)
                     add(prev + max(before, 0.02), nxt - max(lead, 0.02), "filler" if is_filler(w.text) else "stutter", [i])
@@ -168,7 +169,7 @@ def tighten(words: list[Word], start: float, end: float, analysis: Analysis, cfg
                 continue
             if _laughs(analysis, a - 0.3, b + 0.3):
                 continue
-            if analysis.silences and _silent_share(analysis, a, b) < 0.6:
+            if (analysis.silences or "interpolated" in (words[i].timing, words[i + 1].timing)) and _silent_share(analysis, a, b) < 0.6:
                 continue
             keep = cfg.dramatic_keep_s if _dramatic(words, i, starts) else cfg.keep_gap_s
             if b - a - keep >= 0.12:
@@ -188,4 +189,5 @@ def tighten(words: list[Word], start: float, end: float, analysis: Analysis, cfg
         kept[n:n + 1] = [(x, fa), (fb, y)]
         removed.append((fa / f, fb / f, why))
     left = [w for i, w in enumerate(words) if i not in gone and not is_filler(w.text)]
-    return Edit([Cut(start=a / f, end=b / f) for a, b in kept], left, sorted(removed))
+    why = {b: reason for _, b, reason in removed}
+    return Edit([Cut(start=a / f, end=b / f, reason=why.get(a / f)) for a, b in kept], left, sorted(removed))

@@ -90,7 +90,7 @@ def test_no_kept_word_is_ever_cut_and_pieces_are_whole_frames(fps):
 def test_removal_lands_on_a_nearby_scene_cut():
     ws = say("one thing led to another and then it all fell apart badly.", gaps={5: 1.5})
     a = ws[5].end + 0.22                                  # a cut a few frames after the pause would start being removed
-    ed = tighten(ws, 0.3, ws[-1].end + 0.3, ana(scene_cuts=[a]), CFG, F30)
+    ed = tighten(ws, 0.3, ws[-1].end + 0.3, ana(cuts=[a]), CFG, F30)
     assert abs(ed.cuts[0].end - a) <= 0.5 / 30 + 1e-6
 
 

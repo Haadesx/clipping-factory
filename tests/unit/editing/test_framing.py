@@ -10,7 +10,7 @@ from clipfactory.editing.timeline import Timeline
 
 def plan(words, analysis, style="podcast_clean", profile="shorts", source=None, **kw):
     s = source or src()
-    p = build_plan(cand(words[0].start, words[-1].end, **kw), tr(words), analysis, s, style, profile)
+    p = build_plan(cand(words[0].start, words[-1].end, **kw), tr(words), analysis, s, style, profile, use=None)
     validate(p, s)
     return p
 
@@ -43,7 +43,7 @@ def test_big_move_is_followed_smoothly_and_kept_in_frame():
 def test_camera_cuts_with_the_scene_instead_of_panning():
     a = face(0, 0.1, t1=3.99)
     b = face(1, 0.7, t0=4.0)
-    p = plan(say(LONG), ana(tracks=[a, b], scene_cuts=[4.0]))
+    p = plan(say(LONG), ana(tracks=[a, b], cuts=[4.0]))
     keys = [k for s in p.layouts for k in s.panels[0].keys]
     assert all(k.ease == "hold" for k in keys)
     xs = [(k.out_t, k.box.x) for k in keys]

@@ -20,11 +20,11 @@ def rational_fps(fps: float) -> Fraction:
     return best if abs(float(best) - fps) < 0.02 else Fraction(fps).limit_denominator(1001)
 
 
-def output_fps(source_fps: float, max_fps: float) -> Fraction:
+def output_fps(source_fps: float | Fraction, max_fps: float) -> Fraction:
     """Keep the source rate; halve it when the platform's ceiling is lower."""
     if source_fps < 15 or source_fps > 240:
         return Fraction(30)
-    f = rational_fps(source_fps)
+    f = rational_fps(float(source_fps))
     while float(f) > max_fps + 0.01:
         f /= 2
     return f

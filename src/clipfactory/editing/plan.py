@@ -1,12 +1,12 @@
 """build_plan: everything the renderer needs, decided once and reproducibly."""
 from __future__ import annotations
 
-import hashlib
-import json
 from collections.abc import Callable, Sequence
 
+from clipfactory.core.ids import Stage, meaning_hash
 from clipfactory.core.models import (
     Analysis,
+    AudioPlan,
     Box,
     Candidate,
     CaptionPage,
@@ -15,18 +15,20 @@ from clipfactory.core.models import (
     LayoutSpan,
     Overlay,
     Source,
+    SourceUse,
     Transcript,
 )
 
 from . import fonts
 from .boundaries import clean_words, refine_window, tighten
-from .captions import anchor, block_height, paginate, place
+from .captions import GRIP, anchor, block_height, paginate, place
 from .emphasis import choose, score_words
 from .framing import Camera, face_cover, faces_on_screen, free_y, shots, turns, zoom_steps
 from .styles import Profile, Style, load_profile, load_style
 from .textrules import core, ends_sentence, low
 from .timeline import Timeline, output_fps
 
+STAGE = Stage("plan", 2)     # inputs: candidate, transcript, analysis, source, use, Style, Profile, seed, emphasis
 HOOK_READ_S = 0.30           # seconds per word, as in the BBC subtitle guidance quoted in RETENTION-TARGETS
 HOOK_SETTLE_S = 0.7          # house rule: time to find the card before reading it
 _LEAD = {"none": 1.16, "scrim_left": 1.18, "slam": 1.13, "chapter": 1.18, "tag": 1.42, "paper": 1.16}   # line spacing drawn by ass.py
@@ -35,15 +37,15 @@ DISCLOSURE = "Ad \u00b7 Paid partnership"   # FTC, Disclosures 101: plain words 
 
 
 def build_plan(candidate: Candidate, transcript: Transcript, analysis: Analysis, source: Source, style: str | Style,
-               profile: str | Profile, seed: int = 0, *, emphasis: Sequence[str] = (), disclosure: str | None = None) -> EditPlan:
+               profile: str | Profile, seed: int = 0, *, use: SourceUse | None, emphasis: Sequence[str] = ()) -> EditPlan:
     """Same inputs, same plan. ``emphasis`` is an optional list of words or phrases a model or person marked.
 
-    ``disclosure`` is the on-screen label. Left out, a clip made for a campaign gets the default label:
-    a missing label is the more expensive mistake.
+    ``use`` has no default because it decides the on-screen ad label: a use for a campaign gets the default label
+    when it names none. A missing label is the more expensive mistake.
     """
     prof = load_profile(profile)
     st = load_style(style, prof.aspect)
-    fps = output_fps(source.fps, prof.max_fps)
+    fps = output_fps(source.rate or source.fps, prof.max_fps)
     words = clean_words(transcript.words)
     start, end, i, j, notes = refine_window(candidate, words, sorted(analysis.scene_cuts), source.duration_s, st.tighten)
     edit = tighten(words[i:j], start, min(end, source.duration_s), analysis, st.tighten, fps)
@@ -72,7 +74,7 @@ def build_plan(candidate: Candidate, transcript: Transcript, analysis: Analysis,
         return paginate(cap_words, st, prof, float(tl.fps), tl.duration, moves, calm)
 
     pages: list[CaptionPage] = []
-    label = disclosure or source.meta.get("disclosure") or (DISCLOSURE if source.campaign_id else None)
+    label = (use.disclosure or (DISCLOSURE if use.campaign_id else None)) if use else None
     label_box = _band(prof, prof.safe.top / prof.height, 58 * prof.unit / prof.height)
     lo, hi = prof.safe.top / prof.height, 1 - prof.safe.bottom / prof.height
     if label:
@@ -105,10 +107,13 @@ def build_plan(candidate: Candidate, transcript: Transcript, analysis: Analysis,
         hook = title()
         pages = paged(hook.out_end if hook else 0.0)
         steps += _caption_steps(layouts, analysis, tl, st, prof, lo, hi, hook)
+    for pg in pages:
+        pg.y, grip = _step(steps, (pg.out_start + pg.out_end) / 2)
+        pg.align = GRIP[grip]
     overlays: list[Overlay] = [hook] if hook else []
     overlays += _cards(cap_words, st, prof, tl, min(hook.out_end, 2.5) if hook else 0.0, clear, head, lo)
     if label:
-        overlays.append(Overlay(kind="disclosure", out_start=0, out_end=tl.duration, text=str(label), box=label_box))
+        overlays.append(Overlay(kind="disclosure", out_start=0, out_end=tl.duration, text=label, box=label_box))
     if st.progress:
         overlays.append(Overlay(kind="progress", out_start=0, out_end=tl.duration, box=Box(x=0, y=0, w=1, h=round(6 * prof.unit / prof.height, 6))))
 
@@ -118,9 +123,8 @@ def build_plan(candidate: Candidate, transcript: Transcript, analysis: Analysis,
     plan = EditPlan(
         id="", candidate_id=candidate.id, source_id=source.id, style=st.id, profile=prof.id, out_width=prof.width, out_height=prof.height,
         fps=float(tl.fps), cuts=edit.cuts, layouts=layouts, captions=pages, overlays=overlays, seed=seed, notes=notes,
-        audio={"lufs": prof.lufs, "true_peak": prof.true_peak, "crossfade_ms": st.audio.crossfade_ms, "cleanup": st.audio.cleanup, "caption_y": steps})
-    body = json.dumps({"plan": plan.model_dump(mode="json", exclude={"id"}), "style": st.model_dump(mode="json")}, sort_keys=True)
-    plan.id = "plan_" + hashlib.sha256(body.encode()).hexdigest()[:16]
+        audio=AudioPlan(lufs=prof.lufs, true_peak=prof.true_peak, crossfade_ms=st.audio.crossfade_ms, cleanup=st.audio.cleanup))
+    plan.id = "plan_" + meaning_hash([plan, st])[:16]
     return plan
 
 
