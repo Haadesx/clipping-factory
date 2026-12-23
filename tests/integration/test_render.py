@@ -113,6 +113,19 @@ def test_exact_frames_and_sync_through_cuts(tmp_path, fps, tags, clean):
     assert not [p for p in (tmp_path / "out").iterdir() if p.name.startswith(".")]
 
 
+@pytest.mark.parametrize("fps", [Fraction(30), Fraction(30000, 1001), Fraction(24000, 1001)])
+def test_every_frame_of_a_two_panel_layout_arrives(tmp_path, fps):
+    """Two panels, one with three camera holds: the right frame in both, and none lost at the end."""
+    src = make_source(tmp_path / "s.mkv", fps, 5, [])
+    f, n = float(fps), 97
+    half = Box(x=0, y=0, w=1, h=0.5)
+    whole = Box(x=0, y=0, w=1, h=0.5)                    # the top six bars
+    keys = [CropKey(out_t=k / f, box=whole.model_copy(update={"y": 0.0005 * i}), ease="hold") for i, k in enumerate((0, 41, 78))]
+    p = wide_plan(src, [(20, 20 + n)])
+    p.layouts[0].panels = [Panel(dest=half, keys=keys), Panel(dest=Box(x=0, y=0.5, w=1, h=0.5), keys=[CropKey(out_t=0, box=Box(x=0, y=0.5, w=1, h=0.5), ease="hold")])]
+    assert numbers(frames(R.render(p, src, tmp_path / "o", FAST).path)) == list(range(20, 20 + n))
+
+
 def test_a_moving_crop_goes_where_the_plan_says(tmp_path):
     """The dark/light edge of the flash panel must cross the frame on the smoothstep curve, without whole-pixel steps."""
     src = make_source(tmp_path / "s.mkv", Fraction(30), 3, [0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 2.0])

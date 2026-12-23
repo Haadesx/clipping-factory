@@ -386,14 +386,15 @@ def filtergraph(plan: EditPlan, source: Source, tl: Timeline, first: int, info: 
                     g.append(f"{cut},{crop_chain(m, dw, dh, source.width, source.height, interp)},setsar=1[c{t}_{k}]")
                 else:
                     g.append(_blurred(cut, m, dw, dh, source, f"{t}_{k}", letterbox_y))
-            g.append("".join(f"[c{t}_{k}]" for k in range(len(runs))) + f"concat=n={len(runs)}:v=1:a=0,setpts=N/({rate})/TB[o{t}]")
+            g.append("".join(f"[c{t}_{k}]" for k in range(len(runs))) + f"concat=n={len(runs)}:v=1:a=0,settb=1/({rate}),setpts=N[o{t}]")
         if plain:
             g.append(f"[o{i}_0]null[z{i}]")
         else:
-            g.append(f"color=c=0x{canvas.lstrip('#')}:s={W}x{H}:r={rate}:d={float(Fraction(f1 - f0) / fps):.6f},format=yuv420p[b{i}_0]")
+            # The canvas alone decides how many frames there are: overlay's shortest=1 can drop the last one.
+            g.append(f"color=c=0x{canvas.lstrip('#')}:s={W}x{H}:r={rate},trim=end_frame={f1 - f0},format=yuv420p[b{i}_0]")
             for j, p in enumerate(s.panels):
                 x0, y0 = round(p.dest.x * W / 2) * 2, round(p.dest.y * H / 2) * 2
-                g.append(f"[b{i}_{j}][o{i}_{j}]overlay={x0}:{y0}:shortest=1:format=yuv420[b{i}_{j + 1}]")
+                g.append(f"[b{i}_{j}][o{i}_{j}]overlay={x0}:{y0}:format=yuv420[b{i}_{j + 1}]")
             g.append(f"[b{i}_{len(s.panels)}]setsar=1[z{i}]")
     tags = "setparams=range=tv:color_primaries=bt709:color_trc=bt709:colorspace=bt709"
     g.append("".join(f"[z{i}]" for i in range(len(spans))) + f"concat=n={len(spans)}:v=1:a=0,setpts=N/({rate})/TB,"

@@ -457,7 +457,7 @@ class Camera:
             return None
         mid = shot.screen.box.x + shot.screen.box.w / 2 if shot.screen else 0.5
         x = min(max(mid - w / 2, 0.0), 1 - w)
-        pad = 0.004 if known else cam.w * 2.0            # house rule: a webcam picture is up to five faces wide
+        pad = 0.008 if known else cam.w * 2.0            # house rule: a webcam picture is up to five faces wide
         left, right = cam.x - pad, cam.x + cam.w + pad
         if right <= x or left >= x + w:
             return Box(x=x, y=0, w=w, h=1)
