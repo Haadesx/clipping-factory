@@ -40,6 +40,7 @@ class VideoInfo:
     duration_s: float | None
     interlaced: bool
     hdr: bool
+    rate: Fraction            # what ``fps`` was read from: 30000/1001, not 29.97
 
 
 @dataclass(frozen=True)
@@ -92,11 +93,15 @@ class MediaInfo:
         return out
 
 
-def _rate(txt: str | None) -> float:
+def _fraction(txt: str | None) -> Fraction:
     try:
-        return float(Fraction(txt or "0"))
+        return Fraction(txt or "0")
     except (ValueError, ZeroDivisionError):
-        return 0.0
+        return Fraction(0)
+
+
+def _rate(txt: str | None) -> float:
+    return float(_fraction(txt))
 
 
 def _float(v: Any) -> float | None:
@@ -197,7 +202,8 @@ def probe(path: str | Path, *, timeout: float = 60.0) -> MediaInfo:
             pix_fmt=vs.get("pix_fmt"), start_s=(_float(vs.get("start_time")) or start) - start,
             duration_s=_float(vs.get("duration")),
             interlaced=vs.get("field_order", "progressive") not in ("progressive", "unknown"),
-            hdr=vs.get("color_transfer") in ("smpte2084", "arib-std-b67"))
+            hdr=vs.get("color_transfer") in ("smpte2084", "arib-std-b67"),
+            rate=_fraction(vs.get("avg_frame_rate")) or _fraction(vs.get("r_frame_rate")) or Fraction(30))
         if not (avg or nominal):
             warnings.append("no frame rate recorded; assumed 30")
     audio = tuple(AudioInfo(
@@ -213,6 +219,18 @@ def probe(path: str | Path, *, timeout: float = 60.0) -> MediaInfo:
         warnings.append(f"{len(audio)} audio streams; using the first")
     return MediaInfo(str(p), fmt.get("format_name", ""), duration, size, start, video, audio, offset,
                      tuple(warnings))
+
+
+def source_facts(info: MediaInfo) -> dict[str, Any]:
+    """The fields of ``core.models.Source`` that the file itself decides."""
+    v = info.video
+    if v is None:
+        raise ff.NoStream(f"{Path(info.path).name}: a source needs a picture")
+    steady = not v.vfr and abs(v.fps - v.nominal_fps) < 0.02 * v.nominal_fps
+    rate = Fraction(v.nominal_fps).limit_denominator(1001) if steady else v.rate   # joins and short tails skew the average
+    return {"duration_s": info.duration_s, "width": v.width, "height": v.height, "fps": v.fps, "fps_num": rate.numerator,
+            "fps_den": rate.denominator, "is_vfr": v.vfr, "rotation": v.rotation, "video_start_s": v.start_s,
+            "audio_start_s": info.audio[0].start_s if info.audio else None, "has_audio": info.has_audio}
 
 
 def decodable_until(info: MediaInfo) -> float:

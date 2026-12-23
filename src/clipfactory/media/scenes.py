@@ -1,7 +1,7 @@
 """Shot boundaries and motion, from one pass over small frames.
 
 - Hard cut: a frame change far above its neighbours. Steady motion raises the neighbours too, so it
-  does not trigger.
+  does not trigger. In a still picture a small jump is enough: the next slide often looks much like the last.
 - Flash: the picture returns to what it was, so it is not a cut.
 - Dissolve: the middle frame is the average of the two ends. A pan is not.
 - Fade through black: the cut is where the picture returns.
@@ -22,6 +22,8 @@ W, H = 64, 36
 class SceneConfig:
     min_change: float = 7.0                              # 0-255, mean over the small frame
     ratio: float = 3.2                                   # against the mean of the neighbours
+    still_change: float = 1.2                            # the same two, for a jump in an otherwise still picture
+    still_ratio: float = 15.0
     window_s: float = 0.6
     flash_s: float = 0.25
     dissolve: bool = True
@@ -58,6 +60,7 @@ class SceneDetector:
         self._mean: list[float] = []
         self._back: list[list[float]] = []               # against the frame before a flash would have begun
         self._mix: list[tuple[int, float]] = []          # dissolve midpoints
+        self._steps: dict[int, np.ndarray] = {}          # where the picture jumped, for frames that may be cuts
 
     def push(self, t: float, i420: np.ndarray) -> float:
         """Add a frame. Returns its change from the previous frame (0-255)."""
@@ -71,7 +74,9 @@ class SceneDetector:
         # Only spikes need the comparison further back; look for one within the flash window.
         near = self._change[-self._flash - 1:]
         self._back.append([_dist(f, buf[-1 - j]) for j in range(1, min(self._flash, len(buf) - 1) + 1)]
-                          if max(near) > self.cfg.min_change else [])
+                          if max(near) > self.cfg.still_change else [])
+        if change > self.cfg.still_change and change > 2.5 * float(np.mean(self._change[-9:-1] or [0.0])):
+            self._steps[n] = np.clip(np.abs(f[:H] - buf[-1][:H]) + 0.5, 0, 255).astype(np.uint8)
         buf.append(f)
         if self.cfg.dissolve and n % 2 == 0:
             self._try_dissolve(n)
@@ -106,7 +111,9 @@ class SceneDetector:
         k = max(2, round(c.window_s * self.fps))
         total = uniform_filter1d(x, 2 * k + 1, mode="reflect") * (2 * k + 1)
         around = (total - x) / (2 * k)
-        spike = (x > c.min_change) & (x > c.ratio * np.maximum(around, 0.6)) & (x >= maximum_filter1d(x, 3))
+        spike = (x > c.min_change) & (x > c.ratio * np.maximum(around, 0.6))
+        spike |= (x > c.still_change) & (x > c.still_ratio * np.maximum(around, 0.05))
+        spike &= x >= maximum_filter1d(x, 3)
         picks: list[tuple[int, float]] = []
         skip_until = -1
         for i in np.flatnonzero(spike):
@@ -139,6 +146,10 @@ class SceneDetector:
             else:
                 out.append((i, s))
         return [round(self.times[i], 4) for i, _ in out]
+
+    def step(self, cut: float) -> np.ndarray | None:
+        """How much each part of the picture (64x36) jumped at a cut from ``finish``. None for a fade or dissolve."""
+        return self._steps.get(int(np.searchsorted(np.asarray(self.times), cut - 1e-3)))
 
     def motion(self, hop_s: float, cuts: list[float]) -> np.ndarray:
         """0..1 per hop: mean luma change per 1/30 s, times 20, with cut frames left out."""

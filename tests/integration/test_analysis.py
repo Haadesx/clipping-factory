@@ -1,4 +1,5 @@
 """The transcribe and analyse stages on self-made films with known truth. Needs scripts/fetch_models.py --group test."""
+import hashlib
 import sys
 from pathlib import Path
 
@@ -22,13 +23,13 @@ from media_fixtures import (  # noqa: E402
     wer,
 )
 
-from clipfactory.core.models import Source  # noqa: E402
+from clipfactory.core.models import SIGNALS, Source  # noqa: E402
 from clipfactory.media import analyse as an  # noqa: E402
 from clipfactory.media import asr  # noqa: E402
 from clipfactory.media.asr import PARAKEET, AsrConfig  # noqa: E402
 from clipfactory.media.audio import Pcm  # noqa: E402
 from clipfactory.media.diarize import error_rate  # noqa: E402
-from clipfactory.media.probe import probe  # noqa: E402
+from clipfactory.media.probe import probe, source_facts  # noqa: E402
 
 MODELS = models_dir()
 YUNET = MODELS / "face_detection_yunet_2023mar.onnx"
@@ -41,8 +42,8 @@ FPS = 25
 
 def source(path, sid):
     i = probe(path)
-    return Source(id=sid, path=str(path), title=sid, creator_id="self", acquisition_method="self_made", sha256=sid,
-                  duration_s=i.duration_s, width=i.video.width, height=i.video.height, fps=i.video.fps, has_audio=i.has_audio)
+    return Source(id=sid, path=str(path), title=sid, creator_id="self", acquisition_method="self_made", sha256=hashlib.sha256(sid.encode()).hexdigest(),
+                  **source_facts(i))
 
 
 def iou(a, b):
@@ -161,9 +162,10 @@ def test_every_face_gets_the_right_voice(interview, result):
 @needs_faces
 def test_signals_share_a_clock_and_a_length(result):
     a = result["a"]
-    assert {s.name for s in a.signals} == {"loudness", "energy", "excitement", "laughter", "speech", "speech_rate", "motion", "faces", "facecam"}
+    assert {s.name for s in a.signals} == {"loudness", "energy", "excitement", "laughter", "speech", "speech_rate", "motion", "faces"}
     assert len({len(s.values) for s in a.signals}) == 1 and {s.hop_s for s in a.signals} == {0.25}
-    assert max(a.signal("laughter").values) < 0.3 and max(a.signal("facecam").values) == 0
+    assert max(a.signal("laughter").values) < 0.3 and all(s.method and s.name in SIGNALS for s in a.signals)
+    assert not a.regions and {s.kind for s in a.shots} <= {"talking_head", "two_shot", "wide"} and {t.speaker for t in a.turns} == set(result["tr"].speakers)
     assert 2 < np.median([v for v in a.signal("speech_rate").values if v]) < 8
     assert result["report"].skipped == [] and result["report"].audio_fingerprint.startswith("cfa1:")
 
@@ -275,9 +277,9 @@ def test_facecam_over_gameplay(tmp_path):
     path = encode(tmp_path / "game.mp4", frames(), FPS)
     a, rep = an.analyse_detailed(source(path, "game"), {"threads": 2, "models_dir": MODELS, "work_dir": tmp_path})
     assert rep.skipped == ["audio: the file has none"]
-    window = [t for t in a.tracks if t.kind == "object"]
-    assert len(window) == 1 and max(a.signal("facecam").values) >= 0.7
-    b = window[0].points[0].box
+    window = [x for x in a.regions if x.kind == "facecam"]
+    assert len(window) == 1 and window[0].conf >= 0.7 and [x.kind for x in a.shots] == ["gameplay_facecam"]
+    b = window[0].box
     print(f"measured: facecam window IoU {iou((b.x, b.y, b.w, b.h), (cam[0] / 1280, cam[1] / 720, cam[2] / 1280, cam[3] / 720)):.3f}")
     assert iou((b.x, b.y, b.w, b.h), (cam[0] / 1280, cam[1] / 720, cam[2] / 1280, cam[3] / 720)) > 0.85
     assert len([t for t in a.tracks if t.kind == "face"]) == 1
