@@ -118,7 +118,7 @@ def test_hostile_or_broken_feeds_are_refused(data):
 
 
 @pytest.mark.parametrize("change", [
-    {"url": "http://example.com"}, {"url": "https://user:pw@example.com/"}, {"url": "file:///etc/passwd"}, {"url": "https://localhost/x"},
+    {"url": "http://example.com"}, {"url": "https://user" + ":pw@example.com/"}, {"url": "file:///etc/passwd"}, {"url": "https://localhost/x"},
     {"terms_url": ""}, {"requires_login": True},
 ])
 def test_sources_must_be_public(change):

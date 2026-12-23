@@ -1,0 +1,4602 @@
+{
+ "creators": [
+  {
+   "id": "nanashi_ink",
+   "name": "Nanashi Ink (774inc.) talents",
+   "niche": "VTuber agency (JP)",
+   "links": [
+    "https://www.774.ai/"
+   ],
+   "notes": "JP text is authoritative."
+  },
+  {
+   "id": "pictoria",
+   "name": "Pictoria VTubers",
+   "niche": "VTuber agency (JP)",
+   "links": [
+    "https://pictoria-share.wraptas.site/be6cf5bd13e54628ba97ff645e444a63"
+   ],
+   "notes": "platforms lists only where revenue is allowed. Unmonetised posting is also allowed on Niconico, Bilibili, X, TikTok, Facebook and Instagram."
+  },
+  {
+   "id": "dorokusa",
+   "name": "DOROKUSA (Junichi Kato's agency, group channel)",
+   "niche": "Streamer agency (JP)",
+   "links": [
+    "https://dorokusa.co.jp/",
+    "https://www.youtube.com/@DOROKUSA0509"
+   ],
+   "notes": null
+  },
+  {
+   "id": "bakumatsu_shishi",
+   "name": "Bakumatsu Shishi",
+   "niche": "Game streamers (JP)",
+   "links": [
+    "https://bakuon.xsrv.jp/",
+    "https://www.twitch.tv/bakumatsu_shishi"
+   ],
+   "notes": null
+  },
+  {
+   "id": "araki",
+   "name": "Araki",
+   "niche": "Singer and livestreamer (JP)",
+   "links": [
+    "https://araki-live.jp/"
+   ],
+   "notes": null
+  },
+  {
+   "id": "react_mikai",
+   "name": "Re:AcT talents",
+   "niche": "VTuber agency (JP)",
+   "links": [
+    "https://www.v-react.com/"
+   ],
+   "notes": "Page is over three years old: re-check before relying on it."
+  },
+  {
+   "id": "noripro",
+   "name": "Noripro talents (except where a talent rule bans clips)",
+   "niche": "VTuber agency (JP)",
+   "links": [
+    "https://noripro.jp/"
+   ],
+   "notes": null
+  },
+  {
+   "id": "stellive",
+   "name": "StelLive talents",
+   "niche": "VTuber agency (KR)",
+   "links": [
+    "https://stellive.me/"
+   ],
+   "notes": null
+  },
+  {
+   "id": "hololive",
+   "name": "hololive production talents (COVER)",
+   "niche": "VTuber agency (JP/EN/ID)",
+   "links": [
+    "https://hololivepro.com/en/terms/"
+   ],
+   "notes": "allows_monetization is true for hobbyists only. Treat as blocked for a business."
+  },
+  {
+   "id": "qvers",
+   "name": "Qvers talents",
+   "niche": "VTuber agency (KR)",
+   "links": [
+    "https://www.qvers.co.kr/"
+   ],
+   "notes": null
+  },
+  {
+   "id": "nijisanji",
+   "name": "NIJISANJI livers (ANYCOLOR)",
+   "niche": "VTuber agency (JP/EN)",
+   "links": [
+    "https://www.anycolor.co.jp/guidelines/en/"
+   ],
+   "notes": null
+  },
+  {
+   "id": "phase_connect",
+   "name": "Phase Connect talents",
+   "niche": "VTuber agency (EN)",
+   "links": [
+    "https://phase-connect.com/?p=316"
+   ],
+   "notes": null
+  },
+  {
+   "id": "vspo",
+   "name": "VSPO! members",
+   "niche": "VTuber agency (JP/EN)",
+   "links": [
+    "https://vspo.jp/guide/"
+   ],
+   "notes": "Monetisation is possible only for approved channels inside non-profit scope."
+  },
+  {
+   "id": "hiroyuki",
+   "name": "Hiroyuki (Nishimura)",
+   "niche": "Talk streamer (JP)",
+   "links": [
+    "https://realsound.jp/tech/2021/05/post-763732.html"
+   ],
+   "notes": null
+  },
+  {
+   "id": "asmongold",
+   "name": "Asmongold",
+   "niche": "MMO, reacts, news",
+   "links": [
+    "https://www.twitch.tv/zackrawrr",
+    "https://www.youtube.com/@AsmonTV"
+   ],
+   "notes": null
+  },
+  {
+   "id": "caseoh",
+   "name": "CaseOh",
+   "niche": "Gaming, horror",
+   "links": [
+    "https://www.twitch.tv/caseoh_",
+    "https://www.youtube.com/@caseoh_"
+   ],
+   "notes": null
+  },
+  {
+   "id": "adin_ross",
+   "name": "Adin Ross",
+   "niche": "IRL, boxing, casino",
+   "links": [
+    "https://kick.com/adinross"
+   ],
+   "notes": null
+  },
+  {
+   "id": "ludwig",
+   "name": "Ludwig",
+   "niche": "Variety, events",
+   "links": [
+    "https://www.youtube.com/@ludwig"
+   ],
+   "notes": null
+  },
+  {
+   "id": "moistcr1tikal",
+   "name": "MoistCr1TiKaL (penguinz0)",
+   "niche": "Commentary",
+   "links": [
+    "https://www.youtube.com/@penguinz0"
+   ],
+   "notes": null
+  },
+  {
+   "id": "northernlion",
+   "name": "Northernlion",
+   "niche": "Variety gaming",
+   "links": [
+    "https://www.youtube.com/@Northernlion"
+   ],
+   "notes": null
+  },
+  {
+   "id": "valkyrae",
+   "name": "Valkyrae",
+   "niche": "Variety, IRL",
+   "links": [
+    "https://www.twitch.tv/valkyrae"
+   ],
+   "notes": null
+  },
+  {
+   "id": "pokimane",
+   "name": "Pokimane",
+   "niche": "Just chatting",
+   "links": [
+    "https://www.twitch.tv/pokimane"
+   ],
+   "notes": null
+  },
+  {
+   "id": "ninja",
+   "name": "Ninja",
+   "niche": "Fortnite",
+   "links": [
+    "https://www.twitch.tv/ninja"
+   ],
+   "notes": null
+  },
+  {
+   "id": "kai_cenat",
+   "name": "Kai Cenat",
+   "niche": "Marathons, IRL, events",
+   "links": [
+    "https://www.twitch.tv/kaicenat"
+   ],
+   "notes": null
+  },
+  {
+   "id": "xqc",
+   "name": "xQc",
+   "niche": "Reacts, GTA RP, casino",
+   "links": [
+    "https://www.twitch.tv/xqc",
+    "https://kick.com/xqc",
+    "https://www.youtube.com/@xQcOW"
+   ],
+   "notes": null
+  },
+  {
+   "id": "hasanabi",
+   "name": "HasanAbi",
+   "niche": "Political commentary, reacts",
+   "links": [
+    "https://www.twitch.tv/hasanabi"
+   ],
+   "notes": null
+  },
+  {
+   "id": "vshojo",
+   "name": "VShojo (closed) and former talents",
+   "niche": "VTuber agency (EN)",
+   "links": [
+    "https://www.vshojo.com/legal"
+   ],
+   "notes": null
+  },
+  {
+   "id": "core_group",
+   "name": "CORE (Stable Ronaldo, Lacy, Marlon, Adapt, JasonTheWeen, Silky)",
+   "niche": "Streamer group",
+   "links": [
+    "https://www.youtube.com/@createownruneverything"
+   ],
+   "notes": null
+  },
+  {
+   "id": "stable_ronaldo",
+   "name": "Stable Ronaldo",
+   "niche": "Just chatting, Fortnite",
+   "links": [
+    "https://www.twitch.tv/stableronaldo"
+   ],
+   "notes": null
+  },
+  {
+   "id": "lacy",
+   "name": "Lacy",
+   "niche": "Just chatting, gaming",
+   "links": [
+    "https://www.twitch.tv/lacy"
+   ],
+   "notes": null
+  },
+  {
+   "id": "plaqueboymax",
+   "name": "PlaqueBoyMax",
+   "niche": "Music, IRL",
+   "links": [
+    "https://www.twitch.tv/plaqueboymax"
+   ],
+   "notes": null
+  },
+  {
+   "id": "ishowspeed",
+   "name": "IShowSpeed",
+   "niche": "IRL, football",
+   "links": [
+    "https://www.youtube.com/@IShowSpeed"
+   ],
+   "notes": null
+  },
+  {
+   "id": "jynxzi",
+   "name": "Jynxzi",
+   "niche": "Siege, Fortnite",
+   "links": [
+    "https://www.twitch.tv/jynxzi",
+    "https://www.youtube.com/@Jynxzi"
+   ],
+   "notes": null
+  },
+  {
+   "id": "emiru",
+   "name": "Emiru",
+   "niche": "Cosplay, variety",
+   "links": [
+    "https://www.twitch.tv/emiru"
+   ],
+   "notes": null
+  },
+  {
+   "id": "clavicular",
+   "name": "Clavicular",
+   "niche": "Looksmaxxing, IRL",
+   "links": [
+    "https://kick.com/clavicular"
+   ],
+   "notes": null
+  },
+  {
+   "id": "n3on",
+   "name": "N3on",
+   "niche": "IRL, casino",
+   "links": [
+    "https://kick.com/n3on"
+   ],
+   "notes": null
+  },
+  {
+   "id": "futon_chan",
+   "name": "Futon-chan",
+   "niche": "Variety (JP)",
+   "links": [
+    "https://www.youtube.com/@FutonchanCH_"
+   ],
+   "notes": null
+  },
+  {
+   "id": "inuyama_tamaki",
+   "name": "Inuyama Tamaki (Noripro)",
+   "niche": "VTuber (JP)",
+   "links": [
+    "https://noripro.jp/fanart/"
+   ],
+   "notes": null
+  },
+  {
+   "id": "shroud",
+   "name": "shroud",
+   "niche": null,
+   "links": [],
+   "notes": "No grant recorded. One general search, no official or reported clip policy. Treat as no permission."
+  },
+  {
+   "id": "tarik",
+   "name": "tarik",
+   "niche": null,
+   "links": [],
+   "notes": "No grant recorded. One general search, no official or reported clip policy. Treat as no permission."
+  },
+  {
+   "id": "ddg",
+   "name": "DDG",
+   "niche": null,
+   "links": [],
+   "notes": "No grant recorded. Two general searches, no official or reported clip policy. Treat as no permission."
+  },
+  {
+   "id": "jerma985",
+   "name": "Jerma985",
+   "niche": null,
+   "links": [],
+   "notes": "No grant recorded. Two searches. Large fan archive channels exist; no permission statement was found, and their existence proves nothing. Treat as no permission."
+  },
+  {
+   "id": "dream_mcyt",
+   "name": "Dream and MCYT creators",
+   "niche": null,
+   "links": [],
+   "notes": "No grant recorded. One search. A community 'boundaries' list exists on Tumblr but could not be opened; it would be second-hand anyway. Treat as no permission."
+  },
+  {
+   "id": "game_valve",
+   "name": "Valve (Dota 2, Counter-Strike, TF2, Portal, Half-Life, Deadlock)",
+   "niche": "game publisher",
+   "links": [
+    "https://store.steampowered.com/video_policy"
+   ],
+   "notes": null
+  },
+  {
+   "id": "game_minecraft",
+   "name": "Minecraft (Mojang / Microsoft)",
+   "niche": "game publisher",
+   "links": [
+    "https://www.minecraft.net/en-us/usage-guidelines"
+   ],
+   "notes": null
+  },
+  {
+   "id": "game_ea",
+   "name": "Electronic Arts (Apex Legends, EA SPORTS FC, Battlefield, The Sims, Madden)",
+   "niche": "game publisher",
+   "links": [
+    "https://help.ea.com/en/articles/security-and-rules/ea-content-policy/"
+   ],
+   "notes": null
+  },
+  {
+   "id": "game_capcom",
+   "name": "Capcom (Street Fighter, Resident Evil, Monster Hunter)",
+   "niche": "game publisher",
+   "links": [
+    "https://www.capcom.com/video-policy"
+   ],
+   "notes": null
+  },
+  {
+   "id": "game_ubisoft",
+   "name": "Ubisoft (Rainbow Six Siege, Assassin's Creed, Far Cry)",
+   "niche": "game publisher",
+   "links": [
+    "https://www.ubisoft.com/legal/documents/VideoPolicy/en-US"
+   ],
+   "notes": null
+  },
+  {
+   "id": "game_cdpr",
+   "name": "CD PROJEKT RED (The Witcher, Cyberpunk 2077, GWENT)",
+   "niche": "game publisher",
+   "links": [
+    "https://cdprojektred.com/fan-content/"
+   ],
+   "notes": null
+  },
+  {
+   "id": "game_larian",
+   "name": "Larian Studios (Divinity series; NOT Baldur's Gate 3)",
+   "niche": "game publisher",
+   "links": [
+    "https://larian.com/fan-content-policy",
+    "https://baldursgate3.game/bg3-fan-content-terms/"
+   ],
+   "notes": null
+  },
+  {
+   "id": "game_xbox",
+   "name": "Xbox Game Studios (Halo, Forza, Age of Empires; not Minecraft)",
+   "niche": "game publisher",
+   "links": [
+    "https://www.xbox.com/en-US/developers/rules"
+   ],
+   "notes": null
+  },
+  {
+   "id": "game_bethesda",
+   "name": "Bethesda (Fallout, The Elder Scrolls, DOOM)",
+   "niche": "game publisher",
+   "links": [
+    "https://bethesda.net/en-US/news/bethesda-video-policy"
+   ],
+   "notes": null
+  },
+  {
+   "id": "game_epic",
+   "name": "Epic Games (Fortnite, Rocket League, Unreal)",
+   "niche": "game publisher",
+   "links": [
+    "https://legal.epicgames.com/epicgames/fan-art-policy"
+   ],
+   "notes": "Usable by an individual for ad revenue; unclear for a clipping business."
+  },
+  {
+   "id": "game_riot",
+   "name": "Riot Games (League of Legends, VALORANT, TFT)",
+   "niche": "game publisher",
+   "links": [
+    "https://www.riotgames.com/en/legal"
+   ],
+   "notes": null
+  },
+  {
+   "id": "game_nintendo",
+   "name": "Nintendo",
+   "niche": "game publisher",
+   "links": [
+    "https://www.nintendo.co.jp/networkservice_guideline/en/index.html"
+   ],
+   "notes": null
+  },
+  {
+   "id": "game_sega",
+   "name": "SEGA / ATLUS",
+   "niche": "game publisher",
+   "links": [
+    "https://support.sega.com/hc/articles/44194402112529"
+   ],
+   "notes": null
+  },
+  {
+   "id": "game_fromsoftware",
+   "name": "FromSoftware (ELDEN RING, Armored Core)",
+   "niche": "game publisher",
+   "links": [
+    "https://www.fromsoftware.jp/jp/guidelines_video.html"
+   ],
+   "notes": null
+  },
+  {
+   "id": "game_rockstar",
+   "name": "Rockstar Games / Take-Two (GTA, Red Dead)",
+   "niche": "game publisher",
+   "links": [
+    "https://support.rockstargames.com/articles/200153756/Policy-on-posting-copyrighted-Rockstar-Games-material"
+   ],
+   "notes": null
+  },
+  {
+   "id": "game_blizzard",
+   "name": "Blizzard Entertainment (WoW, Overwatch, Diablo, Hearthstone)",
+   "niche": "game publisher",
+   "links": [
+    "https://www.blizzard.com/en-us/legal/dd76b654-f2c4-4aaa-ba49-ca3122de2376/blizzard-video-policy"
+   ],
+   "notes": null
+  },
+  {
+   "id": "game_2k",
+   "name": "2K (NBA 2K, Borderlands, Civilization)",
+   "niche": "game publisher",
+   "links": [
+    "https://support.2k.com/hc/en-us/articles/39677413315603-Content-Creator-and-Streamer-Guidelines"
+   ],
+   "notes": null
+  },
+  {
+   "id": "game_bandai_namco_us",
+   "name": "Bandai Namco Entertainment America (ELDEN RING publisher outside Japan, TEKKEN)",
+   "niche": "game publisher",
+   "links": [
+    "https://bandainamcoent.com/legal/community-events/content-creator-guidelines"
+   ],
+   "notes": null
+  },
+  {
+   "id": "game_sony",
+   "name": "Sony Interactive Entertainment (first-party PlayStation titles)",
+   "niche": "game publisher",
+   "links": [
+    "https://playstation.com/cs-cz/legal/software-usage-terms"
+   ],
+   "notes": null
+  },
+  {
+   "id": "inst_nasa",
+   "name": "NASA (images, audio, video)",
+   "niche": "space / science",
+   "links": [
+    "https://www.nasa.gov/nasa-brand-center/images-and-media/"
+   ],
+   "notes": null
+  },
+  {
+   "id": "inst_dvids",
+   "name": "DVIDS / US Department of War visual information",
+   "niche": "military",
+   "links": [
+    "https://www.dvidshub.net/about/copyright"
+   ],
+   "notes": null
+  },
+  {
+   "id": "inst_whitehouse",
+   "name": "The White House (whitehouse.gov)",
+   "niche": "politics",
+   "links": [
+    "https://www.whitehouse.gov/copyright/"
+   ],
+   "notes": null
+  },
+  {
+   "id": "inst_noaa_ocean",
+   "name": "NOAA Ocean Exploration Video Portal",
+   "niche": "nature / science",
+   "links": [
+    "https://oceanexplorer.noaa.gov/about/media-kit/",
+    "https://www.ncei.noaa.gov/access/ocean-exploration/video/"
+   ],
+   "notes": null
+  },
+  {
+   "id": "inst_voa",
+   "name": "Voice of America",
+   "niche": "news",
+   "links": [
+    "https://www.voanews.com/p/5338.html"
+   ],
+   "notes": null
+  },
+  {
+   "id": "inst_us_senate",
+   "name": "US Senate floor and hearing recordings (official Senate/NARA copies)",
+   "niche": "politics",
+   "links": [
+    "https://www.archives.gov/files/legislative/research/getting-started/senate-video-agreement.pdf"
+   ],
+   "notes": null
+  },
+  {
+   "id": "inst_us_house",
+   "name": "US House floor coverage (House Recording Studio)",
+   "niche": "politics",
+   "links": [
+    "https://clerk.house.gov/legislative/house-rules.pdf",
+    "https://www.congress.gov/crs-product/R44665"
+   ],
+   "notes": null
+  },
+  {
+   "id": "inst_cspan",
+   "name": "C-SPAN",
+   "niche": "politics",
+   "links": [
+    "https://www.c-span.org/about/copyrightsAndLicensing/",
+    "https://www.c-span.org/classroom/copyright/"
+   ],
+   "notes": null
+  },
+  {
+   "id": "inst_prelinger",
+   "name": "Prelinger Archives (on Internet Archive)",
+   "niche": "vintage film",
+   "links": [
+    "https://help.archive.org/help/prelinger-archive/"
+   ],
+   "notes": null
+  },
+  {
+   "id": "inst_internet_archive",
+   "name": "Internet Archive (all other items)",
+   "niche": "archive",
+   "links": [
+    "https://help.archive.org/help/rights/"
+   ],
+   "notes": null
+  },
+  {
+   "id": "inst_wikimedia_commons",
+   "name": "Wikimedia Commons",
+   "niche": "media repository",
+   "links": [
+    "https://commons.wikimedia.org/wiki/Commons:Reusing_content_outside_Wikimedia"
+   ],
+   "notes": null
+  },
+  {
+   "id": "cc_blender_studio",
+   "name": "Blender Studio open films (Sintel, Spring, Charge, Sprite Fright, Wing It!, Singularity)",
+   "niche": "animation",
+   "links": [
+    "https://studio.blender.org/remixing/"
+   ],
+   "notes": null
+  },
+  {
+   "id": "cc_fosdem",
+   "name": "FOSDEM talk recordings",
+   "niche": "software talks",
+   "links": [
+    "https://video.fosdem.org"
+   ],
+   "notes": null
+  },
+  {
+   "id": "cc_media_ccc",
+   "name": "Chaos Computer Club streams/recordings (media.ccc.de)",
+   "niche": "security / tech talks",
+   "links": [
+    "https://streaming.media.ccc.de/cor/about"
+   ],
+   "notes": null
+  },
+  {
+   "id": "cc_esa_hubble",
+   "name": "ESA/Hubble videos (also check ESA/Webb)",
+   "niche": "space",
+   "links": [
+    "https://esahubble.org/copyright/",
+    "https://esawebb.org/copyright"
+   ],
+   "notes": null
+  },
+  {
+   "id": "cc_eso",
+   "name": "European Southern Observatory videos",
+   "niche": "space",
+   "links": [
+    "https://elt.eso.org/public/copyright/"
+   ],
+   "notes": null
+  },
+  {
+   "id": "cc_osi_deep_dive_ai",
+   "name": "Deep Dive: AI (Open Source Initiative podcast)",
+   "niche": "AI / software podcast",
+   "links": [
+    "https://opensource.org/feed/podcast/deep-dive-ai/"
+   ],
+   "notes": "The only interview podcast found with a verified CC BY licence."
+  },
+  {
+   "id": "show_huberman_lab",
+   "name": "Huberman Lab / Scicomm Media (also Perform, David Senra)",
+   "niche": "health podcast",
+   "links": [
+    "https://www.scicommedia.com/copyright-guidelines/",
+    "https://www.hubermanlab.com"
+   ],
+   "notes": null
+  },
+  {
+   "id": "show_lex_fridman",
+   "name": "Lex Fridman Podcast",
+   "niche": "interview podcast",
+   "links": [
+    "https://lexfridman.com/podcast-clips/"
+   ],
+   "notes": null
+  },
+  {
+   "id": "show_joe_rogan",
+   "name": "The Joe Rogan Experience",
+   "niche": "interview podcast",
+   "links": [],
+   "notes": null
+  },
+  {
+   "id": "show_diary_of_a_ceo",
+   "name": "The Diary Of A CEO (Steven Bartlett / Flight Story)",
+   "niche": "business podcast",
+   "links": [
+    "https://www.thediary.com/pages/terms-conditions"
+   ],
+   "notes": null
+  },
+  {
+   "id": "show_all_in",
+   "name": "All-In Podcast",
+   "niche": "business / tech podcast",
+   "links": [
+    "https://allin.com/terms",
+    "https://allin.com/about"
+   ],
+   "notes": null
+  },
+  {
+   "id": "show_modern_wisdom",
+   "name": "Modern Wisdom (Chris Williamson)",
+   "niche": "interview podcast",
+   "links": [],
+   "notes": null
+  },
+  {
+   "id": "show_theo_von",
+   "name": "This Past Weekend w/ Theo Von",
+   "niche": "comedy podcast",
+   "links": [
+    "https://podcasts.apple.com/us/podcast/id1190981360"
+   ],
+   "notes": null
+  },
+  {
+   "id": "show_critical_role",
+   "name": "Critical Role",
+   "niche": "tabletop RPG show",
+   "links": [
+    "https://critrole.com/critical-role-content-policy/"
+   ],
+   "notes": "Closest thing found to a mainstream show that lets fans monetise excerpts."
+  },
+  {
+   "id": "show_twit",
+   "name": "TWiT.tv network (This Week in Tech, Security Now, MacBreak Weekly)",
+   "niche": "tech podcasts",
+   "links": [
+    "https://twit.tv/about/license"
+   ],
+   "notes": null
+  },
+  {
+   "id": "show_ted",
+   "name": "TED Talks",
+   "niche": "talks",
+   "links": [
+    "https://www.ted.com/about/programs-initiatives/ted-talks/ted-talks-usage-policy"
+   ],
+   "notes": null
+  },
+  {
+   "id": "show_mit_ocw",
+   "name": "MIT OpenCourseWare",
+   "niche": "lectures",
+   "links": [
+    "https://ocw.mit.edu/pages/privacy-and-terms-of-use/"
+   ],
+   "notes": null
+  },
+  {
+   "id": "show_oxford_podcasts",
+   "name": "University of Oxford Podcasts",
+   "niche": "lectures",
+   "links": [
+    "https://podcasts.ox.ac.uk/copyright"
+   ],
+   "notes": null
+  },
+  {
+   "id": "show_80000_hours",
+   "name": "80,000 Hours Podcast",
+   "niche": "AI / policy interviews",
+   "links": [
+    "https://80000hours.org/podcast"
+   ],
+   "notes": null
+  },
+  {
+   "id": "show_changelog",
+   "name": "The Changelog",
+   "niche": "software podcast",
+   "links": [
+    "https://changelog.com/terms"
+   ],
+   "notes": null
+  },
+  {
+   "id": "edu_3blue1brown",
+   "name": "3Blue1Brown",
+   "niche": "maths education",
+   "links": [
+    "https://3blue1brown.com/faq"
+   ],
+   "notes": null
+  },
+  {
+   "id": "edu_tom_scott",
+   "name": "Tom Scott",
+   "niche": "education",
+   "links": [
+    "https://tomscott.com/contact/licensing"
+   ],
+   "notes": null
+  },
+  {
+   "id": "edu_james_hoffmann",
+   "name": "James Hoffmann",
+   "niche": "coffee / education",
+   "links": [
+    "https://www.jameshoffmann.co.uk/licensing-or-using-videos"
+   ],
+   "notes": null
+  },
+  {
+   "id": "edu_the_b1m",
+   "name": "The B1M",
+   "niche": "construction / engineering",
+   "links": [
+    "https://www.theb1m.com/guidelines-for-sharing"
+   ],
+   "notes": null
+  }
+ ],
+ "grants": [
+  {
+   "id": "grant_nanashi_ink_20261223",
+   "creator_id": "nanashi_ink",
+   "permission": "commercial_authorized",
+   "platforms": [
+    "*"
+   ],
+   "allows_monetization": true,
+   "allows_automation": null,
+   "allows_editing": true,
+   "campaign_id": null,
+   "territory": [
+    "*"
+   ],
+   "third_party_content": "Guideline covers only what the rights holder owns. Game footage, music, collaborators and reacted videos need their own clearance.",
+   "restrictions": [
+    "Source URL and title at the top of the description",
+    "No posting before the source VOD is public",
+    "No new clips once the source is private",
+    "Members-only and paid content excluded",
+    "No Content ID registration",
+    "No paywalled clips",
+    "Transferred or independent talents follow their new owner's rules",
+    "Licence may be stopped at any time"
+   ],
+   "evidence": [
+    {
+     "url": "https://www.774.ai/guideline",
+     "quote": "作成した制作物を公開するにあたって、広告や投げ銭機能といったプラットフォーム上のシステムを利用して金銭的利益を得ること。",
+     "note": "Art. 3(1)(5), listed among acts the company licenses non-exclusively. 'User' is defined to include corporations (法人).",
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "high"
+    },
+    {
+     "url": "https://www.774.ai/guideline",
+     "quote": "YouTube、ニコニコ動画その他の動画共有サイトが提供するパートナープログラムやクリエイタープログラム等を活用した広告収益を含むいわゆる収益化機能をご利用頂いて問題ございません。",
+     "note": "Clip section on monetisation.",
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "high"
+    }
+   ],
+   "valid_from": "2026-08-14",
+   "expires_on": null,
+   "revalidate_after_days": 30,
+   "human_confirmed": false
+  },
+  {
+   "id": "grant_pictoria_20261223",
+   "creator_id": "pictoria",
+   "permission": "commercial_authorized",
+   "platforms": [
+    "youtube"
+   ],
+   "allows_monetization": true,
+   "allows_automation": null,
+   "allows_editing": true,
+   "campaign_id": null,
+   "territory": [
+    "*"
+   ],
+   "third_party_content": "Guideline covers only what the rights holder owns. Game footage, music, collaborators and reacted videos need their own clearance.",
+   "restrictions": [
+    "Revenue on YouTube only; posting elsewhere must be unmonetised",
+    "Only the listed affiliated streamers; former talents prohibited",
+    "'Clipped' in channel name, account name or title",
+    "Source link in description",
+    "No mixing with non-eligible videos",
+    "No clips advertising third parties",
+    "No singing content",
+    "No Content ID registration"
+   ],
+   "evidence": [
+    {
+     "url": "https://pictoria-share.wraptas.site/be6cf5bd13e54628ba97ff645e444a63",
+     "quote": "However, only YouTube allows the generation of revenue from clipped videos.",
+     "note": "Niconico, Bilibili, X, TikTok, Facebook and Instagram are listed as non-monetizable.",
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "high"
+    },
+    {
+     "url": "https://pictoria-share.wraptas.site/be6cf5bd13e54628ba97ff645e444a63",
+     "quote": "The Company grants permission to create and publish clipped videos that comply with these Guidelines.",
+     "note": null,
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "high"
+    }
+   ],
+   "valid_from": "2025-11-04",
+   "expires_on": null,
+   "revalidate_after_days": 30,
+   "human_confirmed": false
+  },
+  {
+   "id": "grant_dorokusa_20261223",
+   "creator_id": "dorokusa",
+   "permission": "commercial_authorized",
+   "platforms": [
+    "*"
+   ],
+   "allows_monetization": true,
+   "allows_automation": null,
+   "allows_editing": true,
+   "campaign_id": null,
+   "territory": [
+    "*"
+   ],
+   "third_party_content": "Guideline covers only what the rights holder owns. Game footage, music, collaborators and reacted videos need their own clearance. Rights-holder claims from 'KADOKAWA Creator Support Program' are expected and must not be disputed.",
+   "restrictions": [
+    "Only content on the YouTube channel 'DOROKUSA'; member streamers' own content is excluded",
+    "Register the clip channel's contact details with KADOKAWA before posting on YouTube",
+    "Monetising needs YouTube Partner Program membership plus a KADOKAWA CSP (MCN) contract; a rights fee and a service fee come out of YouTube revenue",
+    "Mandatory credit block with source URL and work ID",
+    "No raw cuts lacking creativity",
+    "No Content ID registration",
+    "No clips made to promote third-party products",
+    "Paid or membership content excluded or limited",
+    "May be told to take a clip down without a reason",
+    "Permission can change or end without notice"
+   ],
+   "evidence": [
+    {
+     "url": "https://www.youtube.com/post/UgkxD_vDxTCcPmpMBxSstXyOmTjqQyH1ldPF",
+     "quote": "YouTubeを含む各種SNSが提供している収益化プログラム（別途視聴に費用が必要なものを除く）を通じて、切り抜き動画を収益化することも可能です。",
+     "note": "Section 4, monetisation.",
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "high"
+    },
+    {
+     "url": "https://news.denfaminicogamer.jp/news/2611022j",
+     "quote": "切り抜き動画を収益化したい場合、CSPの仕組みを利用して収益の一部を権利者に分配したうえで、収益を得ることができます。",
+     "note": "KADOKAWA press release reproduced by the outlet.",
+     "kind": "reporting",
+     "verified_on": "2026-12-23",
+     "confidence": "high"
+    }
+   ],
+   "valid_from": "2026-11-02",
+   "expires_on": null,
+   "revalidate_after_days": 30,
+   "human_confirmed": false
+  },
+  {
+   "id": "grant_bakumatsu_shishi_20261223",
+   "creator_id": "bakumatsu_shishi",
+   "permission": "commercial_authorized",
+   "platforms": [
+    "youtube"
+   ],
+   "allows_monetization": true,
+   "allows_automation": null,
+   "allows_editing": true,
+   "campaign_id": null,
+   "territory": [
+    "*"
+   ],
+   "third_party_content": "Guideline covers only what the rights holder owns. Game footage, music, collaborators and reacted videos need their own clearance. Rights-holder claims from 'KADOKAWA Creator Support Program' are expected and must not be disputed.",
+   "restrictions": [
+    "YouTube only; other SNS only as a pointer to the YouTube clip",
+    "Content published on or after 2020-06-28 only",
+    "Paid content limited to about 8 minutes per clip",
+    "Register the clip channel's contact details with KADOKAWA before posting on YouTube",
+    "Monetising needs YouTube Partner Program membership plus a KADOKAWA CSP (MCN) contract; a rights fee and a service fee come out of YouTube revenue",
+    "Mandatory credit block with source URL and work ID",
+    "No raw cuts lacking creativity",
+    "No clips made to promote third-party products",
+    "May be told to take a clip down without a reason",
+    "Permission can change or end without notice"
+   ],
+   "evidence": [
+    {
+     "url": "https://bakuon.xsrv.jp/guideline_kirinuki.html",
+     "quote": "切り抜き動画を公開したYouTubeチャンネルを収益化する場合は、あらかじめ以下の手順に従った手続きが必要です。",
+     "note": "Procedure: join YPP, then contract with KADOKAWA CSP and pay rights and service fees from revenue.",
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "high"
+    }
+   ],
+   "valid_from": "2024-07-31",
+   "expires_on": null,
+   "revalidate_after_days": 30,
+   "human_confirmed": false
+  },
+  {
+   "id": "grant_araki_20261223",
+   "creator_id": "araki",
+   "permission": "commercial_authorized",
+   "platforms": [
+    "youtube"
+   ],
+   "allows_monetization": true,
+   "allows_automation": null,
+   "allows_editing": true,
+   "campaign_id": null,
+   "territory": [
+    "*"
+   ],
+   "third_party_content": "Guideline covers only what the rights holder owns. Game footage, music, collaborators and reacted videos need their own clearance. Rights-holder claims from 'KADOKAWA Creator Support Program' are expected and must not be disputed.",
+   "restrictions": [
+    "YouTube only; other SNS only as a pointer",
+    "No AI training, voice cloning or voice models from the source",
+    "Music videos, covers and live video works excluded",
+    "State 'unofficial' on the channel",
+    "Register the clip channel's contact details with KADOKAWA before posting on YouTube",
+    "Monetising needs YouTube Partner Program membership plus a KADOKAWA CSP (MCN) contract; a rights fee and a service fee come out of YouTube revenue",
+    "Mandatory credit block with source URL and work ID",
+    "No raw cuts lacking creativity",
+    "No Content ID registration",
+    "No clips made to promote third-party products",
+    "Paid or membership content excluded or limited",
+    "May be told to take a clip down without a reason",
+    "Permission can change or end without notice"
+   ],
+   "evidence": [
+    {
+     "url": "https://araki-live.jp/kirinuki-guideline/",
+     "quote": "同サービスを利用し、YouTubeチャンネルで発生した収益から、対象コンテンツの著作物利用料、およびサービス利用料のお支払いをしていただきます。",
+     "note": "Section 5, monetisation via KADOKAWA CSP.",
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "high"
+    }
+   ],
+   "valid_from": "2026-07-01",
+   "expires_on": null,
+   "revalidate_after_days": 30,
+   "human_confirmed": false
+  },
+  {
+   "id": "grant_react_mikai_20261223",
+   "creator_id": "react_mikai",
+   "permission": "commercial_authorized",
+   "platforms": [
+    "*"
+   ],
+   "allows_monetization": true,
+   "allows_automation": null,
+   "allows_editing": true,
+   "campaign_id": null,
+   "territory": [
+    "*"
+   ],
+   "third_party_content": "Guideline covers only what the rights holder owns. Game footage, music, collaborators and reacted videos need their own clearance.",
+   "restrictions": [
+    "Source URL and title at the top of the description",
+    "Wording covers video-sharing sites",
+    "No posting before the VOD is public",
+    "Members-only, live-event and paid content excluded",
+    "No Content ID registration"
+   ],
+   "evidence": [
+    {
+     "url": "https://www.v-react.com/clip",
+     "quote": "パートナープログラムやクリエイタープログラム等を活用した広告収益を含むいわゆる収益化機能をご利用頂いて差し支えありません。",
+     "note": "Applies to YouTube, Niconico and other video-sharing sites.",
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "medium"
+    }
+   ],
+   "valid_from": "2023-04-25",
+   "expires_on": null,
+   "revalidate_after_days": 30,
+   "human_confirmed": false
+  },
+  {
+   "id": "grant_noripro_20261223",
+   "creator_id": "noripro",
+   "permission": "commercial_authorized",
+   "platforms": [
+    "*"
+   ],
+   "allows_monetization": true,
+   "allows_automation": null,
+   "allows_editing": true,
+   "campaign_id": null,
+   "territory": [
+    "*"
+   ],
+   "third_party_content": "Guideline covers only what the rights holder owns. Game footage, music, collaborators and reacted videos need their own clearance.",
+   "restrictions": [
+    "Individuals and unincorporated groups only; companies need a separate contract",
+    "Source URL in the description",
+    "Members-only content excluded",
+    "Per-talent rules apply (e.g. no GTA RP 'Stogura' clips for some talents)"
+   ],
+   "evidence": [
+    {
+     "url": "https://noripro.jp/fanart/",
+     "quote": "利用者は、切り抜き動画について、投稿するプラットフォーム等の機能を利用して収益化を行うことができます。",
+     "note": "Art. 5(3).",
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "high"
+    },
+    {
+     "url": "https://noripro.jp/fanart/",
+     "quote": "法人として本コンテンツを利用する場合は、当社との間で別途本コンテンツに関する利用許諾契約を締結する必要があります。",
+     "note": "Art. 1(3): companies need a separate licence.",
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "high"
+    }
+   ],
+   "valid_from": null,
+   "expires_on": null,
+   "revalidate_after_days": 30,
+   "human_confirmed": false
+  },
+  {
+   "id": "grant_stellive_20261223",
+   "creator_id": "stellive",
+   "permission": "commercial_authorized",
+   "platforms": [
+    "*"
+   ],
+   "allows_monetization": true,
+   "allows_automation": null,
+   "allows_editing": true,
+   "campaign_id": null,
+   "territory": [
+    "*"
+   ],
+   "third_party_content": "Guideline covers only what the rights holder owns. Game footage, music, collaborators and reacted videos need their own clearance. Sound recordings are not cleared.",
+   "restrictions": [
+    "Individuals only unless agreed with StelLive",
+    "File the activity report before monetising",
+    "No upload before the original is public on that platform",
+    "No clip that substitutes for the whole content",
+    "New works cannot be used for revenue for 6 months (general rule 5)"
+   ],
+   "evidence": [
+    {
+     "url": "https://stellive.me/guideline",
+     "quote": "아래의 사항들을 준수하는 한 수익을 창출하는 것 또한 허용합니다.",
+     "note": "Section on fan-made video (kirinuki).",
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "high"
+    },
+    {
+     "url": "https://stellive.me/guideline",
+     "quote": "스텔라이브와 협의하지 않은 단체 또는 법인의 2차 창작 활동은 원칙적으로 금지됩니다.",
+     "note": "Overview item 3: groups and companies need consultation first.",
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "high"
+    }
+   ],
+   "valid_from": null,
+   "expires_on": null,
+   "revalidate_after_days": 30,
+   "human_confirmed": false
+  },
+  {
+   "id": "grant_hololive_20261223",
+   "creator_id": "hololive",
+   "permission": "noncommercial_only",
+   "platforms": [
+    "*"
+   ],
+   "allows_monetization": true,
+   "allows_automation": null,
+   "allows_editing": true,
+   "campaign_id": null,
+   "territory": [
+    "*"
+   ],
+   "third_party_content": "Guideline covers only what the rights holder owns. Game footage, music, collaborators and reacted videos need their own clearance. Some songs are excluded by appendix.",
+   "restrictions": [
+    "Monetisation wording covers video-sharing sites",
+    "Fan or hobby activity only; no business purpose; no corporate entity, even behind an individual's name",
+    "Source URL and title at the start of the description",
+    "No posting before the stream ends and the VOD is public",
+    "Members-only and concert footage forbidden",
+    "Use as is, without creative input, is outside the guidelines",
+    "No Content ID registration",
+    "No voice extraction from songs for speech generation"
+   ],
+   "evidence": [
+    {
+     "url": "https://hololivepro.com/en/terms/",
+     "quote": "We will not interfere with the use of partner programs or creator programs on video sharing sites such as YouTube, Niconico, etc., any advertising revenue earned thereof, or any other monetization schemes offered by such sites",
+     "note": "Clip guidelines, Monetization. Conditional on following all guidelines.",
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "high"
+    },
+    {
+     "url": "https://hololivepro.com/en/terms/",
+     "quote": "We prohibit activities conducted for business purposes or by a corporate entity, including, without limitation, cases where a corporate entity bears the production costs or assumes responsibility for the activity, even if the activity is carried out under an individual’s name.",
+     "note": "Overall Guidelines, which also bind clips.",
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "high"
+    }
+   ],
+   "valid_from": "2026-08-31",
+   "expires_on": null,
+   "revalidate_after_days": 30,
+   "human_confirmed": false
+  },
+  {
+   "id": "grant_qvers_20261223",
+   "creator_id": "qvers",
+   "permission": "noncommercial_only",
+   "platforms": [
+    "*"
+   ],
+   "allows_monetization": true,
+   "allows_automation": null,
+   "allows_editing": true,
+   "campaign_id": null,
+   "territory": [
+    "*"
+   ],
+   "third_party_content": "Guideline covers only what the rights holder owns. Game footage, music, collaborators and reacted videos need their own clearance.",
+   "restrictions": [
+    "Individuals only; business purpose prohibited",
+    "No unedited re-use",
+    "No clipping while the stream is still live",
+    "Source link in description"
+   ],
+   "evidence": [
+    {
+     "url": "https://www.qvers.co.kr/e69904b7-cf94-4d63-94a8-189fc5987668",
+     "quote": "위의 지침을 준수한 키리누키(클립) 영상에 대해, 수익 창출을 허가합니다.",
+     "note": "Clip guideline.",
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "high"
+    },
+    {
+     "url": "https://www.qvers.co.kr/e69904b7-cf94-4d63-94a8-189fc5987668",
+     "quote": "개인이 아닌, 사업상의 목적으로 키리누키(클립) 영상 수익을 창출하는 건 금지입니다.",
+     "note": "Business-purpose monetisation is prohibited.",
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "high"
+    }
+   ],
+   "valid_from": null,
+   "expires_on": null,
+   "revalidate_after_days": 30,
+   "human_confirmed": false
+  },
+  {
+   "id": "grant_nijisanji_20261223",
+   "creator_id": "nijisanji",
+   "permission": "noncommercial_only",
+   "platforms": [
+    "*"
+   ],
+   "allows_monetization": false,
+   "allows_automation": null,
+   "allows_editing": true,
+   "campaign_id": null,
+   "territory": [
+    "*"
+   ],
+   "third_party_content": "Guideline covers only what the rights holder owns. Game footage, music, collaborators and reacted videos need their own clearance. Gaming and singing clips are named as needing third-party permission.",
+   "restrictions": [
+    "Individuals and unincorporated groups only",
+    "Register the channel first and link the source",
+    "No monetisation without prior approval",
+    "Members-only and company-planned live content excluded, legal action stated",
+    "Talents may set stricter rules"
+   ],
+   "evidence": [
+    {
+     "url": "https://www.anycolor.co.jp/guidelines/en/",
+     "quote": "Please note that this does not mean we allow the monetization of copyrighted works that we hold exclusive copyright to",
+     "note": "Art. 1(4).",
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "high"
+    },
+    {
+     "url": "https://www.anycolor.co.jp/guidelines/en/",
+     "quote": "With respect to the use of Contents with the purpose of monetizing that exceeds the scope prescribed in Article 6, please receive the approval of our Company in advance.",
+     "note": "Art. 4(5). JP text refers to Art. 7 (sales).",
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "high"
+    }
+   ],
+   "valid_from": "2025-05-23",
+   "expires_on": null,
+   "revalidate_after_days": 30,
+   "human_confirmed": false
+  },
+  {
+   "id": "grant_phase_connect_20261223",
+   "creator_id": "phase_connect",
+   "permission": "noncommercial_only",
+   "platforms": [],
+   "allows_monetization": false,
+   "allows_automation": null,
+   "allows_editing": null,
+   "campaign_id": null,
+   "territory": [
+    "*"
+   ],
+   "third_party_content": "Not addressed.",
+   "restrictions": [
+    "Hobby level only",
+    "No business or commercial use of official content",
+    "Companies must ask first"
+   ],
+   "evidence": [
+    {
+     "url": "https://phase-connect.com/?p=316",
+     "quote": "Do not use our official content, assets or material for business or commercial purposes.",
+     "note": "Read through WebFetch extraction; page has no clip-specific rule.",
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "medium"
+    }
+   ],
+   "valid_from": "2024-09-01",
+   "expires_on": null,
+   "revalidate_after_days": 30,
+   "human_confirmed": false
+  },
+  {
+   "id": "grant_vspo_20261223",
+   "creator_id": "vspo",
+   "permission": "direct_permission_required",
+   "platforms": [
+    "*"
+   ],
+   "allows_monetization": true,
+   "allows_automation": null,
+   "allows_editing": true,
+   "campaign_id": null,
+   "territory": [
+    "*"
+   ],
+   "third_party_content": "Guideline covers only what the rights holder owns. Game footage, music, collaborators and reacted videos need their own clearance.",
+   "restrictions": [
+    "Prior application and permission number (not needed on X)",
+    "Non-profit fan activity only; companies excluded",
+    "Declare revenue at JPY 100,000 a month or more",
+    "Wait 1 hour after YouTube streams, 24 hours after Twitch streams",
+    "No plain cuts; no karaoke or 3D-live singing",
+    "Further rules only visible to approved clippers on Discord"
+   ],
+   "evidence": [
+    {
+     "url": "https://vspo.jp/guide/",
+     "quote": "当プロジェクトの許可を事前に取得いただきますようお願いいたします。",
+     "note": "Rules on re-posted video, including clips.",
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "high"
+    },
+    {
+     "url": "https://vspo.jp/guide/",
+     "quote": "当プロジェクトが許可したチャンネルにつきましては、非営利のファン活動として認められる範囲で、転載動画の投稿を認め、許諾番号を付与します。",
+     "note": "Permission is limited to non-profit fan activity.",
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "high"
+    }
+   ],
+   "valid_from": "2026-09-17",
+   "expires_on": null,
+   "revalidate_after_days": 30,
+   "human_confirmed": false
+  },
+  {
+   "id": "grant_hiroyuki_20261223",
+   "creator_id": "hiroyuki",
+   "permission": "direct_permission_required",
+   "platforms": [],
+   "allows_monetization": null,
+   "allows_automation": null,
+   "allows_editing": null,
+   "campaign_id": null,
+   "territory": [
+    "*"
+   ],
+   "third_party_content": "Not addressed.",
+   "restrictions": [
+    "Application needed; current terms not found"
+   ],
+   "evidence": [
+    {
+     "url": "https://realsound.jp/tech/2021/05/post-763732.html",
+     "quote": "現在では切り抜き動画の投稿を許可して収益を分配する、ということを公式に行っており",
+     "note": "2021 interview with the managing company, Guild.",
+     "kind": "reporting",
+     "verified_on": "2026-12-23",
+     "confidence": "low"
+    }
+   ],
+   "valid_from": null,
+   "expires_on": null,
+   "revalidate_after_days": 30,
+   "human_confirmed": false
+  },
+  {
+   "id": "grant_asmongold_20261223",
+   "creator_id": "asmongold",
+   "permission": "direct_permission_required",
+   "platforms": [],
+   "allows_monetization": null,
+   "allows_automation": null,
+   "allows_editing": null,
+   "campaign_id": null,
+   "territory": [
+    "*"
+   ],
+   "third_party_content": "Not addressed. Music, gameplay, reacted videos and guests need separate clearance.",
+   "restrictions": [
+    "No published permission located: default copyright applies"
+   ],
+   "evidence": [
+    {
+     "url": "https://www.sportskeeda.com/esports/news-i-m-fully-aware-asmongold-responds-channels-livestreaming-content-kick",
+     "quote": "if one of these things gets really popular, like, we have to shut it down",
+     "note": "Said on stream 2022-12-07 about channels re-streaming him.",
+     "kind": "reporting",
+     "verified_on": "2026-12-23",
+     "confidence": "medium"
+    },
+    {
+     "url": "https://www.youtube.com/@AsmonTV/about",
+     "quote": null,
+     "note": "Channel description contains no re-upload or clip policy.",
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "medium"
+    }
+   ],
+   "valid_from": null,
+   "expires_on": null,
+   "revalidate_after_days": 30,
+   "human_confirmed": false
+  },
+  {
+   "id": "grant_caseoh_20261223",
+   "creator_id": "caseoh",
+   "permission": "direct_permission_required",
+   "platforms": [],
+   "allows_monetization": null,
+   "allows_automation": null,
+   "allows_editing": null,
+   "campaign_id": null,
+   "territory": [
+    "*"
+   ],
+   "third_party_content": "Not addressed. Music, gameplay, reacted videos and guests need separate clearance.",
+   "restrictions": [
+    "No published permission located: default copyright applies"
+   ],
+   "evidence": [
+    {
+     "url": "https://www.youtube.com/@caseoh_/about",
+     "quote": null,
+     "note": "Channel description contains no re-upload or clip policy.",
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "medium"
+    },
+    {
+     "url": "https://x.com/ludawissy/status/2133611335216754872",
+     "quote": "One of my old caseoh compilation react vids got copyright striked and taken down from the MoreCaseoh channel.",
+     "note": "Affected creator's own account; not confirmed by CaseOh.",
+     "kind": "community",
+     "verified_on": "2026-12-23",
+     "confidence": "low"
+    }
+   ],
+   "valid_from": null,
+   "expires_on": null,
+   "revalidate_after_days": 30,
+   "human_confirmed": false
+  },
+  {
+   "id": "grant_adin_ross_20261223",
+   "creator_id": "adin_ross",
+   "permission": "direct_permission_required",
+   "platforms": [],
+   "allows_monetization": null,
+   "allows_automation": null,
+   "allows_editing": null,
+   "campaign_id": null,
+   "territory": [
+    "*"
+   ],
+   "third_party_content": "Not addressed. Music, gameplay, reacted videos and guests need separate clearance.",
+   "restrictions": [
+    "No published permission located: default copyright applies"
+   ],
+   "evidence": [
+    {
+     "url": "https://reelshift.app/streamers/adin-ross",
+     "quote": "no clipping program, no pay for clippers and no clipping Discord",
+     "note": "Vendor's check of his own channels on 2026-10-19.",
+     "kind": "community",
+     "verified_on": "2026-12-23",
+     "confidence": "medium"
+    },
+    {
+     "url": "https://sportskeeda.com/esports/news-what-thumb-media-agency-fire-adin-ross-ishowspeed-get-accused-copyright-striking-youtubers",
+     "quote": null,
+     "note": "Reports copyright claims for him, a DMCA strike earning ad revenue (2023-04-30) and retraction (2023-05-02).",
+     "kind": "reporting",
+     "verified_on": "2026-12-23",
+     "confidence": "medium"
+    }
+   ],
+   "valid_from": null,
+   "expires_on": null,
+   "revalidate_after_days": 30,
+   "human_confirmed": false
+  },
+  {
+   "id": "grant_ludwig_20261223",
+   "creator_id": "ludwig",
+   "permission": "direct_permission_required",
+   "platforms": [],
+   "allows_monetization": null,
+   "allows_automation": null,
+   "allows_editing": null,
+   "campaign_id": null,
+   "territory": [
+    "*"
+   ],
+   "third_party_content": "Not addressed. Music, gameplay, reacted videos and guests need separate clearance.",
+   "restrictions": [
+    "No published permission located: default copyright applies"
+   ],
+   "evidence": [
+    {
+     "url": "https://www.youtube.com/@ludwig/about",
+     "quote": null,
+     "note": "Channel description contains no re-upload or clip policy.",
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "medium"
+    }
+   ],
+   "valid_from": null,
+   "expires_on": null,
+   "revalidate_after_days": 30,
+   "human_confirmed": false
+  },
+  {
+   "id": "grant_moistcr1tikal_20261223",
+   "creator_id": "moistcr1tikal",
+   "permission": "direct_permission_required",
+   "platforms": [],
+   "allows_monetization": null,
+   "allows_automation": null,
+   "allows_editing": null,
+   "campaign_id": null,
+   "territory": [
+    "*"
+   ],
+   "third_party_content": "Not addressed. Music, gameplay, reacted videos and guests need separate clearance.",
+   "restrictions": [
+    "No published permission located: default copyright applies"
+   ],
+   "evidence": [
+    {
+     "url": "https://www.youtube.com/@penguinz0/about",
+     "quote": null,
+     "note": "Channel description contains no re-upload or clip policy.",
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "medium"
+    }
+   ],
+   "valid_from": null,
+   "expires_on": null,
+   "revalidate_after_days": 30,
+   "human_confirmed": false
+  },
+  {
+   "id": "grant_northernlion_20261223",
+   "creator_id": "northernlion",
+   "permission": "direct_permission_required",
+   "platforms": [],
+   "allows_monetization": null,
+   "allows_automation": null,
+   "allows_editing": null,
+   "campaign_id": null,
+   "territory": [
+    "*"
+   ],
+   "third_party_content": "Not addressed. Music, gameplay, reacted videos and guests need separate clearance.",
+   "restrictions": [
+    "No published permission located: default copyright applies"
+   ],
+   "evidence": [
+    {
+     "url": "https://www.youtube.com/@Northernlion/about",
+     "quote": null,
+     "note": "Channel description contains no re-upload or clip policy.",
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "medium"
+    }
+   ],
+   "valid_from": null,
+   "expires_on": null,
+   "revalidate_after_days": 30,
+   "human_confirmed": false
+  },
+  {
+   "id": "grant_valkyrae_20261223",
+   "creator_id": "valkyrae",
+   "permission": "direct_permission_required",
+   "platforms": [],
+   "allows_monetization": null,
+   "allows_automation": null,
+   "allows_editing": null,
+   "campaign_id": null,
+   "territory": [
+    "*"
+   ],
+   "third_party_content": "Not addressed. Music, gameplay, reacted videos and guests need separate clearance.",
+   "restrictions": [
+    "No published permission located: default copyright applies"
+   ],
+   "evidence": [
+    {
+     "url": "https://earlygame.com/news/influencers/no-valkyrae-will-not-retire-clipping-channels-and-their-misleading-strategies",
+     "quote": "Most streamers don't care if their content gets posted by clipping channels.",
+     "note": "The outlet's opinion, not a permission from her.",
+     "kind": "reporting",
+     "verified_on": "2026-12-23",
+     "confidence": "low"
+    }
+   ],
+   "valid_from": null,
+   "expires_on": null,
+   "revalidate_after_days": 30,
+   "human_confirmed": false
+  },
+  {
+   "id": "grant_pokimane_20261223",
+   "creator_id": "pokimane",
+   "permission": "direct_permission_required",
+   "platforms": [],
+   "allows_monetization": null,
+   "allows_automation": null,
+   "allows_editing": null,
+   "campaign_id": null,
+   "territory": [
+    "*"
+   ],
+   "third_party_content": "Not addressed. Music, gameplay, reacted videos and guests need separate clearance.",
+   "restrictions": [
+    "No published permission located: default copyright applies"
+   ],
+   "evidence": [
+    {
+     "url": "https://www.clyper.io/clipping-programs",
+     "quote": "No public program",
+     "note": "Vendor list entry about paid programmes only.",
+     "kind": "community",
+     "verified_on": "2026-12-23",
+     "confidence": "low"
+    }
+   ],
+   "valid_from": null,
+   "expires_on": null,
+   "revalidate_after_days": 30,
+   "human_confirmed": false
+  },
+  {
+   "id": "grant_ninja_20261223",
+   "creator_id": "ninja",
+   "permission": "direct_permission_required",
+   "platforms": [],
+   "allows_monetization": null,
+   "allows_automation": null,
+   "allows_editing": null,
+   "campaign_id": null,
+   "territory": [
+    "*"
+   ],
+   "third_party_content": "Not addressed. Music, gameplay, reacted videos and guests need separate clearance.",
+   "restrictions": [
+    "No published permission located: default copyright applies"
+   ],
+   "evidence": [
+    {
+     "url": "https://www.clyper.io/clipping-programs",
+     "quote": "No public program",
+     "note": "Vendor list entry about paid programmes only.",
+     "kind": "community",
+     "verified_on": "2026-12-23",
+     "confidence": "low"
+    }
+   ],
+   "valid_from": null,
+   "expires_on": null,
+   "revalidate_after_days": 30,
+   "human_confirmed": false
+  },
+  {
+   "id": "grant_kai_cenat_20261223",
+   "creator_id": "kai_cenat",
+   "permission": "unclear",
+   "platforms": [],
+   "allows_monetization": null,
+   "allows_automation": null,
+   "allows_editing": null,
+   "campaign_id": null,
+   "territory": [
+    "*"
+   ],
+   "third_party_content": "GTA 6 footage and stream music need separate clearance.",
+   "restrictions": [
+    "The November 2026 pool came from an unverified organiser and is closed"
+   ],
+   "evidence": [
+    {
+     "url": "https://contentrewards.com/articles/kai-cenat-clipping-campaign.md",
+     "quote": "There is no official yes.",
+     "note": "The marketplace hosting the pool says so itself.",
+     "kind": "reporting",
+     "verified_on": "2026-12-23",
+     "confidence": "high"
+    },
+    {
+     "url": "https://www.youtube.com/@KaiCenat/about",
+     "quote": null,
+     "note": "Channel page shows no description or clip policy.",
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "medium"
+    }
+   ],
+   "valid_from": null,
+   "expires_on": null,
+   "revalidate_after_days": 30,
+   "human_confirmed": false
+  },
+  {
+   "id": "grant_xqc_20261223",
+   "creator_id": "xqc",
+   "permission": "unclear",
+   "platforms": [
+    "youtube"
+   ],
+   "allows_monetization": null,
+   "allows_automation": null,
+   "allows_editing": null,
+   "campaign_id": null,
+   "territory": [
+    "*"
+   ],
+   "third_party_content": "His streams are heavily reacted video: third-party claims are likely.",
+   "restrictions": [
+    "24-hour wait",
+    "Do not upload anything already on his official channels",
+    "Covers Twitch content to YouTube only"
+   ],
+   "evidence": [
+    {
+     "url": "https://www.youtube.com/@xQcOW/about",
+     "quote": "If you're looking to upload xQc's Twitch content to YouTube, please follow the \"grace period\" of 24 hours and do not upload the same content that are uploaded to xQc's official YouTube channels (Main, Gaming, Reacts, Clips).",
+     "note": "Channel description; decorative Unicode normalised. Says nothing about monetisation, Kick footage or other platforms.",
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "high"
+    },
+    {
+     "url": "https://prsek.substack.com/p/the-editor-manifesto",
+     "quote": "Emails show Daily Dose negotiating timelines ( 4 days per upload?), but that guideline is nowhere to be found.",
+     "note": "Critic's account with linked screenshots, not independently verified.",
+     "kind": "community",
+     "verified_on": "2026-12-23",
+     "confidence": "low"
+    }
+   ],
+   "valid_from": null,
+   "expires_on": null,
+   "revalidate_after_days": 30,
+   "human_confirmed": false
+  },
+  {
+   "id": "grant_hasanabi_20261223",
+   "creator_id": "hasanabi",
+   "permission": "unclear",
+   "platforms": [],
+   "allows_monetization": null,
+   "allows_automation": null,
+   "allows_editing": null,
+   "campaign_id": null,
+   "territory": [
+    "*"
+   ],
+   "third_party_content": "He mostly reacts to other people's video and news: his statement cannot clear that.",
+   "restrictions": [
+    "Oral statements from 2022 to 2024, no written terms",
+    "Backlink requested when monetised"
+   ],
+   "evidence": [
+    {
+     "url": "https://www.thegamer.com/hasan-given-up-intellectual-property/",
+     "quote": "I want them to be able to keep monetizing.’ I want them to do whatever the fuck they want.",
+     "note": "On-stream statement about fan channels, reported 2022-08-07.",
+     "kind": "reporting",
+     "verified_on": "2026-12-23",
+     "confidence": "medium"
+    },
+    {
+     "url": "https://x.com/ostonox/status/1616577503266570240",
+     "quote": "Hasan Piker allows anyone to post AND monetize clips from his stream copyright-free",
+     "note": "2023 post by an account whose bio says it is his editor.",
+     "kind": "community",
+     "verified_on": "2026-12-23",
+     "confidence": "low"
+    },
+    {
+     "url": "https://www.dexerto.com/twitch/hasan-fan-partially-pays-off-college-tuition-by-monetizing-clips-on-twitch-2666648/",
+     "quote": null,
+     "note": "2024: praised a fan who earned money re-streaming him.",
+     "kind": "reporting",
+     "verified_on": "2026-12-23",
+     "confidence": "medium"
+    }
+   ],
+   "valid_from": null,
+   "expires_on": null,
+   "revalidate_after_days": 30,
+   "human_confirmed": false
+  },
+  {
+   "id": "grant_vshojo_20261223",
+   "creator_id": "vshojo",
+   "permission": "unclear",
+   "platforms": [],
+   "allows_monetization": null,
+   "allows_automation": null,
+   "allows_editing": null,
+   "campaign_id": null,
+   "territory": [
+    "*"
+   ],
+   "third_party_content": "Not addressed.",
+   "restrictions": [
+    "Agency closed; old guidelines cannot be relied on"
+   ],
+   "evidence": [
+    {
+     "url": "https://streamscharts.com/news/vshojo-officially-shutdown",
+     "quote": "has officially shut down",
+     "note": "Agency closure, July 2025.",
+     "kind": "reporting",
+     "verified_on": "2026-12-23",
+     "confidence": "high"
+    }
+   ],
+   "valid_from": null,
+   "expires_on": null,
+   "revalidate_after_days": 30,
+   "human_confirmed": false
+  },
+  {
+   "id": "grant_core_group_20261223",
+   "creator_id": "core_group",
+   "permission": "campaign_conditional",
+   "platforms": [
+    "tiktok",
+    "instagram",
+    "youtube",
+    "x"
+   ],
+   "allows_monetization": null,
+   "allows_automation": null,
+   "allows_editing": true,
+   "campaign_id": "cr_f61f31ed_core_pool",
+   "territory": [
+    "*"
+   ],
+   "third_party_content": "Clipper must clear music and other third-party content.",
+   "restrictions": [
+    "At least two CORE members physically together in the same clip",
+    "2,000,000 approved views minimum",
+    "At least 50% audience in US, CA, AU, UK, NZ",
+    "No AI-generated clips; every video must be your own edit",
+    "Submit within 30 minutes of posting",
+    "Licence covers only the campaign's footage and clip and is revocable (Content Rewards terms 17.1)",
+    "Where the brand supplied the footage, the brand owns the approved clip (17.6)",
+    "Clipper warrants all third-party rights, music included, are cleared (17.2)"
+   ],
+   "evidence": [
+    {
+     "url": "https://reachclipping.com/CORE30k",
+     "quote": "All CORE content is allowed in this campaign.",
+     "note": "Bold formatting removed. Page headed 'Powered by CORE'.",
+     "kind": "contract",
+     "verified_on": "2026-12-23",
+     "confidence": "high"
+    }
+   ],
+   "valid_from": "2026-12-11",
+   "expires_on": "2027-01-10",
+   "revalidate_after_days": 7,
+   "human_confirmed": false
+  },
+  {
+   "id": "grant_stable_ronaldo_20261223",
+   "creator_id": "stable_ronaldo",
+   "permission": "campaign_conditional",
+   "platforms": [
+    "tiktok",
+    "instagram",
+    "youtube",
+    "x"
+   ],
+   "allows_monetization": null,
+   "allows_automation": null,
+   "allows_editing": true,
+   "campaign_id": "cr_f61f31ed_core_pool",
+   "territory": [
+    "*"
+   ],
+   "third_party_content": "Clipper must clear music and other third-party content.",
+   "restrictions": [
+    "Only inside the CORE pool, with another CORE member in frame",
+    "Solo streams not covered"
+   ],
+   "evidence": [
+    {
+     "url": "https://www.clyper.io/clipping-programs/stable-ronaldo",
+     "quote": "Stable Ronaldo has no paid clipping program of his own that we could find",
+     "note": "Vendor check, updated 2026-11-11.",
+     "kind": "community",
+     "verified_on": "2026-12-23",
+     "confidence": "medium"
+    },
+    {
+     "url": "https://reachclipping.com/CORE30k",
+     "quote": "Clips must show at least 2 CORE members physically together in the same clip.",
+     "note": "Bold formatting removed.",
+     "kind": "contract",
+     "verified_on": "2026-12-23",
+     "confidence": "high"
+    }
+   ],
+   "valid_from": "2026-12-11",
+   "expires_on": "2027-01-10",
+   "revalidate_after_days": 7,
+   "human_confirmed": false
+  },
+  {
+   "id": "grant_lacy_20261223",
+   "creator_id": "lacy",
+   "permission": "campaign_conditional",
+   "platforms": [
+    "tiktok",
+    "instagram",
+    "youtube",
+    "x"
+   ],
+   "allows_monetization": null,
+   "allows_automation": null,
+   "allows_editing": true,
+   "campaign_id": "cr_dc7183a8_lacy_pool",
+   "territory": [
+    "*"
+   ],
+   "third_party_content": "Clipper must clear music and other third-party content.",
+   "restrictions": [
+    "Lacy must be the primary focus",
+    "1,000,000 approved views minimum",
+    "AI rule is contradictory: get an answer in writing before using AI",
+    "No negative portrayal; no logos",
+    "Submit within 30 minutes of posting",
+    "Licence covers only the campaign's footage and clip and is revocable (Content Rewards terms 17.1)",
+    "Where the brand supplied the footage, the brand owns the approved clip (17.6)",
+    "Clipper warrants all third-party rights, music included, are cleared (17.2)"
+   ],
+   "evidence": [
+    {
+     "url": "https://reachclipping.com/Lacy",
+     "quote": "Content must be sourced from any video/stream/clip featuring Lacy, Content used must be from Twitch, Youtube, Snapchat, TikTok, Instagram, or X.",
+     "note": "Page headed 'Powered by Lacy'.",
+     "kind": "contract",
+     "verified_on": "2026-12-23",
+     "confidence": "high"
+    },
+    {
+     "url": "https://contentrewards.com/articles/lacy-clipping-campaign.md",
+     "quote": "The brief says this round ends on December 21, 2026.",
+     "note": null,
+     "kind": "reporting",
+     "verified_on": "2026-12-23",
+     "confidence": "high"
+    }
+   ],
+   "valid_from": "2026-11-21",
+   "expires_on": "2026-12-21",
+   "revalidate_after_days": 7,
+   "human_confirmed": false
+  },
+  {
+   "id": "grant_plaqueboymax_20261223",
+   "creator_id": "plaqueboymax",
+   "permission": "campaign_conditional",
+   "platforms": [
+    "tiktok",
+    "instagram",
+    "youtube",
+    "x"
+   ],
+   "allows_monetization": null,
+   "allows_automation": null,
+   "allows_editing": null,
+   "campaign_id": "clippingnet_plaqueboymax",
+   "territory": [
+    "*"
+   ],
+   "third_party_content": "Music-heavy streams: label rights likely.",
+   "restrictions": [
+    "Brief behind login: footage scope and creator authorisation not verified",
+    "One bounty concerns a music video"
+   ],
+   "evidence": [
+    {
+     "url": "https://clipping.net/c/plaqueboymax-x-clipping",
+     "quote": "2 live bounties. Sign up to see briefs and live stats",
+     "note": "Rate shown: $100 per 100K views. The page does not say he authorised it.",
+     "kind": "contract",
+     "verified_on": "2026-12-23",
+     "confidence": "medium"
+    },
+    {
+     "url": "https://x.com/PlaqueReport/status/1950366896429097226",
+     "quote": null,
+     "note": "Fan-update account quoting him on possible legal steps against misleading clip pages, 2025-07-30.",
+     "kind": "community",
+     "verified_on": "2026-12-23",
+     "confidence": "low"
+    }
+   ],
+   "valid_from": "2026-07-01",
+   "expires_on": null,
+   "revalidate_after_days": 7,
+   "human_confirmed": false
+  },
+  {
+   "id": "grant_ishowspeed_20261223",
+   "creator_id": "ishowspeed",
+   "permission": "campaign_conditional",
+   "platforms": [
+    "tiktok",
+    "instagram",
+    "youtube"
+   ],
+   "allows_monetization": null,
+   "allows_automation": null,
+   "allows_editing": true,
+   "campaign_id": "cr_afeca1a0_expedia_speed",
+   "territory": [
+    "*"
+   ],
+   "third_party_content": "Football and music footage in his streams belong to others.",
+   "restrictions": [
+    "Stream of 2026-11-06 from 2:46:29 only",
+    "Campaign paused: no current permission",
+    "Licence covers only the campaign's footage and clip and is revocable (Content Rewards terms 17.1)",
+    "Where the brand supplied the footage, the brand owns the approved clip (17.6)",
+    "Clipper warrants all third-party rights, music included, are cleared (17.2)"
+   ],
+   "evidence": [
+    {
+     "url": "https://contentrewards.com/c/campaigns/afeca1a0-f44c-46ad-8194-09d62b56589e",
+     "quote": "Content must be from IShowSpeed's Stream 11.6.26. Content sourced from other Streams, Videos, and posts WILL BE REJECTED.",
+     "note": null,
+     "kind": "contract",
+     "verified_on": "2026-12-23",
+     "confidence": "high"
+    },
+    {
+     "url": "https://contentrewards.com/articles/ishowspeed-clipping-campaign.md",
+     "quote": "For his other streams and videos, we found no public clipping rules from Speed.",
+     "note": null,
+     "kind": "reporting",
+     "verified_on": "2026-12-23",
+     "confidence": "medium"
+    },
+    {
+     "url": "https://sportskeeda.com/esports/news-what-thumb-media-agency-fire-adin-ross-ishowspeed-get-accused-copyright-striking-youtubers",
+     "quote": "Yes, Thumb Media manages copyright on behalf of IShowSpeed.",
+     "note": "Instagram DM reported by the outlet.",
+     "kind": "reporting",
+     "verified_on": "2026-12-23",
+     "confidence": "medium"
+    }
+   ],
+   "valid_from": "2026-11-06",
+   "expires_on": "2026-12-15",
+   "revalidate_after_days": 7,
+   "human_confirmed": false
+  },
+  {
+   "id": "grant_jynxzi_20261223",
+   "creator_id": "jynxzi",
+   "permission": "campaign_conditional",
+   "platforms": [
+    "tiktok",
+    "instagram",
+    "youtube",
+    "x"
+   ],
+   "allows_monetization": null,
+   "allows_automation": null,
+   "allows_editing": true,
+   "campaign_id": "cr_1a79f7f8_jynxzi",
+   "territory": [
+    "*"
+   ],
+   "third_party_content": "Clipper must clear music and other third-party content.",
+   "restrictions": [
+    "Stream of 2026-12-11 only",
+    "Campaign ended: no current permission",
+    "Licence covers only the campaign's footage and clip and is revocable (Content Rewards terms 17.1)",
+    "Where the brand supplied the footage, the brand owns the approved clip (17.6)",
+    "Clipper warrants all third-party rights, music included, are cleared (17.2)"
+   ],
+   "evidence": [
+    {
+     "url": "https://contentrewards.com/c/campaigns/1a79f7f8-161e-4c65-8d14-c49183c81ef6",
+     "quote": "Content must be sourced from Jynxzi's new Fortnite Chapter 8 stream on Dec 11th.",
+     "note": null,
+     "kind": "contract",
+     "verified_on": "2026-12-23",
+     "confidence": "high"
+    },
+    {
+     "url": "https://contentrewards.com/articles/jynxzi-clipping-campaign.md",
+     "quote": "The brief says the campaign is powered by Jynxzi",
+     "note": null,
+     "kind": "reporting",
+     "verified_on": "2026-12-23",
+     "confidence": "medium"
+    },
+    {
+     "url": "https://sportskeeda.com/us/streamers/news-jynxzi-removes-copyright-strike-tiktoker-jacobweeby-privately-apologizes-recent-drama",
+     "quote": null,
+     "note": "Reports a strike filed for him against a TikToker, later released with an apology.",
+     "kind": "reporting",
+     "verified_on": "2026-12-23",
+     "confidence": "medium"
+    }
+   ],
+   "valid_from": "2026-12-11",
+   "expires_on": "2026-12-14",
+   "revalidate_after_days": 7,
+   "human_confirmed": false
+  },
+  {
+   "id": "grant_emiru_20261223",
+   "creator_id": "emiru",
+   "permission": "campaign_conditional",
+   "platforms": [
+    "tiktok",
+    "instagram",
+    "youtube",
+    "x"
+   ],
+   "allows_monetization": null,
+   "allows_automation": null,
+   "allows_editing": true,
+   "campaign_id": "cr_71fd4b6c_emiru",
+   "territory": [
+    "*"
+   ],
+   "third_party_content": "Clipper must clear music and other third-party content.",
+   "restrictions": [
+    "Streams of 2026-11-29 only",
+    "Campaign ended: no current permission",
+    "Licence covers only the campaign's footage and clip and is revocable (Content Rewards terms 17.1)",
+    "Where the brand supplied the footage, the brand owns the approved clip (17.6)",
+    "Clipper warrants all third-party rights, music included, are cleared (17.2)"
+   ],
+   "evidence": [
+    {
+     "url": "https://contentrewards.com/c/campaigns/71fd4b6c-f7d6-457f-a18d-843e3f8cc620",
+     "quote": "Content must be sourced from Emiru or ExtraEmily's streams on November 29th.",
+     "note": null,
+     "kind": "contract",
+     "verified_on": "2026-12-23",
+     "confidence": "high"
+    }
+   ],
+   "valid_from": "2026-12-02",
+   "expires_on": "2026-12-21",
+   "revalidate_after_days": 7,
+   "human_confirmed": false
+  },
+  {
+   "id": "grant_clavicular_20261223",
+   "creator_id": "clavicular",
+   "permission": "campaign_conditional",
+   "platforms": [
+    "tiktok",
+    "instagram"
+   ],
+   "allows_monetization": null,
+   "allows_automation": null,
+   "allows_editing": true,
+   "campaign_id": "cr_9a99d9cc_clavicular",
+   "territory": [
+    "*"
+   ],
+   "third_party_content": "Clipper must clear music and other third-party content.",
+   "restrictions": [
+    "Dedicated branded pages with link in bio",
+    "No reposted content",
+    "Campaign ended: no current permission",
+    "Licence covers only the campaign's footage and clip and is revocable (Content Rewards terms 17.1)",
+    "Where the brand supplied the footage, the brand owns the approved clip (17.6)",
+    "Clipper warrants all third-party rights, music included, are cleared (17.2)"
+   ],
+   "evidence": [
+    {
+     "url": "https://contentrewards.com/c/campaigns/9a99d9cc-ae77-443a-8733-1ec8d3c0586c",
+     "quote": "NEW Dedicated Clavicular Pages ONLY",
+     "note": "Brief also requires a branded username and a link in bio.",
+     "kind": "contract",
+     "verified_on": "2026-12-23",
+     "confidence": "high"
+    }
+   ],
+   "valid_from": "2026-09-02",
+   "expires_on": "2026-11-20",
+   "revalidate_after_days": 7,
+   "human_confirmed": false
+  },
+  {
+   "id": "grant_n3on_20261223",
+   "creator_id": "n3on",
+   "permission": "campaign_conditional",
+   "platforms": [],
+   "allows_monetization": null,
+   "allows_automation": null,
+   "allows_editing": null,
+   "campaign_id": "n3on_private_network",
+   "territory": [
+    "*"
+   ],
+   "third_party_content": "Clipper must clear music and other third-party content.",
+   "restrictions": [
+    "Private network: no public terms or sign-up",
+    "Marketplace campaigns paused"
+   ],
+   "evidence": [
+    {
+     "url": "https://www.tubefilter.com/2026/04/29/n3on-spending-millions-stream-clippers-tiktok-kick/",
+     "quote": null,
+     "note": "Reports over $1.4M to 303 clippers in five weeks, $40 to $50 per 100K views, about half of the network paid by Kick.",
+     "kind": "reporting",
+     "verified_on": "2026-12-23",
+     "confidence": "medium"
+    },
+    {
+     "url": "https://contentrewards.com/articles/n3on-clipping.md",
+     "quote": "Neither group has a public sign-up page.",
+     "note": null,
+     "kind": "reporting",
+     "verified_on": "2026-12-23",
+     "confidence": "medium"
+    }
+   ],
+   "valid_from": null,
+   "expires_on": null,
+   "revalidate_after_days": 7,
+   "human_confirmed": false
+  },
+  {
+   "id": "grant_futon_chan_20261223",
+   "creator_id": "futon_chan",
+   "permission": "campaign_conditional",
+   "platforms": [
+    "youtube"
+   ],
+   "allows_monetization": null,
+   "allows_automation": null,
+   "allows_editing": true,
+   "campaign_id": "csp_futonchan",
+   "territory": [
+    "*"
+   ],
+   "third_party_content": "Clipper must clear music and other third-party content.",
+   "restrictions": [
+    "Submissions are published on his channel, not yours"
+   ],
+   "evidence": [
+    {
+     "url": "https://news.denfaminicogamer.jp/news/2312132c",
+     "quote": "一部の応募者へは、CSPを通じて感謝・還元を行う目的で、収益を分配します。",
+     "note": "Selected submissions are published on his own channel.",
+     "kind": "reporting",
+     "verified_on": "2026-12-23",
+     "confidence": "medium"
+    }
+   ],
+   "valid_from": "2023-12-13",
+   "expires_on": null,
+   "revalidate_after_days": 7,
+   "human_confirmed": false
+  },
+  {
+   "id": "grant_inuyama_tamaki_20261223",
+   "creator_id": "inuyama_tamaki",
+   "permission": "prohibited",
+   "platforms": [],
+   "allows_monetization": false,
+   "allows_automation": null,
+   "allows_editing": false,
+   "campaign_id": null,
+   "territory": [
+    "*"
+   ],
+   "third_party_content": "n/a",
+   "restrictions": [
+    "No clips except by named approved channels and collaborators' channels"
+   ],
+   "evidence": [
+    {
+     "url": "https://noripro.jp/fanart/",
+     "quote": "原則、犬山たまきが出演する本コンテンツの切り抜き動画としての利用はできません。",
+     "note": "Per-talent rule; named approved channels are exempt.",
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "high"
+    }
+   ],
+   "valid_from": null,
+   "expires_on": null,
+   "revalidate_after_days": 30,
+   "human_confirmed": false
+  },
+  {
+   "id": "grant_game_valve_20261223",
+   "creator_id": "game_valve",
+   "permission": "commercial_authorized",
+   "platforms": [
+    "*"
+   ],
+   "allows_monetization": true,
+   "allows_automation": null,
+   "allows_editing": true,
+   "campaign_id": null,
+   "territory": [
+    "*"
+   ],
+   "third_party_content": "Licensed soundtrack, voice, talent and brand content inside the game is excluded or at the user's risk; streamer's face, voice, overlays and music need separate clearance.",
+   "restrictions": [
+    "GAME LAYER ONLY: covers the publisher's rights in the game. It never authorises copying a streamer's or creator's video; that person's own grant is needed as well.",
+    "No paywall; no selling or licensing the finished video to others for payment (a paid-per-clip or retainer deal may breach this: ask counsel)",
+    "Do not distribute extracted game assets (voice, music, items) separately",
+    "Tournament broadcasts belong to organisers/broadcast talent as well"
+   ],
+   "evidence": [
+    {
+     "url": "https://store.steampowered.com/video_policy",
+     "quote": "You are free to monetize your videos via the YouTube partner program and similar programs on other video sharing sites.",
+     "note": "Page undated.",
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "high"
+    },
+    {
+     "url": "https://store.steampowered.com/video_policy",
+     "quote": "Use of our content in videos must be non-commercial. By that we mean you can't charge users to view or access your videos. You also can't sell or license your videos to others for a payment of any kind.",
+     "note": null,
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "high"
+    }
+   ],
+   "valid_from": null,
+   "expires_on": null,
+   "revalidate_after_days": 30,
+   "human_confirmed": false
+  },
+  {
+   "id": "grant_game_minecraft_20261223",
+   "creator_id": "game_minecraft",
+   "permission": "commercial_authorized",
+   "platforms": [
+    "*"
+   ],
+   "allows_monetization": true,
+   "allows_automation": null,
+   "allows_editing": true,
+   "campaign_id": null,
+   "territory": [
+    "*"
+   ],
+   "third_party_content": "Licensed soundtrack, voice, talent and brand content inside the game is excluded or at the user's risk; streamer's face, voice, overlays and music need separate clearance.",
+   "restrictions": [
+    "GAME LAYER ONLY: covers the publisher's rights in the game. It never authorises copying a streamer's or creator's video; that person's own grant is needed as well.",
+    "Ad revenue only; video free to view in full",
+    "Must add your own unique content and commentary",
+    "Not for videos advertising non-Minecraft products (excludes many paid clipping campaigns)",
+    "Drafted for videos 'of you playing or using Minecraft'; someone else's gameplay is not addressed",
+    "Disclaimer: NOT AN OFFICIAL MINECRAFT [PRODUCT/SERVICE/EVENT/etc.]. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT",
+    "No selling copies of videos"
+   ],
+   "evidence": [
+    {
+     "url": "https://www.minecraft.net/en-us/usage-guidelines",
+     "quote": "You may also make money from your videos and streams, through ad revenue, if you follow the guidelines in this section.",
+     "note": "Page undated; footer (c) 2026.",
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "high"
+    },
+    {
+     "url": "https://www.minecraft.net/en-us/usage-guidelines",
+     "quote": "You add enough of your own unique content to the video or stream to make it reasonable for you to make money through someone watching it",
+     "note": null,
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "high"
+    },
+    {
+     "url": "https://www.minecraft.net/en-us/usage-guidelines",
+     "quote": "You don’t create and use videos or streams whose purpose is to advertise or promote products or services unrelated to Minecraft",
+     "note": null,
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "high"
+    }
+   ],
+   "valid_from": null,
+   "expires_on": null,
+   "revalidate_after_days": 30,
+   "human_confirmed": false
+  },
+  {
+   "id": "grant_game_ea_20261223",
+   "creator_id": "game_ea",
+   "permission": "commercial_authorized",
+   "platforms": [
+    "*"
+   ],
+   "allows_monetization": true,
+   "allows_automation": null,
+   "allows_editing": null,
+   "campaign_id": null,
+   "territory": [
+    "*"
+   ],
+   "third_party_content": "Sports leagues, clubs, player likeness, commentary, voices and music in EA titles are licensed content and expressly excluded.",
+   "restrictions": [
+    "GAME LAYER ONLY: covers the publisher's rights in the game. It never authorises copying a streamer's or creator's video; that person's own grant is needed as well.",
+    "Partner-programme ad money only; no paywall",
+    "No footage used to promote someone else's brand (excludes brand-paid clip campaigns)",
+    "No implied endorsement; statement: 'This [project/website] is not endorsed by or affiliated with EA or its licensors.'",
+    "No hacks/cheats, leaks or pre-release content"
+   ],
+   "evidence": [
+    {
+     "url": "https://help.ea.com/en/articles/security-and-rules/ea-content-policy/",
+     "quote": "Passive advertising, the monetization of videos via partner programs (like YouTube or Twitch), or the monetization of fan sites via passive banner ads is allowed.",
+     "note": "Exception to 'Don’t use our game content for commercial purposes.'",
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "high"
+    },
+    {
+     "url": "https://help.ea.com/en/articles/security-and-rules/ea-content-policy/",
+     "quote": "We do not provide you with any permission to use third-party content from our games. You use our game content at your own risk.",
+     "note": null,
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "high"
+    }
+   ],
+   "valid_from": null,
+   "expires_on": null,
+   "revalidate_after_days": 30,
+   "human_confirmed": false
+  },
+  {
+   "id": "grant_game_capcom_20261223",
+   "creator_id": "game_capcom",
+   "permission": "commercial_authorized",
+   "platforms": [
+    "*"
+   ],
+   "allows_monetization": true,
+   "allows_automation": null,
+   "allows_editing": null,
+   "campaign_id": null,
+   "territory": [
+    "*"
+   ],
+   "third_party_content": "Some songs are licensed from third parties, not owned by Capcom.",
+   "restrictions": [
+    "GAME LAYER ONLY: covers the publisher's rights in the game. It never authorises copying a streamer's or creator's video; that person's own grant is needed as well.",
+    "Commentary/transformative elements expected for capture footage",
+    "No cheats, leaks or pre-release content"
+   ],
+   "evidence": [
+    {
+     "url": "https://www.capcom.com/video-policy",
+     "quote": "You may monetize through partner programs and/or advertising from YouTube, Twitch, Facebook or other video sharing services.",
+     "note": "Last updated 15 March 2021: older than 12 months. Short quote via fetch tool.",
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "medium"
+    },
+    {
+     "url": "https://www.capcom.com/video-policy",
+     "quote": "Game soundtracks may not be posted or distributed separately and apart from game footage.",
+     "note": null,
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "medium"
+    }
+   ],
+   "valid_from": null,
+   "expires_on": null,
+   "revalidate_after_days": 30,
+   "human_confirmed": false
+  },
+  {
+   "id": "grant_game_ubisoft_20261223",
+   "creator_id": "game_ubisoft",
+   "permission": "commercial_authorized",
+   "platforms": [
+    "*"
+   ],
+   "allows_monetization": true,
+   "allows_automation": null,
+   "allows_editing": null,
+   "campaign_id": null,
+   "territory": [
+    "*"
+   ],
+   "third_party_content": "Ubisoft footage only; popular music in games needs the owner's permission.",
+   "restrictions": [
+    "GAME LAYER ONLY: covers the publisher's rights in the game. It never authorises copying a streamer's or creator's video; that person's own grant is needed as well.",
+    "No charging viewers; no selling or licensing videos to others",
+    "Must carry your own creative spin; no re-upload of trailers or most of a game"
+   ],
+   "evidence": [
+    {
+     "url": "https://www.ubisoft.com/legal/documents/VideoPolicy/en-US",
+     "quote": "You are free to monetize your videos via the YouTube partner program and similar programs on other video sharing sites.",
+     "note": "Last update 01/2016: nearly 11 years old, still the live page. Short quote via fetch tool.",
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "medium"
+    },
+    {
+     "url": "https://www.ubisoft.com/legal/documents/VideoPolicy/en-US",
+     "quote": "Any other use of our content in videos must be non-commercial.",
+     "note": null,
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "medium"
+    }
+   ],
+   "valid_from": null,
+   "expires_on": null,
+   "revalidate_after_days": 30,
+   "human_confirmed": false
+  },
+  {
+   "id": "grant_game_cdpr_20261223",
+   "creator_id": "game_cdpr",
+   "permission": "commercial_authorized",
+   "platforms": [
+    "youtube",
+    "twitch"
+   ],
+   "allows_monetization": true,
+   "allows_automation": null,
+   "allows_editing": null,
+   "campaign_id": null,
+   "territory": [
+    "*"
+   ],
+   "third_party_content": "Licensed music needs third-party permission.",
+   "restrictions": [
+    "GAME LAYER ONLY: covers the publisher's rights in the game. It never authorises copying a streamer's or creator's video; that person's own grant is needed as well.",
+    "Never behind a paywall",
+    "Disclaimer: 'This is an unofficial fan work and is not approved/endorsed by CD PROJEKT RED'",
+    "Only YouTube and Twitch partner programmes are named; TikTok/Instagram money is not addressed"
+   ],
+   "evidence": [
+    {
+     "url": "https://cdprojektred.com/fan-content/",
+     "quote": "We're cool with you monetising your videos and streams via the YouTube and Twitch partner programs",
+     "note": "Last updated 10 December 2020: older than 12 months. Short quote via fetch tool.",
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "medium"
+    },
+    {
+     "url": "https://cdprojektred.com/fan-content/",
+     "quote": "you cannot do anything with our games for any commercial purpose, unless explicitly permitted otherwise below",
+     "note": null,
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "medium"
+    }
+   ],
+   "valid_from": null,
+   "expires_on": null,
+   "revalidate_after_days": 30,
+   "human_confirmed": false
+  },
+  {
+   "id": "grant_game_larian_20261223",
+   "creator_id": "game_larian",
+   "permission": "commercial_authorized",
+   "platforms": [
+    "*"
+   ],
+   "allows_monetization": true,
+   "allows_automation": null,
+   "allows_editing": null,
+   "campaign_id": null,
+   "territory": [
+    "*"
+   ],
+   "third_party_content": "Licensed soundtrack, voice, talent and brand content inside the game is excluded or at the user's risk; streamer's face, voice, overlays and music need separate clearance.",
+   "restrictions": [
+    "GAME LAYER ONLY: covers the publisher's rights in the game. It never authorises copying a streamer's or creator's video; that person's own grant is needed as well.",
+    "BG3 excluded: separate terms",
+    "No sale or licence of videos to third parties; no paywall",
+    "Sponsor must be named as sponsor only and not tied to Larian",
+    "No generative-AI use of Larian IP, including voice cloning (s.4.5)",
+    "Covers videos 'you record of yourself and/or others playing'"
+   ],
+   "evidence": [
+    {
+     "url": "https://larian.com/fan-content-policy",
+     "quote": "However, you are free to take advantage of sponsorships, ad revenue, and donations to support your work",
+     "note": "Last updated 31 July 2025.",
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "high"
+    },
+    {
+     "url": "https://larian.com/fan-content-policy",
+     "quote": "We do not allow you to sell or license your Audiovisual Content to any third parties for any type of compensation.",
+     "note": null,
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "high"
+    },
+    {
+     "url": "https://larian.com/fan-content-policy",
+     "quote": "In particular, separate terms apply to Fan Content for the game Baldur’s Gate 3.",
+     "note": "BG3 terms were not opened: status of BG3 is UNKNOWN here.",
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "high"
+    }
+   ],
+   "valid_from": null,
+   "expires_on": null,
+   "revalidate_after_days": 30,
+   "human_confirmed": false
+  },
+  {
+   "id": "grant_game_xbox_20261223",
+   "creator_id": "game_xbox",
+   "permission": "commercial_authorized",
+   "platforms": [
+    "youtube",
+    "twitch"
+   ],
+   "allows_monetization": true,
+   "allows_automation": null,
+   "allows_editing": null,
+   "campaign_id": null,
+   "territory": [
+    "*"
+   ],
+   "third_party_content": "Soundtracks and effects may be licensed from others; Forza car brands and similar need outside permission.",
+   "restrictions": [
+    "GAME LAYER ONLY: covers the publisher's rights in the game. It never authorises copying a streamer's or creator's video; that person's own grant is needed as well.",
+    "Only YouTube and Twitch are named: TikTok, Instagram, X and clipping campaigns are not authorised",
+    "Mandatory notice naming the game and linking to the Rules"
+   ],
+   "evidence": [
+    {
+     "url": "https://www.xbox.com/en-US/developers/rules",
+     "quote": "You may make your Item available on Youtube or Twitch",
+     "note": "Page adds that ad revenue through programmes on those sites is allowed. Last updated January 2015: nearly 12 years old. Short quotes via fetch tool.",
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "medium"
+    },
+    {
+     "url": "https://www.xbox.com/en-US/developers/rules",
+     "quote": "Except as described here, you can't sell or otherwise earn any compensation from your Item",
+     "note": null,
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "medium"
+    }
+   ],
+   "valid_from": null,
+   "expires_on": null,
+   "revalidate_after_days": 30,
+   "human_confirmed": false
+  },
+  {
+   "id": "grant_game_bethesda_20261223",
+   "creator_id": "game_bethesda",
+   "permission": "commercial_authorized",
+   "platforms": [
+    "youtube"
+   ],
+   "allows_monetization": true,
+   "allows_automation": null,
+   "allows_editing": null,
+   "campaign_id": null,
+   "territory": [
+    "*"
+   ],
+   "third_party_content": "Third-party music needs its owner's permission.",
+   "restrictions": [
+    "GAME LAYER ONLY: covers the publisher's rights in the game. It never authorises copying a streamer's or creator's video; that person's own grant is needed as well.",
+    "YouTube partner programme only is named"
+   ],
+   "evidence": [
+    {
+     "url": "https://bethesda.net/en-US/news/bethesda-video-policy",
+     "quote": "It is also okay for you to offer your videos via the YouTube partner program.",
+     "note": "Dated 19 February 2017: older than 12 months. Short quote via fetch tool.",
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "medium"
+    },
+    {
+     "url": "https://bethesda.net/en-US/news/bethesda-video-policy",
+     "quote": "Commercializing the video content",
+     "note": "Listed as a reason Bethesda may pull a video, so anything past partner-programme ads is exposed.",
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "medium"
+    }
+   ],
+   "valid_from": null,
+   "expires_on": null,
+   "revalidate_after_days": 30,
+   "human_confirmed": false
+  },
+  {
+   "id": "grant_game_epic_20261223",
+   "creator_id": "game_epic",
+   "permission": "unclear",
+   "platforms": [
+    "*"
+   ],
+   "allows_monetization": null,
+   "allows_automation": null,
+   "allows_editing": null,
+   "campaign_id": null,
+   "territory": [
+    "*"
+   ],
+   "third_party_content": "Licensed soundtrack, voice, talent and brand content inside the game is excluded or at the user's risk; streamer's face, voice, overlays and music need separate clearance.",
+   "restrictions": [
+    "GAME LAYER ONLY: covers the publisher's rights in the game. It never authorises copying a streamer's or creator's video; that person's own grant is needed as well.",
+    "Individual fans + advertising only. A company, a paid clip campaign or client work falls outside the exception",
+    "Disclaimer: 'Portions of the materials used are trademarks and/or copyrighted works of Epic Games, Inc. All rights reserved by Epic. This material is not official and is not endorsed by Epic.'"
+   ],
+   "evidence": [
+    {
+     "url": "https://legal.epicgames.com/epicgames/fan-art-policy",
+     "quote": "Fan Content must have no commercial (i.e., monetary) objective. As an exception to this, individual fans are permitted to monetize web videos (such as YouTube) with advertisements, so long as those videos otherwise meet the requirements of this Policy.",
+     "note": "Page undated.",
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "high"
+    },
+    {
+     "url": "https://legal.epicgames.com/epicgames/fan-art-policy",
+     "quote": "Epic, in its sole discretion, can revoke your permission to create Fan Content at any time and for any reason.",
+     "note": null,
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "high"
+    }
+   ],
+   "valid_from": null,
+   "expires_on": null,
+   "revalidate_after_days": 30,
+   "human_confirmed": false
+  },
+  {
+   "id": "grant_game_riot_20261223",
+   "creator_id": "game_riot",
+   "permission": "direct_permission_required",
+   "platforms": [
+    "*"
+   ],
+   "allows_monetization": null,
+   "allows_automation": null,
+   "allows_editing": null,
+   "campaign_id": null,
+   "territory": [
+    "*"
+   ],
+   "third_party_content": "Licensed soundtrack, voice, talent and brand content inside the game is excluded or at the user's risk; streamer's face, voice, overlays and music need separate clearance.",
+   "restrictions": [
+    "GAME LAYER ONLY: covers the publisher's rights in the game. It never authorises copying a streamer's or creator's video; that person's own grant is needed as well.",
+    "Individual players: passive ad revenue allowed on original content",
+    "Business or legal entity: written licence needed",
+    "Clipping esports broadcasts or other players' VODs with light commentary is expressly disallowed",
+    "Notice required: created under Riot Games' 'Legal Jibber Jabber' policy ... Riot Games does not endorse or sponsor this project"
+   ],
+   "evidence": [
+    {
+     "url": "https://www.riotgames.com/en/legal",
+     "quote": "You may not create commercial Projects, including any Project that crowdsources any portion of its funding, any Project that involves a business or legal entity, or any Project where you gate the content with a paywall (e.g., Patreon, YouTube Premium, etc.) without a written license agreement from us.",
+     "note": "Last updated August 2018: older than 12 months.",
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "high"
+    },
+    {
+     "url": "https://www.riotgames.com/en/legal",
+     "quote": "We permit individual players to promote their Projects on websites, streams, or videos and passively generate revenue through appropriate advertisements, including pre-roll ads, ad breaks, and sponsor ad overlays.",
+     "note": null,
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "high"
+    },
+    {
+     "url": "https://www.riotgames.com/en/legal",
+     "quote": "Don’t just rip off or add some light commentary to existing content (e.g., esports matches, other players’ vods).",
+     "note": null,
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "high"
+    }
+   ],
+   "valid_from": null,
+   "expires_on": null,
+   "revalidate_after_days": 30,
+   "human_confirmed": false
+  },
+  {
+   "id": "grant_game_nintendo_20261223",
+   "creator_id": "game_nintendo",
+   "permission": "direct_permission_required",
+   "platforms": [
+    "youtube",
+    "twitch",
+    "facebook",
+    "instagram",
+    "x"
+   ],
+   "allows_monetization": null,
+   "allows_automation": null,
+   "allows_editing": null,
+   "campaign_id": null,
+   "territory": [
+    "*"
+   ],
+   "third_party_content": "Licensed soundtrack, voice, talent and brand content inside the game is excluded or at the user's risk; streamer's face, voice, overlays and music need separate clearance.",
+   "restrictions": [
+    "GAME LAYER ONLY: covers the publisher's rights in the game. It never authorises copying a streamer's or creator's video; that person's own grant is needed as well.",
+    "Individuals only, through listed programmes: YouTube Partner Program, Twitch Affiliate/Partner, Facebook/Meta Partner Monetization, X Premium/Subscription, Instagram Subscription and Bonus. TikTok is NOT listed",
+    "Copies of someone else's video are out of scope: a plain clip of a streamer playing Nintendo games is not covered",
+    "No emulators, leaks, mods"
+   ],
+   "evidence": [
+    {
+     "url": "https://www.nintendo.co.jp/networkservice_guideline/en/index.html",
+     "quote": "The Guidelines are only applicable to individual consumers using Nintendo Game Content.",
+     "note": "Answer to: can corporate entities upload? Updated 2 September 2024: older than 12 months.",
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "high"
+    },
+    {
+     "url": "https://www.nintendo.co.jp/networkservice_guideline/en/index.html",
+     "quote": "However, you may not simply upload or livestream an existing Nintendo video, gameplay footage without your own creative or editorial input, or a copy of content created by someone else.",
+     "note": null,
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "high"
+    },
+    {
+     "url": "https://www.nintendo.co.jp/networkservice_guideline/en/index.html",
+     "quote": "You may monetize your videos and channels using the monetization methods separately specified by Nintendo. Other forms of monetization of our intellectual property for commercial purposes are not permitted.",
+     "note": null,
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "high"
+    }
+   ],
+   "valid_from": null,
+   "expires_on": null,
+   "revalidate_after_days": 30,
+   "human_confirmed": false
+  },
+  {
+   "id": "grant_game_sega_20261223",
+   "creator_id": "game_sega",
+   "permission": "direct_permission_required",
+   "platforms": [
+    "youtube",
+    "twitch"
+   ],
+   "allows_monetization": null,
+   "allows_automation": null,
+   "allows_editing": null,
+   "campaign_id": null,
+   "territory": [
+    "*"
+   ],
+   "third_party_content": "Third-party music and characters need their owners' permission.",
+   "restrictions": [
+    "GAME LAYER ONLY: covers the publisher's rights in the game. It never authorises copying a streamer's or creator's video; that person's own grant is needed as well.",
+    "Individuals in partner programmes only; companies and agency talent must ask SEGA",
+    "No posting of video, music or audio elements separately"
+   ],
+   "evidence": [
+    {
+     "url": "https://support.sega.com/hc/articles/44194402112529",
+     "quote": "Gameplay Videos for profit-driven or business-related purposes is strictly prohibited.",
+     "note": "Last updated 12 March 2026. Exception for creators in partner programmes such as YouTube and Twitch. Short quotes via fetch tool.",
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "medium"
+    },
+    {
+     "url": "https://support.sega.com/hc/articles/44194402112529",
+     "quote": "apply only to individual users who are using our products through legitimate means",
+     "note": null,
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "medium"
+    }
+   ],
+   "valid_from": null,
+   "expires_on": null,
+   "revalidate_after_days": 30,
+   "human_confirmed": false
+  },
+  {
+   "id": "grant_game_fromsoftware_20261223",
+   "creator_id": "game_fromsoftware",
+   "permission": "direct_permission_required",
+   "platforms": [
+    "youtube",
+    "twitch"
+   ],
+   "allows_monetization": null,
+   "allows_automation": null,
+   "allows_editing": null,
+   "campaign_id": null,
+   "territory": [
+    "*"
+   ],
+   "third_party_content": "Titles whose copyright FromSoftware does not hold (listed on the page) are excluded.",
+   "restrictions": [
+    "GAME LAYER ONLY: covers the publisher's rights in the game. It never authorises copying a streamer's or creator's video; that person's own grant is needed as well.",
+    "Written for individuals resident in Japan; corporate or agency users must contact the company",
+    "Outside Japan the publisher (Bandai Namco and others) controls: no monetisation grant found there"
+   ],
+   "evidence": [
+    {
+     "url": "https://www.fromsoftware.jp/jp/guidelines_video.html",
+     "quote": "投稿を収益化することは可能です。",
+     "note": "'It is possible to monetise posts' via platform partner programmes. Last updated 15 March 2022: older than 12 months. Short quote via fetch tool.",
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "medium"
+    },
+    {
+     "url": "https://www.famitsu.com/news/202202/22252292.html",
+     "quote": "日本国内に在住の個人",
+     "note": "Reporting: guideline applies to 'individuals resident in Japan'; corporations contact the company.",
+     "kind": "reporting",
+     "verified_on": "2026-12-23",
+     "confidence": "medium"
+    }
+   ],
+   "valid_from": null,
+   "expires_on": null,
+   "revalidate_after_days": 30,
+   "human_confirmed": false
+  },
+  {
+   "id": "grant_game_rockstar_20261223",
+   "creator_id": "game_rockstar",
+   "permission": "noncommercial_only",
+   "platforms": [
+    "*"
+   ],
+   "allows_monetization": false,
+   "allows_automation": null,
+   "allows_editing": null,
+   "campaign_id": null,
+   "territory": [
+    "*"
+   ],
+   "third_party_content": "Licensed soundtrack, voice, talent and brand content inside the game is excluded or at the user's risk; streamer's face, voice, overlays and music need separate clearance.",
+   "restrictions": [
+    "GAME LAYER ONLY: covers the publisher's rights in the game. It never authorises copying a streamer's or creator's video; that person's own grant is needed as well.",
+    "No money from GTA/RDR footage without a licence, although the industry norm is monetised GTA streams: that is tolerance, not permission",
+    "No spoilers, isolated cinematics, cheats or mods",
+    "Licensing: copyright@take2games.com"
+   ],
+   "evidence": [
+    {
+     "url": "https://support.rockstargames.com/articles/200153756/Policy-on-posting-copyrighted-Rockstar-Games-material",
+     "quote": "\"Non-commercial\" means that you don't make money through the game footage you post or use the material as part of a promotion for a product or service.",
+     "note": "Last updated 10 January 2025: older than 12 months.",
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "high"
+    },
+    {
+     "url": "https://support.rockstargames.com/articles/200153756/Policy-on-posting-copyrighted-Rockstar-Games-material",
+     "quote": "this policy is intended to address occasional, non-commercial in-game content use by individual members of the Rockstar fan community.",
+     "note": null,
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "high"
+    }
+   ],
+   "valid_from": null,
+   "expires_on": null,
+   "revalidate_after_days": 30,
+   "human_confirmed": false
+  },
+  {
+   "id": "grant_game_blizzard_20261223",
+   "creator_id": "game_blizzard",
+   "permission": "unclear",
+   "platforms": [
+    "youtube"
+   ],
+   "allows_monetization": null,
+   "allows_automation": null,
+   "allows_editing": null,
+   "campaign_id": null,
+   "territory": [
+    "*"
+   ],
+   "third_party_content": "Licensed soundtrack, voice, talent and brand content inside the game is excluded or at the user's risk; streamer's face, voice, overlays and music need separate clearance.",
+   "restrictions": [
+    "GAME LAYER ONLY: covers the publisher's rights in the game. It never authorises copying a streamer's or creator's video; that person's own grant is needed as well.",
+    "Partner-programme payment on the named sites only",
+    "No viewer fees; licensing a production for a fee needs written permission"
+   ],
+   "evidence": [
+    {
+     "url": "https://www.blizzard.com/en-us/legal/dd76b654-f2c4-4aaa-ba49-ca3122de2376/blizzard-video-policy",
+     "quote": "Blizzard Entertainment requires that the use of Blizzard Content must be limited to non-commercial purposes.",
+     "note": "Undated. Short quotes via fetch tool.",
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "medium"
+    },
+    {
+     "url": "https://www.blizzard.com/en-us/legal/dd76b654-f2c4-4aaa-ba49-ca3122de2376/blizzard-video-policy",
+     "quote": "YouTube, Justin.tv, Blip.tv, Own3d.tv, or Ustream.tv",
+     "note": "The partner-programme exception names these sites. Only YouTube still exists under that name, so TikTok, Instagram and Twitch by name are not covered.",
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "medium"
+    }
+   ],
+   "valid_from": null,
+   "expires_on": null,
+   "revalidate_after_days": 30,
+   "human_confirmed": false
+  },
+  {
+   "id": "grant_game_2k_20261223",
+   "creator_id": "game_2k",
+   "permission": "unclear",
+   "platforms": [],
+   "allows_monetization": null,
+   "allows_automation": null,
+   "allows_editing": null,
+   "campaign_id": null,
+   "territory": [
+    "*"
+   ],
+   "third_party_content": "NBA/WWE league, team, player and music rights sit on top.",
+   "restrictions": [
+    "GAME LAYER ONLY: covers the publisher's rights in the game. It never authorises copying a streamer's or creator's video; that person's own grant is needed as well."
+   ],
+   "evidence": [
+    {
+     "url": "https://support.2k.com/hc/en-us/articles/39677413315603-Content-Creator-and-Streamer-Guidelines",
+     "quote": "Don’t violate any copyright or trademark of 2K or any of our third-party partners.",
+     "note": "Updated 10 August 2026. Conduct rules only: no monetisation grant on the page. Linked copyright policy (support.2k.com/hc/articles/201335153) not opened.",
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "high"
+    }
+   ],
+   "valid_from": null,
+   "expires_on": null,
+   "revalidate_after_days": 30,
+   "human_confirmed": false
+  },
+  {
+   "id": "grant_game_bandai_namco_us_20261223",
+   "creator_id": "game_bandai_namco_us",
+   "permission": "unclear",
+   "platforms": [],
+   "allows_monetization": null,
+   "allows_automation": null,
+   "allows_editing": null,
+   "campaign_id": null,
+   "territory": [
+    "*"
+   ],
+   "third_party_content": "Licensed soundtrack, voice, talent and brand content inside the game is excluded or at the user's risk; streamer's face, voice, overlays and music need separate clearance.",
+   "restrictions": [
+    "GAME LAYER ONLY: covers the publisher's rights in the game. It never authorises copying a streamer's or creator's video; that person's own grant is needed as well."
+   ],
+   "evidence": [
+    {
+     "url": "https://bandainamcoent.com/legal/community-events/content-creator-guidelines",
+     "quote": "Promote or advertise third party content without BNEA's express prior written approval.",
+     "note": "Listed among prohibited acts. Effective 3 June 2025. Addresses its creator programme and grants no general right to post or monetise gameplay. Short quote via fetch tool.",
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "medium"
+    }
+   ],
+   "valid_from": null,
+   "expires_on": null,
+   "revalidate_after_days": 30,
+   "human_confirmed": false
+  },
+  {
+   "id": "grant_game_sony_20261223",
+   "creator_id": "game_sony",
+   "permission": "unclear",
+   "platforms": [],
+   "allows_monetization": null,
+   "allows_automation": null,
+   "allows_editing": null,
+   "campaign_id": null,
+   "territory": [
+    "*"
+   ],
+   "third_party_content": "Licensed soundtrack, voice, talent and brand content inside the game is excluded or at the user's risk; streamer's face, voice, overlays and music need separate clearance.",
+   "restrictions": [
+    "GAME LAYER ONLY: covers the publisher's rights in the game. It never authorises copying a streamer's or creator's video; that person's own grant is needed as well."
+   ],
+   "evidence": [
+    {
+     "url": "https://playstation.com/cs-cz/legal/software-usage-terms",
+     "quote": "používání funkcí sdílení a UGC vysvětlených v oddílu 3.4 nebude považováno za porušení podmínek (b) ani (g).",
+     "note": "Czech-language page: using the share/UGC features is not a breach of the no-copying and no-public-performance terms. The licence itself is for private, non-commercial use. No monetisation policy found. English text not opened.",
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "low"
+    }
+   ],
+   "valid_from": null,
+   "expires_on": null,
+   "revalidate_after_days": 30,
+   "human_confirmed": false
+  },
+  {
+   "id": "grant_inst_nasa_20261223",
+   "creator_id": "inst_nasa",
+   "permission": "public_domain",
+   "platforms": [
+    "*"
+   ],
+   "allows_monetization": true,
+   "allows_automation": null,
+   "allows_editing": true,
+   "campaign_id": null,
+   "territory": [
+    "*"
+   ],
+   "third_party_content": "Third-party images/video marked with the holder's name are excluded. Music in NASA videos is not addressed: assume licensed and mute/replace.",
+   "restrictions": [
+    "Credit NASA",
+    "Editorial/factual use, no implied endorsement",
+    "No insignia, meatball, worm or seal in branding or thumbnails; none alongside AI-generated imagery",
+    "No current astronaut or employee name/likeness in ads, promos or products",
+    "Not for NFTs/crypto"
+   ],
+   "evidence": [
+    {
+     "url": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+     "quote": "NASA content – images, audio, video, and media files used in the rendition of 3-dimensional models, such as texture maps and polygon data in any format – generally are not subject to copyright in the United States.",
+     "note": null,
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "high"
+    },
+    {
+     "url": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+     "quote": "Otherwise, NASA imagery can be generally used editorially within published works that are not promotional in nature.",
+     "note": "Commercial-use section.",
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "high"
+    },
+    {
+     "url": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+     "quote": "If a NASA image, audio, video or media includes an identifiable person, using the media for commercial purposes may infringe that person’s right of privacy or publicity, and permission should be obtained from the person.",
+     "note": null,
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "high"
+    },
+    {
+     "url": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+     "quote": "The NASA Insignia, Logotype, identifiers, and imagery are not in the public domain.",
+     "note": "Bold banner that sits awkwardly with the 'not subject to copyright' text: treat logos as off limits.",
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "high"
+    }
+   ],
+   "valid_from": null,
+   "expires_on": null,
+   "revalidate_after_days": 30,
+   "human_confirmed": false
+  },
+  {
+   "id": "grant_inst_dvids_20261223",
+   "creator_id": "inst_dvids",
+   "permission": "public_domain",
+   "platforms": [
+    "*"
+   ],
+   "allows_monetization": true,
+   "allows_automation": null,
+   "allows_editing": true,
+   "campaign_id": null,
+   "territory": [
+    "*"
+   ],
+   "third_party_content": "Some items carry non-DoW copyright even if unmarked. Check music separately.",
+   "restrictions": [
+    "Show: 'The appearance of U.S. Department of War (DoW) visual information does not imply or constitute DoW endorsement.'",
+    "No insignia/seals in commerce; obscure markings in ads",
+    "No implied endorsement"
+   ],
+   "evidence": [
+    {
+     "url": "https://www.dvidshub.net/about/copyright",
+     "quote": "In general, DoW VI that are works of authorship prepared by U.S. Government employees as part of their official duties are not eligible for copyright protection in the United States.",
+     "note": null,
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "high"
+    },
+    {
+     "url": "https://www.dvidshub.net/about/copyright",
+     "quote": "Commercial Use Authorized. To the maximum extent practicable, all commercial uses are required to display the non-DoW endorsement disclaimer above.",
+     "note": "'Commercial use' is defined there as ads, marketing, promotion, solicitation, fundraising.",
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "high"
+    },
+    {
+     "url": "https://www.dvidshub.net/about/copyright",
+     "quote": "VI postings by the DoW do not waive any publicity or privacy rights of any individuals portrayed.",
+     "note": null,
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "high"
+    }
+   ],
+   "valid_from": null,
+   "expires_on": null,
+   "revalidate_after_days": 30,
+   "human_confirmed": false
+  },
+  {
+   "id": "grant_inst_whitehouse_20261223",
+   "creator_id": "inst_whitehouse",
+   "permission": "public_domain",
+   "platforms": [
+    "*"
+   ],
+   "allows_monetization": true,
+   "allows_automation": null,
+   "allows_editing": true,
+   "campaign_id": null,
+   "territory": [
+    "*"
+   ],
+   "third_party_content": "Pool/network camera feeds and music in videos may belong to others.",
+   "restrictions": [
+    "Take footage from whitehouse.gov or official channels, not from a news network or C-SPAN",
+    "Attribute third-party items under CC BY 3.0"
+   ],
+   "evidence": [
+    {
+     "url": "https://www.whitehouse.gov/copyright/",
+     "quote": "Pursuant to federal law, government-produced materials appearing on this site are not copyright protected.",
+     "note": null,
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "high"
+    },
+    {
+     "url": "https://www.whitehouse.gov/copyright/",
+     "quote": "Except where otherwise noted, third-party content on this site is licensed under a Creative Commons Attribution 3.0 License.",
+     "note": "Third-party items need CC BY 3.0 attribution.",
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "high"
+    }
+   ],
+   "valid_from": null,
+   "expires_on": null,
+   "revalidate_after_days": 30,
+   "human_confirmed": false
+  },
+  {
+   "id": "grant_inst_noaa_ocean_20261223",
+   "creator_id": "inst_noaa_ocean",
+   "permission": "public_domain",
+   "platforms": [
+    "*"
+   ],
+   "allows_monetization": true,
+   "allows_automation": null,
+   "allows_editing": true,
+   "campaign_id": null,
+   "territory": [
+    "*"
+   ],
+   "third_party_content": "Copyright only (17 USC 105, US). Does not clear publicity/privacy rights of people shown, third-party inserts, music, logos or insignia.",
+   "restrictions": [
+    "Credit NOAA Ocean Exploration",
+    "Check captions for 'copyright'"
+   ],
+   "evidence": [
+    {
+     "url": "https://oceanexplorer.noaa.gov/about/media-kit/",
+     "quote": "All video on the portal is in the public domain and should be credited to NOAA Ocean Exploration.",
+     "note": null,
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "high"
+    },
+    {
+     "url": "https://oceanexplorer.noaa.gov/about/media-kit/",
+     "quote": "A limited number of images and videos posted on the website are copyrighted. If the image caption includes the word “copyright,” additional permissions are required for use.",
+     "note": null,
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "high"
+    }
+   ],
+   "valid_from": null,
+   "expires_on": null,
+   "revalidate_after_days": 30,
+   "human_confirmed": false
+  },
+  {
+   "id": "grant_inst_voa_20261223",
+   "creator_id": "inst_voa",
+   "permission": "public_domain",
+   "platforms": [
+    "*"
+   ],
+   "allows_monetization": true,
+   "allows_automation": null,
+   "allows_editing": true,
+   "campaign_id": null,
+   "territory": [
+    "*"
+   ],
+   "third_party_content": "AFP, AP and Reuters material inside VOA stories is copyrighted and barred.",
+   "restrictions": [
+    "Only segments produced exclusively by VOA: reject any shot credited to AP, AFP, Reuters or others",
+    "Credit VOA; no use of the VOA name/logo for commercial purposes"
+   ],
+   "evidence": [
+    {
+     "url": "https://www.voanews.com/p/5338.html",
+     "quote": "All text, audio and video material produced exclusively by the Voice of America is in the public domain.",
+     "note": null,
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "high"
+    },
+    {
+     "url": "https://www.voanews.com/p/5338.html",
+     "quote": "However, voanews.com content may also contain text, video, audio, images, graphics, and other copyrighted material that is licensed for use in VOA programming only.",
+     "note": null,
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "high"
+    }
+   ],
+   "valid_from": null,
+   "expires_on": null,
+   "revalidate_after_days": 30,
+   "human_confirmed": false
+  },
+  {
+   "id": "grant_inst_us_senate_20261223",
+   "creator_id": "inst_us_senate",
+   "permission": "public_domain",
+   "platforms": [
+    "*"
+   ],
+   "allows_monetization": null,
+   "allows_automation": null,
+   "allows_editing": true,
+   "campaign_id": null,
+   "territory": [
+    "*"
+   ],
+   "third_party_content": "Use the Senate's own feed. C-SPAN camera footage of hearings is C-SPAN's.",
+   "restrictions": [
+    "No political campaign use",
+    "NARA copies come with a signed agreement: an operator must sign, not the system"
+   ],
+   "evidence": [
+    {
+     "url": "https://www.archives.gov/files/legislative/research/getting-started/senate-video-agreement.pdf",
+     "quote": "The use of any [copy] of radio or television coverage of the proceedings of the Senate [or committee hearings] for political campaign purposes is strictly prohibited.",
+     "note": "S.Res. 431 (100th Congress). The only stated use limit is political campaigning. Public-domain status is our inference from 17 USC 105 (recording made by Senate staff).",
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "medium"
+    },
+    {
+     "url": "https://www.copyright.gov/title17/92chap1.html",
+     "quote": "Copyright protection under this title is not available for any work of the United States Government",
+     "note": null,
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "high"
+    }
+   ],
+   "valid_from": null,
+   "expires_on": null,
+   "revalidate_after_days": 30,
+   "human_confirmed": false
+  },
+  {
+   "id": "grant_inst_us_house_20261223",
+   "creator_id": "inst_us_house",
+   "permission": "unclear",
+   "platforms": [],
+   "allows_monetization": null,
+   "allows_automation": null,
+   "allows_editing": null,
+   "campaign_id": null,
+   "territory": [
+    "*"
+   ],
+   "third_party_content": "Copyright is not the barrier; the House rule is. Whether it binds a non-accredited user, or treats platform ads as 'commercial sponsorship', is UNKNOWN.",
+   "restrictions": [
+    "Do not run sponsored or campaign-paid clips of House floor footage",
+    "Bona fide news/public-affairs framing only, after counsel's advice"
+   ],
+   "evidence": [
+    {
+     "url": "https://clerk.house.gov/legislative/house-rules.pdf",
+     "quote": "(1) may not be used for any partisan political campaign purpose; (2) may not be used in any commercial advertisement; and (3) may not be broadcast with commercial sponsorship except as part of a bona fide news program or public affairs documentary program.",
+     "note": "Rule V cl. 2(c), 119th Congress rules.",
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "high"
+    },
+    {
+     "url": "https://www.congress.gov/crs-product/R44665",
+     "quote": "House video footage can be used for news or public affairs programs, but it cannot be used for commercial or political purposes.",
+     "note": "Congressional Research Service reading of the rule.",
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "high"
+    }
+   ],
+   "valid_from": null,
+   "expires_on": null,
+   "revalidate_after_days": 30,
+   "human_confirmed": false
+  },
+  {
+   "id": "grant_inst_cspan_20261223",
+   "creator_id": "inst_cspan",
+   "permission": "direct_permission_required",
+   "platforms": [],
+   "allows_monetization": false,
+   "allows_automation": null,
+   "allows_editing": null,
+   "campaign_id": null,
+   "territory": [
+    "*"
+   ],
+   "third_party_content": "House/Senate floor pictures come from congressional cameras; C-SPAN calls House floor video public domain, but its own hearings, studio and event footage is copyrighted.",
+   "restrictions": [
+    "Non-commercial posting with attribution is allowed; commercial use needs a licence",
+    "Listed web-posting licence: $100 per program per year, one URL, streaming only"
+   ],
+   "evidence": [
+    {
+     "url": "https://www.c-span.org/about/copyrightsAndLicensing/",
+     "quote": "C-SPAN does NOT permit unlicensed commercial use of any of its audio or video programming (including coverage of federal government events) whether or not C-SPAN is attributed as the source.",
+     "note": null,
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "high"
+    },
+    {
+     "url": "https://www.c-span.org/about/copyrightsAndLicensing/",
+     "quote": "Any use that relies substantially on C-SPAN content to generate revenue.",
+     "note": "Listed among uses that need a licence.",
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "high"
+    }
+   ],
+   "valid_from": null,
+   "expires_on": null,
+   "revalidate_after_days": 30,
+   "human_confirmed": false
+  },
+  {
+   "id": "grant_inst_prelinger_20261223",
+   "creator_id": "inst_prelinger",
+   "permission": "commercial_authorized",
+   "platforms": [
+    "*"
+   ],
+   "allows_monetization": true,
+   "allows_automation": null,
+   "allows_editing": true,
+   "campaign_id": null,
+   "territory": [
+    "*"
+   ],
+   "third_party_content": "No warranty: music, performers and brands in the films are uncleared.",
+   "restrictions": [
+    "Record the licence shown on each film's own page",
+    "Credit requested, not required",
+    "Prelinger/Getty descriptions and metadata may not be copied commercially"
+   ],
+   "evidence": [
+    {
+     "url": "https://help.archive.org/help/prelinger-archive/",
+     "quote": "Any derivative works that you produce using these films are yours to perform, publish, reproduce, sell, or distribute in any way you wish without any limitations.",
+     "note": null,
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "high"
+    },
+    {
+     "url": "https://help.archive.org/help/prelinger-archive/",
+     "quote": "The films are available for reuse according to the Creative Commons licenses, if any, that appear with on each film’s detail page.",
+     "note": "Check each film's page.",
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "high"
+    },
+    {
+     "url": "https://help.archive.org/help/prelinger-archive/",
+     "quote": "The Internet Archive does not furnish written license agreements, nor does it comment on the rights status of a given film above and beyond the Creative Commons license.",
+     "note": null,
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "high"
+    }
+   ],
+   "valid_from": null,
+   "expires_on": null,
+   "revalidate_after_days": 30,
+   "human_confirmed": false
+  },
+  {
+   "id": "grant_inst_internet_archive_20261223",
+   "creator_id": "inst_internet_archive",
+   "permission": "unclear",
+   "platforms": [],
+   "allows_monetization": null,
+   "allows_automation": null,
+   "allows_editing": null,
+   "campaign_id": null,
+   "territory": [
+    "*"
+   ],
+   "third_party_content": null,
+   "restrictions": [
+    "Presence on archive.org is not permission: clear item by item from the rights holder or registration/renewal records"
+   ],
+   "evidence": [
+    {
+     "url": "https://help.archive.org/help/rights/",
+     "quote": "The Internet Archive does not make guarantees as to the copyright status of items on archive.org and cannot guarantee information posted on item details or collection pages regarding copyright or other intellectual property rights.",
+     "note": null,
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "high"
+    }
+   ],
+   "valid_from": null,
+   "expires_on": null,
+   "revalidate_after_days": 30,
+   "human_confirmed": false
+  },
+  {
+   "id": "grant_inst_wikimedia_commons_20261223",
+   "creator_id": "inst_wikimedia_commons",
+   "permission": "unclear",
+   "platforms": [],
+   "allows_monetization": null,
+   "allows_automation": null,
+   "allows_editing": null,
+   "campaign_id": null,
+   "territory": [
+    "*"
+   ],
+   "third_party_content": "Personality, privacy and trademark rights not cleared.",
+   "restrictions": [
+    "Create one grant per file, never one for the repository",
+    "BY-SA files: the clip must be released under the same licence"
+   ],
+   "evidence": [
+    {
+     "url": "https://commons.wikimedia.org/wiki/Commons:Reusing_content_outside_Wikimedia",
+     "quote": "the Wikimedia Foundation does not provide any warranty regarding the copyright status or correctness of licensing terms",
+     "note": "Licences are free ones that permit commercial reuse, but each file differs (CC BY, BY-SA, PD) and must be verified.",
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "high"
+    }
+   ],
+   "valid_from": null,
+   "expires_on": null,
+   "revalidate_after_days": 30,
+   "human_confirmed": false
+  },
+  {
+   "id": "grant_cc_blender_studio_20261223",
+   "creator_id": "cc_blender_studio",
+   "permission": "commercial_authorized",
+   "platforms": [
+    "*"
+   ],
+   "allows_monetization": true,
+   "allows_automation": null,
+   "allows_editing": true,
+   "campaign_id": null,
+   "territory": [
+    "*"
+   ],
+   "third_party_content": "'Generally': check the snippet on each film, including music.",
+   "restrictions": [
+    "Credit '© Blender Foundation', link licence, state that it was edited",
+    "Blender logo/trademark not licensed"
+   ],
+   "evidence": [
+    {
+     "url": "https://studio.blender.org/remixing/",
+     "quote": "Blender Studio content is generally released under Creative Commons Attribution License (CC-BY), with copyright © Blender Foundation. Each asset published on the Blender Studio website is presented with a text snippet specifying the license.",
+     "note": null,
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "high"
+    }
+   ],
+   "valid_from": null,
+   "expires_on": null,
+   "revalidate_after_days": 30,
+   "human_confirmed": false
+  },
+  {
+   "id": "grant_cc_fosdem_20261223",
+   "creator_id": "cc_fosdem",
+   "permission": "commercial_authorized",
+   "platforms": [
+    "*"
+   ],
+   "allows_monetization": true,
+   "allows_automation": null,
+   "allows_editing": true,
+   "campaign_id": null,
+   "territory": [
+    "*"
+   ],
+   "third_party_content": "Slides, demos, clips and logos shown by speakers may belong to others. Speaker likeness not licensed.",
+   "restrictions": [
+    "Attribute speaker, talk title, FOSDEM, licence link; state edits",
+    "Do not imply the speaker endorses the channel or a product"
+   ],
+   "evidence": [
+    {
+     "url": "https://video.fosdem.org",
+     "quote": "This work is licensed under the Creative Commons Attribution 2.0 Belgium Licence.",
+     "note": "Short quote via fetch tool.",
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "medium"
+    }
+   ],
+   "valid_from": null,
+   "expires_on": null,
+   "revalidate_after_days": 30,
+   "human_confirmed": false
+  },
+  {
+   "id": "grant_cc_media_ccc_20261223",
+   "creator_id": "cc_media_ccc",
+   "permission": "commercial_authorized",
+   "platforms": [
+    "*"
+   ],
+   "allows_monetization": true,
+   "allows_automation": null,
+   "allows_editing": true,
+   "campaign_id": null,
+   "territory": [
+    "*"
+   ],
+   "third_party_content": "Page itself warns slides and performance may differ: contact the speaker if in doubt.",
+   "restrictions": [
+    "Attribute speaker, talk, event, licence link; state edits",
+    "Check the per-talk licence"
+   ],
+   "evidence": [
+    {
+     "url": "https://streaming.media.ccc.de/cor/about",
+     "quote": "The video stream is licensed under CC Attribution 4.0 International (CC BY 4.0).",
+     "note": "This is one event's page: check the licence on the page of the talk you use.",
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "medium"
+    },
+    {
+     "url": "https://streaming.media.ccc.de/cor/about",
+     "quote": "This may not hold true for the slides or the actual performance.",
+     "note": null,
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "medium"
+    }
+   ],
+   "valid_from": null,
+   "expires_on": null,
+   "revalidate_after_days": 30,
+   "human_confirmed": false
+  },
+  {
+   "id": "grant_cc_esa_hubble_20261223",
+   "creator_id": "cc_esa_hubble",
+   "permission": "commercial_authorized",
+   "platforms": [
+    "*"
+   ],
+   "allows_monetization": true,
+   "allows_automation": null,
+   "allows_editing": true,
+   "campaign_id": null,
+   "territory": [
+    "*"
+   ],
+   "third_party_content": "MUSIC EXCLUDED: strip the soundtrack.",
+   "restrictions": [
+    "Burn in the full, unaltered credit",
+    "No logo; no endorsement",
+    "Identifiable people: separate permission for commercial use"
+   ],
+   "evidence": [
+    {
+     "url": "https://esahubble.org/copyright/",
+     "quote": "ESA/Hubble images, videos and web texts are released under the Creative Commons Attribution 4.0 International license and may on a non-exclusive basis be reproduced without fee provided they are clearly and visibly credited.",
+     "note": null,
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "high"
+    },
+    {
+     "url": "https://esahubble.org/copyright/",
+     "quote": "No, as this is hidden inside a tab. Also it is not visible if the video is embedded in another website. Please include the full credit ‘burned in’ or overlaid on the video, or clearly visible as a credit at the end.",
+     "note": "Answer on crediting only in a YouTube description.",
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "high"
+    },
+    {
+     "url": "https://esahubble.org/copyright/",
+     "quote": "Also note that music, scientific papers and code on this site are not released under the Creative Commons Attribution 4.0 International license and can not be used for non-ESA/Hubble products.",
+     "note": null,
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "high"
+    }
+   ],
+   "valid_from": null,
+   "expires_on": null,
+   "revalidate_after_days": 30,
+   "human_confirmed": false
+  },
+  {
+   "id": "grant_cc_eso_20261223",
+   "creator_id": "cc_eso",
+   "permission": "commercial_authorized",
+   "platforms": [
+    "*"
+   ],
+   "allows_monetization": true,
+   "allows_automation": null,
+   "allows_editing": true,
+   "campaign_id": null,
+   "territory": [
+    "*"
+   ],
+   "third_party_content": "No identifiable people in commercial use; music only from the Music Archive.",
+   "restrictions": [
+    "Visible full credit",
+    "No ESO logo without written consent"
+   ],
+   "evidence": [
+    {
+     "url": "https://elt.eso.org/public/copyright/",
+     "quote": "licensed under a Creative Commons Attribution 4.0 International License",
+     "note": "Applies to images, videos and (Music Archive) music on the public site unless noted. Short quote via fetch tool.",
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "medium"
+    },
+    {
+     "url": "https://elt.eso.org/public/copyright/",
+     "quote": "If an image includes a picture of an identifiable person, using that image for commercial purposes is not permitted.",
+     "note": null,
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "medium"
+    }
+   ],
+   "valid_from": null,
+   "expires_on": null,
+   "revalidate_after_days": 30,
+   "human_confirmed": false
+  },
+  {
+   "id": "grant_cc_osi_deep_dive_ai_20261223",
+   "creator_id": "cc_osi_deep_dive_ai",
+   "permission": "commercial_authorized",
+   "platforms": [
+    "*"
+   ],
+   "allows_monetization": true,
+   "allows_automation": null,
+   "allows_editing": true,
+   "campaign_id": null,
+   "territory": [
+    "*"
+   ],
+   "third_party_content": "Guest likeness not licensed; intro music status not checked.",
+   "restrictions": [
+    "Attribute OSI, episode, licence link; state edits",
+    "Audio only: needs own visuals"
+   ],
+   "evidence": [
+    {
+     "url": "https://opensource.org/feed/podcast/deep-dive-ai/",
+     "quote": "This work is licensed under a Creative Commons Attribution 4.0 International License.",
+     "note": "Episode descriptions; the feed's copyright line repeats it. 2022 series, audio only.",
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "medium"
+    }
+   ],
+   "valid_from": null,
+   "expires_on": null,
+   "revalidate_after_days": 30,
+   "human_confirmed": false
+  },
+  {
+   "id": "grant_show_huberman_lab_20261223",
+   "creator_id": "show_huberman_lab",
+   "permission": "noncommercial_only",
+   "platforms": [],
+   "allows_monetization": false,
+   "allows_automation": null,
+   "allows_editing": false,
+   "campaign_id": null,
+   "territory": [
+    "*"
+   ],
+   "third_party_content": "Guests' likeness: deepfakes barred expressly.",
+   "restrictions": [
+    "Max one minute per episode",
+    "Attribution naming Scicomm Media LLC as owner + link",
+    "'Create a service that does little or nothing more than share our content' is barred",
+    "Commercial licence enquiries: licensing@scicommedia.com"
+   ],
+   "evidence": [
+    {
+     "url": "https://www.scicommedia.com/copyright-guidelines/",
+     "quote": "Your use of our content must be completely non-commercial, meaning you cannot stand to profit from your use of our content—even if the ultimate purpose of the use is educational or informational.",
+     "note": null,
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "high"
+    },
+    {
+     "url": "https://www.scicommedia.com/copyright-guidelines/",
+     "quote": "must be limited to short excerpts that do not exceed one minute of a single work",
+     "note": null,
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "high"
+    },
+    {
+     "url": "https://www.scicommedia.com/copyright-guidelines/",
+     "quote": "you may not adapt, alter, transform, translate, or build upon our content in any way unless we give you express permission",
+     "note": null,
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "high"
+    }
+   ],
+   "valid_from": null,
+   "expires_on": null,
+   "revalidate_after_days": 30,
+   "human_confirmed": false
+  },
+  {
+   "id": "grant_show_lex_fridman_20261223",
+   "creator_id": "show_lex_fridman",
+   "permission": "unclear",
+   "platforms": [],
+   "allows_monetization": null,
+   "allows_automation": null,
+   "allows_editing": null,
+   "campaign_id": null,
+   "territory": [
+    "*"
+   ],
+   "third_party_content": null,
+   "restrictions": [
+    "No published policy found: treat as all rights reserved and ask"
+   ],
+   "evidence": [
+    {
+     "url": "https://lexfridman.com/podcast-clips/",
+     "quote": null,
+     "note": "No licence or reuse statement in the first 100,000 characters of the page; last 20,000 not read. He runs his own clips channel.",
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "low"
+    }
+   ],
+   "valid_from": null,
+   "expires_on": null,
+   "revalidate_after_days": 30,
+   "human_confirmed": false
+  },
+  {
+   "id": "grant_show_joe_rogan_20261223",
+   "creator_id": "show_joe_rogan",
+   "permission": "unclear",
+   "platforms": [],
+   "allows_monetization": null,
+   "allows_automation": null,
+   "allows_editing": null,
+   "campaign_id": null,
+   "territory": [
+    "*"
+   ],
+   "third_party_content": null,
+   "restrictions": [
+    "No official clip policy found in our searches: treat as all rights reserved",
+    "At least one reported claim over a 30-second excerpt"
+   ],
+   "evidence": [
+    {
+     "url": "https://earlygame.com/news/entertainment/joe-rogan-allegedly-tried-to-copyright-strike-the-elon-musk-game-cheating-video",
+     "quote": "Petty.",
+     "note": "REPORTED: YouTuber Karl Jobst said in March 2025 that his video was copyright-claimed by @joerogan over a 30-second clip, and that it was not automated. Unconfirmed; video later back online.",
+     "kind": "reporting",
+     "verified_on": "2026-12-23",
+     "confidence": "low"
+    }
+   ],
+   "valid_from": null,
+   "expires_on": null,
+   "revalidate_after_days": 30,
+   "human_confirmed": false
+  },
+  {
+   "id": "grant_show_diary_of_a_ceo_20261223",
+   "creator_id": "show_diary_of_a_ceo",
+   "permission": "unclear",
+   "platforms": [],
+   "allows_monetization": null,
+   "allows_automation": null,
+   "allows_editing": null,
+   "campaign_id": null,
+   "territory": [
+    "*"
+   ],
+   "third_party_content": null,
+   "restrictions": [
+    "No published policy found: treat as all rights reserved and ask"
+   ],
+   "evidence": [
+    {
+     "url": "https://www.thediary.com/pages/terms-conditions",
+     "quote": "may not be downloaded, copied, reproduced, distributed, transmitted, broadcast",
+     "note": "Steven Bartlett Limited's terms for The Diary product; they do not mention the podcast. No podcast clip policy found.",
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "low"
+    }
+   ],
+   "valid_from": null,
+   "expires_on": null,
+   "revalidate_after_days": 30,
+   "human_confirmed": false
+  },
+  {
+   "id": "grant_show_all_in_20261223",
+   "creator_id": "show_all_in",
+   "permission": "direct_permission_required",
+   "platforms": [],
+   "allows_monetization": false,
+   "allows_automation": null,
+   "allows_editing": false,
+   "campaign_id": null,
+   "territory": [
+    "*"
+   ],
+   "third_party_content": null,
+   "restrictions": [
+    "Written permission needed",
+    "Whether the site terms reach YouTube copies is unsettled; copyright applies either way"
+   ],
+   "evidence": [
+    {
+     "url": "https://allin.com/terms",
+     "quote": "You may not copy, modify, distribute, sell, or lease any part of our Site or content",
+     "note": "Last updated 27 August 2024. Licence is for 'personal, non-commercial use'. No clip clause. Short quote via fetch tool.",
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "medium"
+    }
+   ],
+   "valid_from": null,
+   "expires_on": null,
+   "revalidate_after_days": 30,
+   "human_confirmed": false
+  },
+  {
+   "id": "grant_show_modern_wisdom_20261223",
+   "creator_id": "show_modern_wisdom",
+   "permission": "unclear",
+   "platforms": [],
+   "allows_monetization": null,
+   "allows_automation": null,
+   "allows_editing": null,
+   "campaign_id": null,
+   "territory": [
+    "*"
+   ],
+   "third_party_content": null,
+   "restrictions": [
+    "No show-wide policy found: treat as all rights reserved and ask",
+    "A guest's campaign does not prove the show owner agreed: get the owner's consent on file"
+   ],
+   "evidence": [
+    {
+     "url": "https://contentrewards.com/c/campaigns/588bdd4f-6db9-4b68-88df-342fc7ed0bfe",
+     "quote": null,
+     "note": "A guest (GaryVee) ran a paid campaign on his own Modern Wisdom episode: $1.00 per 1k views, $1,000 budget, $0 left, PAUSED (page copy dated 27 Oct 2026). It covered that one episode and does not show the podcast's own consent.",
+     "kind": "contract",
+     "verified_on": "2026-12-23",
+     "confidence": "medium"
+    }
+   ],
+   "valid_from": null,
+   "expires_on": null,
+   "revalidate_after_days": 30,
+   "human_confirmed": false
+  },
+  {
+   "id": "grant_show_theo_von_20261223",
+   "creator_id": "show_theo_von",
+   "permission": "unclear",
+   "platforms": [],
+   "allows_monetization": null,
+   "allows_automation": null,
+   "allows_editing": null,
+   "campaign_id": null,
+   "territory": [
+    "*"
+   ],
+   "third_party_content": null,
+   "restrictions": [
+    "No published policy found: treat as all rights reserved and ask",
+    "Never use clips in political or endorsement contexts"
+   ],
+   "evidence": [
+    {
+     "url": "https://www.nbcnewyork.com/news/national-international/dhs-removes-clip-comedian-theo-von-after-he-balks/6395875/",
+     "quote": "Yooo DHS i didnt approve to be used in this.",
+     "note": "REPORTED 24 Sep 2025: he publicly demanded removal and payment after a clip was reused in a political message; it came down. Says nothing about fan clip channels.",
+     "kind": "reporting",
+     "verified_on": "2026-12-23",
+     "confidence": "medium"
+    }
+   ],
+   "valid_from": null,
+   "expires_on": null,
+   "revalidate_after_days": 30,
+   "human_confirmed": false
+  },
+  {
+   "id": "grant_show_critical_role_20261223",
+   "creator_id": "show_critical_role",
+   "permission": "direct_permission_required",
+   "platforms": [
+    "*"
+   ],
+   "allows_monetization": null,
+   "allows_automation": null,
+   "allows_editing": true,
+   "campaign_id": null,
+   "territory": [
+    "*"
+   ],
+   "third_party_content": "Third-party music is licensed for CR's own platforms only.",
+   "restrictions": [
+    "Individual fans: ad-monetised, transformative projects under the minute caps are allowed",
+    "Business or legal entity: written licence required",
+    "Must be 'transformative': compilations, remix edits, commentary, reactions are its examples; plain re-uploads are not",
+    "On-screen disclaimer: 'This project is unofficial fan content and is not approved or endorsed in any way by Critical Role.'"
+   ],
+   "evidence": [
+    {
+     "url": "https://critrole.com/critical-role-content-policy/",
+     "quote": "CR allows your passive monetization of under 10 minutes of CR Programming usage per episode of any Fan Project that you create.",
+     "note": "For programmes originally 2+ hours; under 5 minutes for 1-2 hour shows; none for shows under 60 minutes. Last updated 6 June 2022: older than 12 months.",
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "high"
+    },
+    {
+     "url": "https://critrole.com/critical-role-content-policy/",
+     "quote": "In other words, you can’t just copy or re-upload CR IP or CR Programming verbatim to use or repost CR IP or CR Programming somewhere.",
+     "note": null,
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "high"
+    },
+    {
+     "url": "https://critrole.com/critical-role-content-policy/",
+     "quote": "involves a business or legal entity",
+     "note": "One of the fan-project types that need a written licence.",
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "high"
+    }
+   ],
+   "valid_from": null,
+   "expires_on": null,
+   "revalidate_after_days": 30,
+   "human_confirmed": false
+  },
+  {
+   "id": "grant_show_twit_20261223",
+   "creator_id": "show_twit",
+   "permission": "noncommercial_only",
+   "platforms": [],
+   "allows_monetization": false,
+   "allows_automation": null,
+   "allows_editing": false,
+   "campaign_id": null,
+   "territory": [
+    "*"
+   ],
+   "third_party_content": null,
+   "restrictions": [
+    "CC BY-NC-ND: no money and no edited clips",
+    "Club TWiT content fully reserved"
+   ],
+   "evidence": [
+    {
+     "url": "https://twit.tv/about/license",
+     "quote": "All public TWiT streams and on-demand shows are released under a Creative Commons Attribution Non-Commercial No-Derivatives 4.0 International license.",
+     "note": null,
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "high"
+    },
+    {
+     "url": "https://twit.tv/about/license",
+     "quote": "You may not distribute our shows for monetary gain of any kind.",
+     "note": null,
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "high"
+    }
+   ],
+   "valid_from": null,
+   "expires_on": null,
+   "revalidate_after_days": 30,
+   "human_confirmed": false
+  },
+  {
+   "id": "grant_show_ted_20261223",
+   "creator_id": "show_ted",
+   "permission": "prohibited",
+   "platforms": [],
+   "allows_monetization": false,
+   "allows_automation": null,
+   "allows_editing": false,
+   "campaign_id": null,
+   "territory": [
+    "*"
+   ],
+   "third_party_content": null,
+   "restrictions": [
+    "Clips expressly barred; paid licence via media-requests.ted.com"
+   ],
+   "evidence": [
+    {
+     "url": "https://www.ted.com/about/programs-initiatives/ted-talks/ted-talks-usage-policy",
+     "quote": "You may not edit TED Talks, or alter them in any way, including by sharing truncated versions or clips.",
+     "note": "CC BY-NC-ND 4.0; NC term also bars use 'in any ad supported content or format'. Short quotes via fetch tool.",
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "medium"
+    }
+   ],
+   "valid_from": null,
+   "expires_on": null,
+   "revalidate_after_days": 30,
+   "human_confirmed": false
+  },
+  {
+   "id": "grant_show_mit_ocw_20261223",
+   "creator_id": "show_mit_ocw",
+   "permission": "noncommercial_only",
+   "platforms": [],
+   "allows_monetization": false,
+   "allows_automation": null,
+   "allows_editing": true,
+   "campaign_id": null,
+   "territory": [
+    "*"
+   ],
+   "third_party_content": null,
+   "restrictions": [
+    "No monetised use",
+    "Share-alike on edits",
+    "No MIT name or logo"
+   ],
+   "evidence": [
+    {
+     "url": "https://ocw.mit.edu/pages/privacy-and-terms-of-use/",
+     "quote": "Non-commercial use means that users may not sell, profit from, or commercialize OCW materials or works derived from them.",
+     "note": "CC BY-NC-SA 4.0. Last updated 11 August 2026.",
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "high"
+    }
+   ],
+   "valid_from": null,
+   "expires_on": null,
+   "revalidate_after_days": 30,
+   "human_confirmed": false
+  },
+  {
+   "id": "grant_show_oxford_podcasts_20261223",
+   "creator_id": "show_oxford_podcasts",
+   "permission": "noncommercial_only",
+   "platforms": [],
+   "allows_monetization": false,
+   "allows_automation": null,
+   "allows_editing": null,
+   "campaign_id": null,
+   "territory": [
+    "*"
+   ],
+   "third_party_content": null,
+   "restrictions": [
+    "Contact the University for commercial use"
+   ],
+   "evidence": [
+    {
+     "url": "https://podcasts.ox.ac.uk/copyright",
+     "quote": "released with a Creative Commons licence that permits reuse in teaching and learning within non-commercial situations.",
+     "note": "Applies to items marked CC; others are personal use only. Fetch-tool copy dated 29 Nov 2026.",
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "medium"
+    }
+   ],
+   "valid_from": null,
+   "expires_on": null,
+   "revalidate_after_days": 30,
+   "human_confirmed": false
+  },
+  {
+   "id": "grant_show_80000_hours_20261223",
+   "creator_id": "show_80000_hours",
+   "permission": "direct_permission_required",
+   "platforms": [],
+   "allows_monetization": null,
+   "allows_automation": null,
+   "allows_editing": null,
+   "campaign_id": null,
+   "territory": [
+    "*"
+   ],
+   "third_party_content": null,
+   "restrictions": [
+    "Footer invites requests: a reasonable outreach target"
+   ],
+   "evidence": [
+    {
+     "url": "https://80000hours.org/podcast",
+     "quote": "all rights reserved. Please contact us if you wish to redistribute, translate, or adapt this work.",
+     "note": "Site footer.",
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "medium"
+    }
+   ],
+   "valid_from": null,
+   "expires_on": null,
+   "revalidate_after_days": 30,
+   "human_confirmed": false
+  },
+  {
+   "id": "grant_show_changelog_20261223",
+   "creator_id": "show_changelog",
+   "permission": "direct_permission_required",
+   "platforms": [],
+   "allows_monetization": null,
+   "allows_automation": null,
+   "allows_editing": null,
+   "campaign_id": null,
+   "territory": [
+    "*"
+   ],
+   "third_party_content": null,
+   "restrictions": [
+    "Ask first"
+   ],
+   "evidence": [
+    {
+     "url": "https://changelog.com/terms",
+     "quote": "You will not quote or display Changelog materials, or any portions thereof, out of context.",
+     "note": "No licence for podcast content. Contact editors@changelog.com.",
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "medium"
+    }
+   ],
+   "valid_from": null,
+   "expires_on": null,
+   "revalidate_after_days": 30,
+   "human_confirmed": false
+  },
+  {
+   "id": "grant_edu_3blue1brown_20261223",
+   "creator_id": "edu_3blue1brown",
+   "permission": "unclear",
+   "platforms": [],
+   "allows_monetization": null,
+   "allows_automation": null,
+   "allows_editing": null,
+   "campaign_id": null,
+   "territory": [
+    "*"
+   ],
+   "third_party_content": null,
+   "restrictions": [
+    "Use the licensing request route"
+   ],
+   "evidence": [
+    {
+     "url": "https://3blue1brown.com/faq",
+     "quote": "Can I license these videos? Is it okay to use the material in my own work?",
+     "note": "The FAQ lists the question; its answer did not load. Contact form has a 'Licensing request' option.",
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "low"
+    }
+   ],
+   "valid_from": null,
+   "expires_on": null,
+   "revalidate_after_days": 30,
+   "human_confirmed": false
+  },
+  {
+   "id": "grant_edu_tom_scott_20261223",
+   "creator_id": "edu_tom_scott",
+   "permission": "direct_permission_required",
+   "platforms": [],
+   "allows_monetization": false,
+   "allows_automation": null,
+   "allows_editing": null,
+   "campaign_id": null,
+   "territory": [
+    "*"
+   ],
+   "third_party_content": null,
+   "restrictions": [
+    "Paid licence through his agency only; no revenue-share offers"
+   ],
+   "evidence": [
+    {
+     "url": "https://tomscott.com/contact/licensing",
+     "quote": "I do not license for free to social media pages, news organisations or television.",
+     "note": null,
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "high"
+    },
+    {
+     "url": "https://tomscott.com/contact/licensing",
+     "quote": "I am not interested in licensing 'on spec' based on revenue-sharing agreements.",
+     "note": "Rules out the usual clipper offer.",
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "high"
+    }
+   ],
+   "valid_from": null,
+   "expires_on": null,
+   "revalidate_after_days": 30,
+   "human_confirmed": false
+  },
+  {
+   "id": "grant_edu_james_hoffmann_20261223",
+   "creator_id": "edu_james_hoffmann",
+   "permission": "direct_permission_required",
+   "platforms": [],
+   "allows_monetization": null,
+   "allows_automation": null,
+   "allows_editing": null,
+   "campaign_id": null,
+   "territory": [
+    "*"
+   ],
+   "third_party_content": null,
+   "restrictions": [
+    "Embedding allowed; anything else by request, stating video, purpose, audience size, length and territory"
+   ],
+   "evidence": [
+    {
+     "url": "https://www.jameshoffmann.co.uk/licensing-or-using-videos",
+     "quote": "If you’d like to use a video, or any part of a video, in a different way then I’d ask you to get in touch with my management",
+     "note": null,
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "high"
+    }
+   ],
+   "valid_from": null,
+   "expires_on": null,
+   "revalidate_after_days": 30,
+   "human_confirmed": false
+  },
+  {
+   "id": "grant_edu_the_b1m_20261223",
+   "creator_id": "edu_the_b1m",
+   "permission": "prohibited",
+   "platforms": [],
+   "allows_monetization": false,
+   "allows_automation": null,
+   "allows_editing": false,
+   "campaign_id": null,
+   "territory": [
+    "*"
+   ],
+   "third_party_content": null,
+   "restrictions": [
+    "Do not clip"
+   ],
+   "evidence": [
+    {
+     "url": "https://www.theb1m.com/guidelines-for-sharing",
+     "quote": "Rip videos from our channel, edit them and/or then re-upload them as your own. This is illegal and will result in legal action.",
+     "note": "Under 'Don't'.",
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "high"
+    },
+    {
+     "url": "https://www.theb1m.com/guidelines-for-sharing",
+     "quote": "Monetise the interest in our videos by any means",
+     "note": "Also under 'Don't'.",
+     "kind": "official",
+     "verified_on": "2026-12-23",
+     "confidence": "high"
+    }
+   ],
+   "valid_from": null,
+   "expires_on": null,
+   "revalidate_after_days": 30,
+   "human_confirmed": false
+  }
+ ]
+}

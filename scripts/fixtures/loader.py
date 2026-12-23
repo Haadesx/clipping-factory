@@ -2,11 +2,12 @@
 from __future__ import annotations
 
 import json
+import os
 from dataclasses import dataclass, field
 from pathlib import Path
 
 TRUTH_DIR = Path(__file__).resolve().parents[2] / "tests" / "fixtures" / "longform"
-MEDIA_DIR = Path("/home/user/media/longform")
+MEDIA_DIR = Path(os.environ.get("CLIPFACTORY_MEDIA", "build/media/longform"))
 
 
 @dataclass(frozen=True)

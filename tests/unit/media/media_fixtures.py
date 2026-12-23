@@ -40,7 +40,7 @@ DIALOGUE = [
 
 def models_dir() -> Path:
     return default_models_dir() if (default_models_dir() / KOKORO).is_dir() else Path(
-        os.environ.get("CLIPFACTORY_MODELS", "/home/user/clipping-factory/models"))
+        os.environ.get("CLIPFACTORY_MODELS", "models"))
 
 
 def speak(lines: list[tuple[int, str]]) -> list[np.ndarray]:

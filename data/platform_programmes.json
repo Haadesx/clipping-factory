@@ -1,0 +1,1292 @@
+[
+ {
+  "platform": "youtube",
+  "programme": "Shorts ad and Premium revenue, rules to 2027-01-31 (min_views OR min_watch_hours)",
+  "min_followers": 1000,
+  "min_views": 10000000,
+  "min_views_window_days": 90,
+  "min_watch_hours": 4000,
+  "min_duration_s": null,
+  "max_duration_s": 180,
+  "min_age": 18,
+  "geo": [
+   "countries where YPP is available; includes US"
+  ],
+  "payout_threshold_usd": 100,
+  "payout_schedule": "monthly; prior-month earnings paid 21st-26th",
+  "rpm_low_usd": 0.07,
+  "rpm_mid_usd": 0.18,
+  "rpm_high_usd": 0.33,
+  "rpm_confidence": "medium",
+  "retroactive": false,
+  "reused_content_rule": "Whole-channel test, separate from copyright. Clips edited together with little or no narrative, compilations from other social sites and minimal edits are ineligible, even with the original creator's permission. Needs significant original commentary, storyline or change.",
+  "ai_label_rule": "Disclose realistic AI-generated or altered content. Captions, scripts, cosmetic edits and cloning your own voice are exempt. Label alone does not reduce earning eligibility.",
+  "api_rule": "Since 2026-11-02 unaudited projects may upload public videos; privacyStatus defaults to PUBLIC if omitted. 100 videos.insert calls per day by default; more needs an audit.",
+  "disclosure_rule": "Tick the paid promotion box for paid placement, sponsorship or endorsement; 10-second viewer label. Ads still run.",
+  "sources": [
+   {
+    "url": "https://support.google.com/youtube/answer/72851?hl=en",
+    "verified_on": "2026-12-23",
+    "quote": "Get 1,000 subscribers with 10 million qualified Shorts views in the last 90 days",
+    "confidence": "high"
+   },
+   {
+    "url": "https://support.google.com/youtube/answer/12504220?hl=en",
+    "verified_on": "2026-12-23",
+    "quote": "Monetizing creators will keep 45% of their allocated revenue, regardless if music was used or not.",
+    "confidence": "high"
+   },
+   {
+    "url": "https://support.google.com/youtube/answer/12504220?hl=en",
+    "verified_on": "2026-12-23",
+    "quote": "Shorts views accrued prior to accepting the Shorts Monetization Module are not eligible for Shorts ad revenue sharing.",
+    "confidence": "high"
+   },
+   {
+    "url": "https://support.google.com/youtube/answer/15424877?hl=en",
+    "verified_on": "2026-12-23",
+    "quote": "You can now create YouTube Shorts up to three minutes in length.",
+    "confidence": "high"
+   },
+   {
+    "url": "https://support.google.com/youtube/answer/1311392?hl=en",
+    "verified_on": "2026-12-23",
+    "quote": "This policy applies even if you have permission from the original creator.",
+    "confidence": "high"
+   },
+   {
+    "url": "https://support.google.com/youtube/answer/14328491?hl=en&co=GENIE.Platform%3DDesktop",
+    "verified_on": "2026-12-23",
+    "quote": "We require creators to disclose AI-generated or altered content that seems realistic.",
+    "confidence": "high"
+   },
+   {
+    "url": "https://developers.google.com/youtube/data/revision_history",
+    "verified_on": "2026-12-23",
+    "quote": "are no longer restricted to private viewing mode",
+    "confidence": "high"
+   },
+   {
+    "url": "https://developers.google.com/youtube/v3/determine_quota_cost?hl=en",
+    "verified_on": "2026-12-23",
+    "quote": "a default quota allocation of 100 search.list calls, 100 videos.insert calls, and 10,000 units per day combined",
+    "confidence": "high"
+   },
+   {
+    "url": "https://support.google.com/youtube/answer/154235?hl=en-QA",
+    "verified_on": "2026-12-23",
+    "quote": "We'll still run ads against these videos.",
+    "confidence": "high"
+   },
+   {
+    "url": "https://support.google.com/adsense/answer/1709871?hl=en",
+    "verified_on": "2026-12-23",
+    "quote": "You'll be paid out when your outstanding earnings reach the payment threshold",
+    "confidence": "high"
+   },
+   {
+    "url": "https://support.google.com/youtube/answer/72857?hl=en",
+    "verified_on": "2026-12-23",
+    "quote": "Be at least 18 years old, or have a legal guardian older than 18 years of age who can handle your payments via AdSense",
+    "confidence": "high"
+   },
+   {
+    "url": "https://air.io/en/air-data-findings/youtube-shorts-rpm-vs-long-form-how-much-do-shorts-earn-in-2026",
+    "verified_on": "2026-12-23",
+    "quote": null,
+    "confidence": "medium"
+   },
+   {
+    "url": "https://digiday.com/media/how-youtube-shorts-revenue-compares-to-long-form-video-revenue-for-creators",
+    "verified_on": "2026-12-23",
+    "quote": null,
+    "confidence": "medium"
+   }
+  ]
+ },
+ {
+  "platform": "youtube",
+  "programme": "Shorts ad and Premium revenue, rules from 2027-02-01 (10M per 90 days is a recurring floor for every channel; new entrants need 20M per 90 days OR 8,000 hours to join)",
+  "min_followers": 1000,
+  "min_views": 10000000,
+  "min_views_window_days": 90,
+  "min_watch_hours": null,
+  "min_duration_s": null,
+  "max_duration_s": 180,
+  "min_age": 18,
+  "geo": [
+   "countries where YPP is available; includes US"
+  ],
+  "payout_threshold_usd": 100,
+  "payout_schedule": "monthly; prior-month earnings paid 21st-26th",
+  "rpm_low_usd": 0.07,
+  "rpm_mid_usd": 0.18,
+  "rpm_high_usd": 0.33,
+  "rpm_confidence": "medium",
+  "retroactive": false,
+  "reused_content_rule": "Whole-channel test, separate from copyright. Clips edited together with little or no narrative, compilations from other social sites and minimal edits are ineligible, even with the original creator's permission. Needs significant original commentary, storyline or change.",
+  "ai_label_rule": "Disclose realistic AI-generated or altered content. Captions, scripts, cosmetic edits and cloning your own voice are exempt. Label alone does not reduce earning eligibility.",
+  "api_rule": "Since 2026-11-02 unaudited projects may upload public videos; privacyStatus defaults to PUBLIC if omitted. 100 videos.insert calls per day by default; more needs an audit.",
+  "disclosure_rule": "Tick the paid promotion box for paid placement, sponsorship or endorsement; 10-second viewer label. Ads still run.",
+  "sources": [
+   {
+    "url": "https://support.google.com/youtube/answer/12843009?hl=en",
+    "verified_on": "2026-12-23",
+    "quote": "8,000 qualified watch hours in the last 365 days, or 20M qualified Shorts views in the last 90 days",
+    "confidence": "high"
+   },
+   {
+    "url": "https://support.google.com/youtube/answer/12504220?hl=en",
+    "verified_on": "2026-12-23",
+    "quote": "Total views will be measured against this threshold over the 90 day period ending on the 15th day",
+    "confidence": "high"
+   },
+   {
+    "url": "https://blog.youtube/news-and-events/youtube-partner-program-updates-2027-new-opportunities-earn/",
+    "verified_on": "2026-12-23",
+    "quote": null,
+    "confidence": "high"
+   },
+   {
+    "url": "https://support.google.com/youtube/answer/12504220?hl=en",
+    "verified_on": "2026-12-23",
+    "quote": "Shorts views accrued prior to accepting the Shorts Monetization Module are not eligible for Shorts ad revenue sharing.",
+    "confidence": "high"
+   },
+   {
+    "url": "https://support.google.com/youtube/answer/15424877?hl=en",
+    "verified_on": "2026-12-23",
+    "quote": "You can now create YouTube Shorts up to three minutes in length.",
+    "confidence": "high"
+   },
+   {
+    "url": "https://support.google.com/youtube/answer/1311392?hl=en",
+    "verified_on": "2026-12-23",
+    "quote": "This policy applies even if you have permission from the original creator.",
+    "confidence": "high"
+   },
+   {
+    "url": "https://support.google.com/youtube/answer/14328491?hl=en&co=GENIE.Platform%3DDesktop",
+    "verified_on": "2026-12-23",
+    "quote": "We require creators to disclose AI-generated or altered content that seems realistic.",
+    "confidence": "high"
+   },
+   {
+    "url": "https://developers.google.com/youtube/data/revision_history",
+    "verified_on": "2026-12-23",
+    "quote": "are no longer restricted to private viewing mode",
+    "confidence": "high"
+   },
+   {
+    "url": "https://developers.google.com/youtube/v3/determine_quota_cost?hl=en",
+    "verified_on": "2026-12-23",
+    "quote": "a default quota allocation of 100 search.list calls, 100 videos.insert calls, and 10,000 units per day combined",
+    "confidence": "high"
+   },
+   {
+    "url": "https://support.google.com/youtube/answer/154235?hl=en-QA",
+    "verified_on": "2026-12-23",
+    "quote": "We'll still run ads against these videos.",
+    "confidence": "high"
+   },
+   {
+    "url": "https://support.google.com/adsense/answer/1709871?hl=en",
+    "verified_on": "2026-12-23",
+    "quote": "You'll be paid out when your outstanding earnings reach the payment threshold",
+    "confidence": "high"
+   },
+   {
+    "url": "https://support.google.com/youtube/answer/72857?hl=en",
+    "verified_on": "2026-12-23",
+    "quote": "Be at least 18 years old, or have a legal guardian older than 18 years of age who can handle your payments via AdSense",
+    "confidence": "high"
+   },
+   {
+    "url": "https://air.io/en/air-data-findings/youtube-shorts-rpm-vs-long-form-how-much-do-shorts-earn-in-2026",
+    "verified_on": "2026-12-23",
+    "quote": null,
+    "confidence": "medium"
+   },
+   {
+    "url": "https://digiday.com/media/how-youtube-shorts-revenue-compares-to-long-form-video-revenue-for-creators",
+    "verified_on": "2026-12-23",
+    "quote": null,
+    "confidence": "medium"
+   }
+  ]
+ },
+ {
+  "platform": "youtube",
+  "programme": "Long-form Watch Page ads (55%), entry rules to 2027-01-31 (min_views is the Shorts-view alternative to min_watch_hours)",
+  "min_followers": 1000,
+  "min_views": 10000000,
+  "min_views_window_days": 90,
+  "min_watch_hours": 4000,
+  "min_duration_s": null,
+  "max_duration_s": null,
+  "min_age": 18,
+  "geo": [
+   "countries where YPP is available; includes US"
+  ],
+  "payout_threshold_usd": 100,
+  "payout_schedule": "monthly; prior-month earnings paid 21st-26th",
+  "rpm_low_usd": 1.25,
+  "rpm_mid_usd": 3.0,
+  "rpm_high_usd": 5.5,
+  "rpm_confidence": "low",
+  "retroactive": false,
+  "reused_content_rule": "Whole-channel test, separate from copyright. Clips edited together with little or no narrative, compilations from other social sites and minimal edits are ineligible, even with the original creator's permission. Needs significant original commentary, storyline or change.",
+  "ai_label_rule": "Disclose realistic AI-generated or altered content. Captions, scripts, cosmetic edits and cloning your own voice are exempt. Label alone does not reduce earning eligibility.",
+  "api_rule": "Since 2026-11-02 unaudited projects may upload public videos; privacyStatus defaults to PUBLIC if omitted. 100 videos.insert calls per day by default; more needs an audit.",
+  "disclosure_rule": "Tick the paid promotion box for paid placement, sponsorship or endorsement; 10-second viewer label. Ads still run.",
+  "sources": [
+   {
+    "url": "https://support.google.com/youtube/answer/72851?hl=en",
+    "verified_on": "2026-12-23",
+    "quote": "Get 1,000 subscribers with 4,000 qualified watch hours in the last 12 months",
+    "confidence": "high"
+   },
+   {
+    "url": "https://support.google.com/youtube/answer/72851?hl=en",
+    "verified_on": "2026-12-23",
+    "quote": "you are not yet eligible to receive a share of the revenue.",
+    "confidence": "medium"
+   },
+   {
+    "url": "https://support.google.com/youtube/answer/72902?hl=en",
+    "verified_on": "2026-12-23",
+    "quote": "YouTube will pay them 55% of net revenues from ads displayed or streamed on their public videos",
+    "confidence": "high"
+   },
+   {
+    "url": "https://support.google.com/youtube/answer/1311392?hl=en",
+    "verified_on": "2026-12-23",
+    "quote": "This policy applies even if you have permission from the original creator.",
+    "confidence": "high"
+   },
+   {
+    "url": "https://support.google.com/youtube/answer/14328491?hl=en&co=GENIE.Platform%3DDesktop",
+    "verified_on": "2026-12-23",
+    "quote": "We require creators to disclose AI-generated or altered content that seems realistic.",
+    "confidence": "high"
+   },
+   {
+    "url": "https://developers.google.com/youtube/data/revision_history",
+    "verified_on": "2026-12-23",
+    "quote": "are no longer restricted to private viewing mode",
+    "confidence": "high"
+   },
+   {
+    "url": "https://developers.google.com/youtube/v3/determine_quota_cost?hl=en",
+    "verified_on": "2026-12-23",
+    "quote": "a default quota allocation of 100 search.list calls, 100 videos.insert calls, and 10,000 units per day combined",
+    "confidence": "high"
+   },
+   {
+    "url": "https://support.google.com/youtube/answer/154235?hl=en-QA",
+    "verified_on": "2026-12-23",
+    "quote": "We'll still run ads against these videos.",
+    "confidence": "high"
+   },
+   {
+    "url": "https://support.google.com/adsense/answer/1709871?hl=en",
+    "verified_on": "2026-12-23",
+    "quote": "You'll be paid out when your outstanding earnings reach the payment threshold",
+    "confidence": "high"
+   },
+   {
+    "url": "https://support.google.com/youtube/answer/72857?hl=en",
+    "verified_on": "2026-12-23",
+    "quote": "Be at least 18 years old, or have a legal guardian older than 18 years of age who can handle your payments via AdSense",
+    "confidence": "high"
+   },
+   {
+    "url": "https://air.io/en/air-data-findings/youtube-shorts-rpm-vs-long-form-how-much-do-shorts-earn-in-2026",
+    "verified_on": "2026-12-23",
+    "quote": null,
+    "confidence": "medium"
+   },
+   {
+    "url": "https://digiday.com/media/how-youtube-shorts-revenue-compares-to-long-form-video-revenue-for-creators",
+    "verified_on": "2026-12-23",
+    "quote": null,
+    "confidence": "medium"
+   }
+  ]
+ },
+ {
+  "platform": "youtube",
+  "programme": "Long-form Watch Page ads (55%), new-entrant rules from 2027-02-01 (min_views is the Shorts-view alternative to min_watch_hours; existing members keep status)",
+  "min_followers": 1000,
+  "min_views": 20000000,
+  "min_views_window_days": 90,
+  "min_watch_hours": 8000,
+  "min_duration_s": null,
+  "max_duration_s": null,
+  "min_age": 18,
+  "geo": [
+   "countries where YPP is available; includes US"
+  ],
+  "payout_threshold_usd": 100,
+  "payout_schedule": "monthly; prior-month earnings paid 21st-26th",
+  "rpm_low_usd": 1.25,
+  "rpm_mid_usd": 3.0,
+  "rpm_high_usd": 5.5,
+  "rpm_confidence": "low",
+  "retroactive": false,
+  "reused_content_rule": "Whole-channel test, separate from copyright. Clips edited together with little or no narrative, compilations from other social sites and minimal edits are ineligible, even with the original creator's permission. Needs significant original commentary, storyline or change.",
+  "ai_label_rule": "Disclose realistic AI-generated or altered content. Captions, scripts, cosmetic edits and cloning your own voice are exempt. Label alone does not reduce earning eligibility.",
+  "api_rule": "Since 2026-11-02 unaudited projects may upload public videos; privacyStatus defaults to PUBLIC if omitted. 100 videos.insert calls per day by default; more needs an audit.",
+  "disclosure_rule": "Tick the paid promotion box for paid placement, sponsorship or endorsement; 10-second viewer label. Ads still run.",
+  "sources": [
+   {
+    "url": "https://support.google.com/youtube/answer/12843009?hl=en",
+    "verified_on": "2026-12-23",
+    "quote": "8,000 qualified watch hours in the last 365 days, or 20M qualified Shorts views in the last 90 days",
+    "confidence": "high"
+   },
+   {
+    "url": "https://support.google.com/youtube/answer/12843009?hl=en",
+    "verified_on": "2026-12-23",
+    "quote": "If you are already in YPP, your status is not impacted by this update.",
+    "confidence": "high"
+   },
+   {
+    "url": "https://support.google.com/youtube/answer/72902?hl=en",
+    "verified_on": "2026-12-23",
+    "quote": "YouTube will pay them 55% of net revenues from ads displayed or streamed on their public videos",
+    "confidence": "high"
+   },
+   {
+    "url": "https://support.google.com/youtube/answer/1311392?hl=en",
+    "verified_on": "2026-12-23",
+    "quote": "This policy applies even if you have permission from the original creator.",
+    "confidence": "high"
+   },
+   {
+    "url": "https://support.google.com/youtube/answer/14328491?hl=en&co=GENIE.Platform%3DDesktop",
+    "verified_on": "2026-12-23",
+    "quote": "We require creators to disclose AI-generated or altered content that seems realistic.",
+    "confidence": "high"
+   },
+   {
+    "url": "https://developers.google.com/youtube/data/revision_history",
+    "verified_on": "2026-12-23",
+    "quote": "are no longer restricted to private viewing mode",
+    "confidence": "high"
+   },
+   {
+    "url": "https://developers.google.com/youtube/v3/determine_quota_cost?hl=en",
+    "verified_on": "2026-12-23",
+    "quote": "a default quota allocation of 100 search.list calls, 100 videos.insert calls, and 10,000 units per day combined",
+    "confidence": "high"
+   },
+   {
+    "url": "https://support.google.com/youtube/answer/154235?hl=en-QA",
+    "verified_on": "2026-12-23",
+    "quote": "We'll still run ads against these videos.",
+    "confidence": "high"
+   },
+   {
+    "url": "https://support.google.com/adsense/answer/1709871?hl=en",
+    "verified_on": "2026-12-23",
+    "quote": "You'll be paid out when your outstanding earnings reach the payment threshold",
+    "confidence": "high"
+   },
+   {
+    "url": "https://support.google.com/youtube/answer/72857?hl=en",
+    "verified_on": "2026-12-23",
+    "quote": "Be at least 18 years old, or have a legal guardian older than 18 years of age who can handle your payments via AdSense",
+    "confidence": "high"
+   },
+   {
+    "url": "https://air.io/en/air-data-findings/youtube-shorts-rpm-vs-long-form-how-much-do-shorts-earn-in-2026",
+    "verified_on": "2026-12-23",
+    "quote": null,
+    "confidence": "medium"
+   },
+   {
+    "url": "https://digiday.com/media/how-youtube-shorts-revenue-compares-to-long-form-video-revenue-for-creators",
+    "verified_on": "2026-12-23",
+    "quote": null,
+    "confidence": "medium"
+   }
+  ]
+ },
+ {
+  "platform": "youtube",
+  "programme": "Expanded YPP: fan funding (70%) and Shopping; also needs 3 public uploads in 90 days (min_views OR min_watch_hours)",
+  "min_followers": 500,
+  "min_views": 3000000,
+  "min_views_window_days": 90,
+  "min_watch_hours": 3000,
+  "min_duration_s": null,
+  "max_duration_s": null,
+  "min_age": 18,
+  "geo": [
+   "countries where YPP is available; includes US"
+  ],
+  "payout_threshold_usd": 100,
+  "payout_schedule": "monthly; prior-month earnings paid 21st-26th",
+  "rpm_low_usd": null,
+  "rpm_mid_usd": null,
+  "rpm_high_usd": null,
+  "rpm_confidence": null,
+  "retroactive": null,
+  "reused_content_rule": "Whole-channel test, separate from copyright. Clips edited together with little or no narrative, compilations from other social sites and minimal edits are ineligible, even with the original creator's permission. Needs significant original commentary, storyline or change.",
+  "ai_label_rule": "Disclose realistic AI-generated or altered content. Captions, scripts, cosmetic edits and cloning your own voice are exempt. Label alone does not reduce earning eligibility.",
+  "api_rule": "Since 2026-11-02 unaudited projects may upload public videos; privacyStatus defaults to PUBLIC if omitted. 100 videos.insert calls per day by default; more needs an audit.",
+  "disclosure_rule": "Tick the paid promotion box for paid placement, sponsorship or endorsement; 10-second viewer label. Ads still run.",
+  "sources": [
+   {
+    "url": "https://support.google.com/youtube/answer/13429240?hl=en",
+    "verified_on": "2026-12-23",
+    "quote": "Get 500 subscribers with 3 valid public uploads in the last 90 days, and 3,000 qualified watch hours in the last 12 months",
+    "confidence": "high"
+   },
+   {
+    "url": "https://support.google.com/youtube/answer/72902?hl=en",
+    "verified_on": "2026-12-23",
+    "quote": "YouTube will pay them 70% of net revenues from channel memberships.",
+    "confidence": "high"
+   },
+   {
+    "url": "https://support.google.com/youtube/answer/1311392?hl=en",
+    "verified_on": "2026-12-23",
+    "quote": "This policy applies even if you have permission from the original creator.",
+    "confidence": "high"
+   },
+   {
+    "url": "https://support.google.com/youtube/answer/14328491?hl=en&co=GENIE.Platform%3DDesktop",
+    "verified_on": "2026-12-23",
+    "quote": "We require creators to disclose AI-generated or altered content that seems realistic.",
+    "confidence": "high"
+   },
+   {
+    "url": "https://developers.google.com/youtube/data/revision_history",
+    "verified_on": "2026-12-23",
+    "quote": "are no longer restricted to private viewing mode",
+    "confidence": "high"
+   },
+   {
+    "url": "https://developers.google.com/youtube/v3/determine_quota_cost?hl=en",
+    "verified_on": "2026-12-23",
+    "quote": "a default quota allocation of 100 search.list calls, 100 videos.insert calls, and 10,000 units per day combined",
+    "confidence": "high"
+   },
+   {
+    "url": "https://support.google.com/youtube/answer/154235?hl=en-QA",
+    "verified_on": "2026-12-23",
+    "quote": "We'll still run ads against these videos.",
+    "confidence": "high"
+   },
+   {
+    "url": "https://support.google.com/adsense/answer/1709871?hl=en",
+    "verified_on": "2026-12-23",
+    "quote": "You'll be paid out when your outstanding earnings reach the payment threshold",
+    "confidence": "high"
+   },
+   {
+    "url": "https://support.google.com/youtube/answer/72857?hl=en",
+    "verified_on": "2026-12-23",
+    "quote": "Be at least 18 years old, or have a legal guardian older than 18 years of age who can handle your payments via AdSense",
+    "confidence": "high"
+   }
+  ]
+ },
+ {
+  "platform": "tiktok",
+  "programme": "Creator Rewards Program (RPM is per 1,000 qualified views; sponsored posts, Duets and Stitches reportedly excluded)",
+  "min_followers": 10000,
+  "min_views": 100000,
+  "min_views_window_days": 30,
+  "min_watch_hours": null,
+  "min_duration_s": 60,
+  "max_duration_s": null,
+  "min_age": 18,
+  "geo": [
+   "US",
+   "GB",
+   "DE",
+   "JP",
+   "KR",
+   "FR",
+   "MX",
+   "BR"
+  ],
+  "payout_threshold_usd": 50,
+  "payout_schedule": "monthly; 15th of the month after earning (secondary source)",
+  "rpm_low_usd": 0.18,
+  "rpm_mid_usd": 0.9,
+  "rpm_high_usd": 2.69,
+  "rpm_confidence": "low",
+  "retroactive": null,
+  "reused_content_rule": "Unoriginal or reproduced content with no new or creative changes is ineligible for the For You feed; programme review reportedly rejects content copied from others or with minimal original input.",
+  "ai_label_rule": "Label AI or edited media that realistically depicts people or scenes.",
+  "api_rule": "Unaudited clients post privately only (SELF_ONLY, 5 users per 24 h). A tool that uploads to accounts you or your team manage is listed as not acceptable. About 15 posts per day per creator after audit.",
+  "disclosure_rule": "Use TikTok's content disclosure setting when promoting a product, brand or business.",
+  "sources": [
+   {
+    "url": "https://newsroom.tiktok.com/en-us/introducing-the-new-creator-rewards-program",
+    "verified_on": "2026-12-23",
+    "quote": "be at least 18 years old, have at least 10K followers with a minimum of 100K views in the last 30 days,",
+    "confidence": "high"
+   },
+   {
+    "url": "https://newsroom.tiktok.com/en-us/introducing-the-new-creator-rewards-program",
+    "verified_on": "2026-12-23",
+    "quote": "over a minute long.",
+    "confidence": "high"
+   },
+   {
+    "url": "https://tallyterms.com/blog/tiktok-creator-rewards-program-requirements",
+    "verified_on": "2026-12-23",
+    "quote": "Account info or videos copied from others, or with minimal original input or edits",
+    "confidence": "medium"
+   },
+   {
+    "url": "https://influencermarketinghub.com/tiktok-creator-rewards/",
+    "verified_on": "2026-12-23",
+    "quote": "limited sample rather than an official platform benchmark.",
+    "confidence": "low"
+   },
+   {
+    "url": "https://www.tiktok.com/community-guidelines/en/integrity-authenticity",
+    "verified_on": "2026-12-23",
+    "quote": "unoriginal or reproduced content that does not have any new or creative changes.",
+    "confidence": "medium"
+   },
+   {
+    "url": "https://ag.ny.gov/sites/default/files/social-media-policy-report/2026-q1q2-tiktok-inc-policy-1.pdf",
+    "verified_on": "2026-12-23",
+    "quote": "We require clear labeling when AI or editing is used to realistically depict people or scenes.",
+    "confidence": "high"
+   },
+   {
+    "url": "https://developers.tiktok.com/docs/en/content-sharing-guidelines",
+    "verified_on": "2026-12-23",
+    "quote": "Not acceptable: A utility tool to help upload contents to the account(s) you or your team manages.",
+    "confidence": "high"
+   },
+   {
+    "url": "https://developers.tiktok.com/docs/en/content-posting-api-get-started",
+    "verified_on": "2026-12-23",
+    "quote": "All content posted by unaudited clients will be restricted to private viewing mode.",
+    "confidence": "high"
+   }
+  ]
+ },
+ {
+  "platform": "tiktok",
+  "programme": "Subscription (a separate LIVE eligibility route also exists)",
+  "min_followers": 10000,
+  "min_views": 100000,
+  "min_views_window_days": 30,
+  "min_watch_hours": null,
+  "min_duration_s": null,
+  "max_duration_s": null,
+  "min_age": 18,
+  "geo": [
+   "select regions"
+  ],
+  "payout_threshold_usd": null,
+  "payout_schedule": null,
+  "rpm_low_usd": null,
+  "rpm_mid_usd": null,
+  "rpm_high_usd": null,
+  "rpm_confidence": null,
+  "retroactive": null,
+  "reused_content_rule": "Unoriginal or reproduced content with no new or creative changes is ineligible for the For You feed; programme review reportedly rejects content copied from others or with minimal original input.",
+  "ai_label_rule": "Label AI or edited media that realistically depicts people or scenes.",
+  "api_rule": "Unaudited clients post privately only (SELF_ONLY, 5 users per 24 h). A tool that uploads to accounts you or your team manage is listed as not acceptable. About 15 posts per day per creator after audit.",
+  "disclosure_rule": "Use TikTok's content disclosure setting when promoting a product, brand or business.",
+  "sources": [
+   {
+    "url": "https://newsroom.tiktok.com/en-us/empowering-creators-and-fostering-communities-with-the-expanded-subscription-feature",
+    "verified_on": "2026-12-23",
+    "quote": "at least 10K followers and 100K video views in the past calendar month.",
+    "confidence": "medium"
+   },
+   {
+    "url": "https://www.tiktok.com/community-guidelines/en/integrity-authenticity",
+    "verified_on": "2026-12-23",
+    "quote": "unoriginal or reproduced content that does not have any new or creative changes.",
+    "confidence": "medium"
+   },
+   {
+    "url": "https://ag.ny.gov/sites/default/files/social-media-policy-report/2026-q1q2-tiktok-inc-policy-1.pdf",
+    "verified_on": "2026-12-23",
+    "quote": "We require clear labeling when AI or editing is used to realistically depict people or scenes.",
+    "confidence": "high"
+   },
+   {
+    "url": "https://developers.tiktok.com/docs/en/content-sharing-guidelines",
+    "verified_on": "2026-12-23",
+    "quote": "Not acceptable: A utility tool to help upload contents to the account(s) you or your team manages.",
+    "confidence": "high"
+   },
+   {
+    "url": "https://developers.tiktok.com/docs/en/content-posting-api-get-started",
+    "verified_on": "2026-12-23",
+    "quote": "All content posted by unaudited clients will be restricted to private viewing mode.",
+    "confidence": "high"
+   }
+  ]
+ },
+ {
+  "platform": "tiktok",
+  "programme": "TikTok Shop affiliate, US (commission on sales; pilot limits under 5,000 followers)",
+  "min_followers": 1000,
+  "min_views": null,
+  "min_views_window_days": null,
+  "min_watch_hours": null,
+  "min_duration_s": null,
+  "max_duration_s": null,
+  "min_age": 18,
+  "geo": [
+   "US"
+  ],
+  "payout_threshold_usd": null,
+  "payout_schedule": null,
+  "rpm_low_usd": null,
+  "rpm_mid_usd": null,
+  "rpm_high_usd": null,
+  "rpm_confidence": null,
+  "retroactive": null,
+  "reused_content_rule": "Unoriginal or reproduced content with no new or creative changes is ineligible for the For You feed; programme review reportedly rejects content copied from others or with minimal original input.",
+  "ai_label_rule": "Label AI or edited media that realistically depicts people or scenes.",
+  "api_rule": "Unaudited clients post privately only (SELF_ONLY, 5 users per 24 h). A tool that uploads to accounts you or your team manage is listed as not acceptable. About 15 posts per day per creator after audit.",
+  "disclosure_rule": "Use TikTok's content disclosure setting when promoting a product, brand or business.",
+  "sources": [
+   {
+    "url": "https://seller-us.tiktok.com/university/essay?knowledge_id=6939143037667118",
+    "verified_on": "2026-12-23",
+    "quote": "a minimum of 1,000 followers.",
+    "confidence": "high"
+   },
+   {
+    "url": "https://seller-us.tiktok.com/university/essay?knowledge_id=7608640301074219&lang=en",
+    "verified_on": "2026-12-23",
+    "quote": "may not be able to withdraw their commissions.",
+    "confidence": "high"
+   },
+   {
+    "url": "https://www.tiktok.com/community-guidelines/en/integrity-authenticity",
+    "verified_on": "2026-12-23",
+    "quote": "unoriginal or reproduced content that does not have any new or creative changes.",
+    "confidence": "medium"
+   },
+   {
+    "url": "https://ag.ny.gov/sites/default/files/social-media-policy-report/2026-q1q2-tiktok-inc-policy-1.pdf",
+    "verified_on": "2026-12-23",
+    "quote": "We require clear labeling when AI or editing is used to realistically depict people or scenes.",
+    "confidence": "high"
+   },
+   {
+    "url": "https://developers.tiktok.com/docs/en/content-sharing-guidelines",
+    "verified_on": "2026-12-23",
+    "quote": "Not acceptable: A utility tool to help upload contents to the account(s) you or your team manages.",
+    "confidence": "high"
+   },
+   {
+    "url": "https://developers.tiktok.com/docs/en/content-posting-api-get-started",
+    "verified_on": "2026-12-23",
+    "quote": "All content posted by unaudited clients will be restricted to private viewing mode.",
+    "confidence": "high"
+   }
+  ]
+ },
+ {
+  "platform": "tiktok",
+  "programme": "LIVE gifts (2021 reporting; current rules unverified)",
+  "min_followers": 1000,
+  "min_views": null,
+  "min_views_window_days": null,
+  "min_watch_hours": null,
+  "min_duration_s": null,
+  "max_duration_s": null,
+  "min_age": 18,
+  "geo": null,
+  "payout_threshold_usd": null,
+  "payout_schedule": null,
+  "rpm_low_usd": null,
+  "rpm_mid_usd": null,
+  "rpm_high_usd": null,
+  "rpm_confidence": null,
+  "retroactive": null,
+  "reused_content_rule": "Unoriginal or reproduced content with no new or creative changes is ineligible for the For You feed; programme review reportedly rejects content copied from others or with minimal original input.",
+  "ai_label_rule": "Label AI or edited media that realistically depicts people or scenes.",
+  "api_rule": "Unaudited clients post privately only (SELF_ONLY, 5 users per 24 h). A tool that uploads to accounts you or your team manage is listed as not acceptable. About 15 posts per day per creator after audit.",
+  "disclosure_rule": "Use TikTok's content disclosure setting when promoting a product, brand or business.",
+  "sources": [
+   {
+    "url": "https://techcrunch.com/?p=2241456",
+    "verified_on": "2026-12-23",
+    "quote": null,
+    "confidence": "low"
+   },
+   {
+    "url": "https://www.tiktok.com/community-guidelines/en/integrity-authenticity",
+    "verified_on": "2026-12-23",
+    "quote": "unoriginal or reproduced content that does not have any new or creative changes.",
+    "confidence": "medium"
+   },
+   {
+    "url": "https://ag.ny.gov/sites/default/files/social-media-policy-report/2026-q1q2-tiktok-inc-policy-1.pdf",
+    "verified_on": "2026-12-23",
+    "quote": "We require clear labeling when AI or editing is used to realistically depict people or scenes.",
+    "confidence": "high"
+   },
+   {
+    "url": "https://developers.tiktok.com/docs/en/content-sharing-guidelines",
+    "verified_on": "2026-12-23",
+    "quote": "Not acceptable: A utility tool to help upload contents to the account(s) you or your team manages.",
+    "confidence": "high"
+   },
+   {
+    "url": "https://developers.tiktok.com/docs/en/content-posting-api-get-started",
+    "verified_on": "2026-12-23",
+    "quote": "All content posted by unaudited clients will be restricted to private viewing mode.",
+    "confidence": "high"
+   }
+  ]
+ },
+ {
+  "platform": "instagram",
+  "programme": "Reels bonus (limited invite-only test)",
+  "min_followers": null,
+  "min_views": 5000000,
+  "min_views_window_days": 92,
+  "min_watch_hours": null,
+  "min_duration_s": null,
+  "max_duration_s": null,
+  "min_age": 18,
+  "geo": [
+   "US",
+   "JP",
+   "KR"
+  ],
+  "payout_threshold_usd": 5,
+  "payout_schedule": "Around the 7th and 21st for two-week periods in the previous month",
+  "rpm_low_usd": null,
+  "rpm_mid_usd": null,
+  "rpm_high_usd": null,
+  "rpm_confidence": null,
+  "retroactive": false,
+  "reused_content_rule": "Original content only; aggregator accounts excluded. 10 or more unenhanced posts of others' content in 30 days removes the account from recommendations, except with a licence or explicit permission. Branded, boosted and collaborative reels do not earn.",
+  "ai_label_rule": "Realistic AI content needs a disclosure or it is ineligible for recommendations (since 2026-12-02). Minor AI edits are exempt.",
+  "api_rule": "100 API posts per account per 24 h (the page also says 50 in its carousel section). Professional accounts only. is_paid_partnership and branded_content_sponsor_ids need Facebook Login; is_ai_generated is available.",
+  "disclosure_rule": "Paid partnership label required on branded content.",
+  "sources": [
+   {
+    "url": "https://help.instagram.com/1620031291794312",
+    "verified_on": "2026-12-23",
+    "quote": "have a minimum of 5 million views within the previous 3 consecutive calendar months when we check for eligibility",
+    "confidence": "high"
+   },
+   {
+    "url": "https://help.instagram.com/1620031291794312",
+    "verified_on": "2026-12-23",
+    "quote": "Bonuses are invite-only for select creators in Japan, South Korea and the United States.",
+    "confidence": "high"
+   },
+   {
+    "url": "https://help.instagram.com/1620031291794312",
+    "verified_on": "2026-12-23",
+    "quote": "Your eligible content will start to earn once you activate the bonus",
+    "confidence": "high"
+   },
+   {
+    "url": "https://creators.instagram.com/recommendations-and-originality",
+    "verified_on": "2026-12-23",
+    "quote": "10 or more times in the last 30 days",
+    "confidence": "high"
+   },
+   {
+    "url": "https://help.instagram.com/217939383051653",
+    "verified_on": "2026-12-23",
+    "quote": "In the US, you'll be paid once a month after you reach the minimum balance of $5.",
+    "confidence": "high"
+   },
+   {
+    "url": "https://help.instagram.com/1109894795810258",
+    "verified_on": "2026-12-23",
+    "quote": "our branded content policies require that you use the paid partnership label to tag the brand you are working with",
+    "confidence": "high"
+   },
+   {
+    "url": "https://developers.facebook.com/documentation/instagram-platform/content-publishing",
+    "verified_on": "2026-12-23",
+    "quote": "Instagram accounts are limited to 100 API-published posts within a 24-hour moving period.",
+    "confidence": "high"
+   },
+   {
+    "url": "https://techcrunch.com/2026/12/02/instagram-cracks-down-on-undisclosed-realistic-ai-generated-content/",
+    "verified_on": "2026-12-23",
+    "quote": "AI-generated content that could be mistaken for an authentic photo needs to have an AI disclosure.",
+    "confidence": "high"
+   }
+  ]
+ },
+ {
+  "platform": "facebook",
+  "programme": "Facebook Content Monetization (invite-only)",
+  "min_followers": null,
+  "min_views": null,
+  "min_views_window_days": null,
+  "min_watch_hours": null,
+  "min_duration_s": 10,
+  "max_duration_s": null,
+  "min_age": 18,
+  "geo": [
+   "eligible countries only; full list not captured"
+  ],
+  "payout_threshold_usd": 5,
+  "payout_schedule": "Around the 21st of each month for the previous month",
+  "rpm_low_usd": 0.03,
+  "rpm_mid_usd": 0.1,
+  "rpm_high_usd": 0.21,
+  "rpm_confidence": "low",
+  "retroactive": false,
+  "reused_content_rule": "Unoriginal content without meaningful enhancement cannot be monetized. Captions, borders, music, speed changes, subtitles, plain narration and basic compilations are not enough. Templated mass production and compensated coordinated distribution also cost eligibility.",
+  "ai_label_rule": "Pages featuring AI-generated people need the 'AI-generated Page' label or may lose recommendations. AI tools are allowed if the content reflects the creator's own contribution.",
+  "api_rule": "Reels API: 30 posts per 24 h, 3 to 90 s, Pages only.",
+  "disclosure_rule": "Paid Partnership label on branded content; full Branded Content Policies not opened.",
+  "sources": [
+   {
+    "url": "https://www.facebook.com/business/help/1049081556813520",
+    "verified_on": "2026-12-23",
+    "quote": "Facebook Content Monetization is currently invite-only.",
+    "confidence": "high"
+   },
+   {
+    "url": "https://www.facebook.com/business/help/1049081556813520",
+    "verified_on": "2026-12-23",
+    "quote": "Reels must be a minimum of 10 seconds.",
+    "confidence": "high"
+   },
+   {
+    "url": "https://www.facebook.com/business/help/169845596919485",
+    "verified_on": "2026-12-23",
+    "quote": "Content that is unoriginal or reproduced without making meaningful enhancements (commentary, parody, creative editing, etc.) cannot be monetized.",
+    "confidence": "high"
+   },
+   {
+    "url": "https://www.facebook.com/business/help/169845596919485",
+    "verified_on": "2026-12-23",
+    "quote": "We define mass-produced content as repetitive content made to a template, formula or automated process",
+    "confidence": "high"
+   },
+   {
+    "url": "https://www.facebook.com/business/help/494798721086355",
+    "verified_on": "2026-12-23",
+    "quote": "A viewer must watch a reel for at least 5 seconds for the view to qualify.",
+    "confidence": "high"
+   },
+   {
+    "url": "https://www.facebook.com/business/help/194187525195870",
+    "verified_on": "2026-12-23",
+    "quote": "In the US, you'll be paid once a month after you reach the minimum balance of $5.",
+    "confidence": "high"
+   },
+   {
+    "url": "https://digiday.com/marketing/how-every-major-platform-pays-creators/",
+    "verified_on": "2026-12-23",
+    "quote": "Source for the 18+ requirement; wording not captured",
+    "confidence": "medium"
+   },
+   {
+    "url": "https://insighthive.app/blog/how-much-do-facebook-reels-pay/",
+    "verified_on": "2026-12-23",
+    "quote": "4,257,369 qualified reel views earned $1,010.36 in 28 days (paraphrase). RPM here is ours, per 1,000 TOTAL views, from $0.12/$0.24/$0.50 per 1,000 qualified and 25% to 42% qualified",
+    "confidence": "low"
+   },
+   {
+    "url": "https://developers.facebook.com/documentation/video-api/guides/reels-publishing",
+    "verified_on": "2026-12-23",
+    "quote": "30 API-published posts within a 24-hour moving period",
+    "confidence": "high"
+   }
+  ]
+ },
+ {
+  "platform": "facebook",
+  "programme": "Creator Fast Track (3 months guaranteed pay)",
+  "min_followers": 20000,
+  "min_views": 30000,
+  "min_views_window_days": 60,
+  "min_watch_hours": null,
+  "min_duration_s": null,
+  "max_duration_s": null,
+  "min_age": 18,
+  "geo": [
+   "US",
+   "CA",
+   "GB",
+   "AU"
+  ],
+  "payout_threshold_usd": 5,
+  "payout_schedule": "$100-450 (20k-99,999 followers), $1,000 (100k+) or $3,000 (1M+) a month, paid with Content Monetization earnings",
+  "rpm_low_usd": null,
+  "rpm_mid_usd": null,
+  "rpm_high_usd": null,
+  "rpm_confidence": null,
+  "retroactive": false,
+  "reused_content_rule": "Reels must be your own original work, filmed or made yourself, not posted on Facebook before.",
+  "ai_label_rule": null,
+  "api_rule": "Not addressed on the programme page.",
+  "disclosure_rule": null,
+  "sources": [
+   {
+    "url": "https://creators.facebook.com/creator-fast-track",
+    "verified_on": "2026-12-23",
+    "quote": "Paraphrase: 20,000 followers and 30,000 video views in 60 days on Instagram, TikTok or YouTube; 15 eligible reels a month on 10 separate days",
+    "confidence": "high"
+   }
+  ]
+ },
+ {
+  "platform": "facebook",
+  "programme": "Creator Fast Track College Edition (access to Content Monetization, no guaranteed pay below 20,000 followers)",
+  "min_followers": 1000,
+  "min_views": 5000,
+  "min_views_window_days": 60,
+  "min_watch_hours": null,
+  "min_duration_s": null,
+  "max_duration_s": null,
+  "min_age": 18,
+  "geo": [
+   "US"
+  ],
+  "payout_threshold_usd": 5,
+  "payout_schedule": null,
+  "rpm_low_usd": null,
+  "rpm_mid_usd": null,
+  "rpm_high_usd": null,
+  "rpm_confidence": null,
+  "retroactive": false,
+  "reused_content_rule": "Reels must be your own original work.",
+  "ai_label_rule": null,
+  "api_rule": null,
+  "disclosure_rule": null,
+  "sources": [
+   {
+    "url": "https://creators.facebook.com/creator-fast-track",
+    "verified_on": "2026-12-23",
+    "quote": "Paraphrase: US, verifiable .edu address, at least 1,000 followers; immediate access to Content Monetization with no waitlist",
+    "confidence": "high"
+   }
+  ]
+ },
+ {
+  "platform": "x",
+  "programme": "Original Content Rewards",
+  "min_followers": 500,
+  "min_views": 500000,
+  "min_views_window_days": 90,
+  "min_watch_hours": null,
+  "min_duration_s": null,
+  "max_duration_s": null,
+  "min_age": 18,
+  "geo": [
+   "roughly 120 supported countries including the US"
+  ],
+  "payout_threshold_usd": 30,
+  "payout_schedule": "Every two weeks; X Money in the US, Stripe elsewhere",
+  "rpm_low_usd": 0.02,
+  "rpm_mid_usd": 0.09,
+  "rpm_high_usd": 0.22,
+  "rpm_confidence": "low",
+  "retroactive": null,
+  "reused_content_rule": "Re-uploads, cross-platform reposts by anyone but the creator, speed changes, text overlays and compilations do not qualify. Content created or posted using automated means is ineligible.",
+  "ai_label_rule": "Undisclosed AI video of armed conflict brings a 90-day suspension from the programme. The API has made_with_ai.",
+  "api_rule": "$0.015 per post, $0.20 per post with a URL, $0.005 per post read; prepaid credits, no monthly minimum. Automation only through the API. No similar content across accounts.",
+  "disclosure_rule": "Paid Partnership disclosure must be on. Gambling partnerships barred in Australia, Brazil, the EU and the UK.",
+  "sources": [
+   {
+    "url": "https://help.x.com/en/using-x/original-content-rewards",
+    "verified_on": "2026-12-23",
+    "quote": "Have at least 500,000 Home Timeline impressions from verified users in the last 90 days",
+    "confidence": "high"
+   },
+   {
+    "url": "https://help.x.com/en/using-x/original-content-rewards",
+    "verified_on": "2026-12-23",
+    "quote": "Was created or posted using automated means",
+    "confidence": "high"
+   },
+   {
+    "url": "https://help.x.com/en/using-x/original-content-rewards",
+    "verified_on": "2026-12-23",
+    "quote": "the minimum payout is $30",
+    "confidence": "high"
+   },
+   {
+    "url": "https://help.x.com/en/using-x/original-content-rewards",
+    "verified_on": "2026-12-23",
+    "quote": "min_followers means 500 VERIFIED followers and min_views means VERIFIED Home Timeline impressions; an active Premium plan is also needed (paraphrase)",
+    "confidence": "high"
+   },
+   {
+    "url": "https://docs.x.com/x-api/getting-started/pricing.md",
+    "verified_on": "2026-12-23",
+    "quote": "$0.015 per request",
+    "confidence": "high"
+   },
+   {
+    "url": "https://docs.x.com/x-api/getting-started/pricing.md",
+    "verified_on": "2026-12-23",
+    "quote": "$0.200 per request",
+    "confidence": "high"
+   },
+   {
+    "url": "https://help.x.com/en/rules-and-policies/paid-partnerships-policy",
+    "verified_on": "2026-12-23",
+    "quote": "Posts that are part of a Paid Partnership published as an organic Post must have the 'Paid Partnership' disclosure on.",
+    "confidence": "high"
+   },
+   {
+    "url": "https://help.x.com/en/rules-and-policies/x-automation",
+    "verified_on": "2026-12-23",
+    "quote": "You may not post duplicative or substantially similar posts on one account or over multiple accounts you operate.",
+    "confidence": "high"
+   },
+   {
+    "url": "https://contentrewards.com/blog/how-much-does-x-pay-per-1000-views",
+    "verified_on": "2026-12-23",
+    "quote": "Median $0.89 per 1,000 verified impressions, middle half $0.52 to $1.24, 39 payouts from 27 creators (paraphrase). RPM here is ours, per 1,000 TOTAL views, at 3.5% to 17.6% verified",
+    "confidence": "low"
+   }
+  ]
+ },
+ {
+  "platform": "snapchat",
+  "programme": "Snapchat Monetization Program (invite-only, Stories and Spotlight)",
+  "min_followers": 50000,
+  "min_views": null,
+  "min_views_window_days": 28,
+  "min_watch_hours": 15000,
+  "min_duration_s": 30,
+  "max_duration_s": null,
+  "min_age": 18,
+  "geo": [
+   "eligible countries only; full list not captured"
+  ],
+  "payout_threshold_usd": 100,
+  "payout_schedule": "Cash-out on request; pending 14 days, then about 14 days or longer",
+  "rpm_low_usd": 0.09,
+  "rpm_mid_usd": null,
+  "rpm_high_usd": 1.0,
+  "rpm_confidence": "low",
+  "retroactive": null,
+  "reused_content_rule": "Needs a highly transformative addition. Reactions need your face visible throughout and you speaking. Unaltered clips and re-uploads do not earn.",
+  "ai_label_rule": "AI-assisted content can earn if original, not misleading and disclosed in the content or profile.",
+  "api_rule": "Public Profile API needs allowlisting through a Snap contact. Spotlight video 5 to 300 s, .mp4, up to 1 GB.",
+  "disclosure_rule": "Paid partnership tag exists; policy page not opened.",
+  "sources": [
+   {
+    "url": "https://help.snapchat.com/hc/en-us/articles/14669003687444-About-Snapchat-s-Monetization-Program",
+    "verified_on": "2026-12-23",
+    "quote": "Achieve 15,000 hours of view time over the last 28 days, with at least 3,000 of those hours coming from Spotlight.",
+    "confidence": "high"
+   },
+   {
+    "url": "https://help.snapchat.com/hc/en-us/articles/14669003687444-About-Snapchat-s-Monetization-Program",
+    "verified_on": "2026-12-23",
+    "quote": "In order for Spotlight videos to be eligible to earn revenue, they must be at least 30 seconds long.",
+    "confidence": "high"
+   },
+   {
+    "url": "https://values.snap.com/policy/creator-monetization-policy",
+    "verified_on": "2026-12-23",
+    "quote": "valuable, highly transformative",
+    "confidence": "high"
+   },
+   {
+    "url": "https://developers.snap.com/api/marketing-api/Public-Profile-API/GetStarted",
+    "verified_on": "2026-12-23",
+    "quote": "This API requires allow listing to access.",
+    "confidence": "high"
+   },
+   {
+    "url": "https://digiday.com/media/creators-eye-snapchat-as-a-reliable-income-alternative-to-tiktok-and-youtube/",
+    "verified_on": "2026-12-23",
+    "quote": "RPM is a loose proxy from two named creators, mostly Stories, not Spotlight (paraphrase)",
+    "confidence": "low"
+   }
+  ]
+ },
+ {
+  "platform": "threads",
+  "programme": "None open (bonus ended around April 2025)",
+  "min_followers": null,
+  "min_views": null,
+  "min_views_window_days": null,
+  "min_watch_hours": null,
+  "min_duration_s": null,
+  "max_duration_s": null,
+  "min_age": null,
+  "geo": null,
+  "payout_threshold_usd": null,
+  "payout_schedule": null,
+  "rpm_low_usd": 0,
+  "rpm_mid_usd": 0,
+  "rpm_high_usd": 0,
+  "rpm_confidence": "medium",
+  "retroactive": null,
+  "reused_content_rule": null,
+  "ai_label_rule": null,
+  "api_rule": "250 API posts per 24 h; video up to 300 s.",
+  "disclosure_rule": null,
+  "sources": [
+   {
+    "url": "https://www.engadget.com/social-media/meta-has-ended-its-bonus-program-on-threads-201627935.html?src=rss",
+    "verified_on": "2026-12-23",
+    "quote": "Paraphrase: payments stopped around the end of April 2025",
+    "confidence": "medium"
+   },
+   {
+    "url": "https://developers.facebook.com/documentation/threads/overview",
+    "verified_on": "2026-12-23",
+    "quote": "Threads profiles are limited to 250 API-published posts within a 24-hour moving period.",
+    "confidence": "high"
+   }
+  ]
+ },
+ {
+  "platform": "pinterest",
+  "programme": "None found (Creator Rewards ended November 2022)",
+  "min_followers": null,
+  "min_views": null,
+  "min_views_window_days": null,
+  "min_watch_hours": null,
+  "min_duration_s": null,
+  "max_duration_s": null,
+  "min_age": null,
+  "geo": null,
+  "payout_threshold_usd": null,
+  "payout_schedule": null,
+  "rpm_low_usd": 0,
+  "rpm_mid_usd": 0,
+  "rpm_high_usd": 0,
+  "rpm_confidence": "medium",
+  "retroactive": null,
+  "reused_content_rule": null,
+  "ai_label_rule": null,
+  "api_rule": null,
+  "disclosure_rule": null,
+  "sources": [
+   {
+    "url": "https://www.socialmediatoday.com/news/Pinterest-Ends-Creator-Rewards-Program/637578/",
+    "verified_on": "2026-12-23",
+    "quote": "Paraphrase: Pinterest is ending its Creator Rewards program",
+    "confidence": "medium"
+   }
+  ]
+ },
+ {
+  "platform": "rumble",
+  "programme": "Rumble Creator Program (streamers)",
+  "min_followers": 100,
+  "min_views": null,
+  "min_views_window_days": null,
+  "min_watch_hours": 500,
+  "min_duration_s": null,
+  "max_duration_s": null,
+  "min_age": null,
+  "geo": null,
+  "payout_threshold_usd": null,
+  "payout_schedule": "Calculated within 30 days of month end, paid about 30 days later",
+  "rpm_low_usd": null,
+  "rpm_mid_usd": null,
+  "rpm_high_usd": null,
+  "rpm_confidence": null,
+  "retroactive": false,
+  "reused_content_rule": "Content must be original and show the creator or an avatar persona. Needs 30 streamed hours a month, so clip-only accounts cannot qualify.",
+  "ai_label_rule": null,
+  "api_rule": null,
+  "disclosure_rule": null,
+  "sources": [
+   {
+    "url": "https://rumble.support/help/rumble-creator-program",
+    "verified_on": "2026-12-23",
+    "quote": "Paraphrase: 30 hours streamed, 500 watch hours, 75 unique chatters, five raids and 20 shorts each month",
+    "confidence": "high"
+   },
+   {
+    "url": "https://rumble.com/s/creator-program-tos",
+    "verified_on": "2026-12-23",
+    "quote": "Rumble does not guarantee any number of views or any amount to be paid under the Program.",
+    "confidence": "high"
+   }
+  ]
+ },
+ {
+  "platform": "kick",
+  "programme": "No published per-view clipper rate; clippers are paid by streamers and agencies",
+  "min_followers": null,
+  "min_views": null,
+  "min_views_window_days": null,
+  "min_watch_hours": null,
+  "min_duration_s": null,
+  "max_duration_s": null,
+  "min_age": null,
+  "geo": null,
+  "payout_threshold_usd": null,
+  "payout_schedule": null,
+  "rpm_low_usd": null,
+  "rpm_mid_usd": null,
+  "rpm_high_usd": null,
+  "rpm_confidence": null,
+  "retroactive": null,
+  "reused_content_rule": null,
+  "ai_label_rule": null,
+  "api_rule": null,
+  "disclosure_rule": null,
+  "sources": [
+   {
+    "url": "https://findclout.com/blog/kick-clipping-program",
+    "verified_on": "2026-12-23",
+    "quote": "Kick has no published, platform-wide clipping program with a set rate for clippers.",
+    "confidence": "medium"
+   },
+   {
+    "url": "https://www.tubefilter.com/2026/04/29/n3on-spending-millions-stream-clippers-tiktok-kick/",
+    "verified_on": "2026-12-23",
+    "quote": "Paraphrase: N3on pays $40 per 100,000 views, sometimes $50",
+    "confidence": "medium"
+   }
+  ]
+ },
+ {
+  "platform": "twitch",
+  "programme": "No per-view clip payment found",
+  "min_followers": null,
+  "min_views": null,
+  "min_views_window_days": null,
+  "min_watch_hours": null,
+  "min_duration_s": null,
+  "max_duration_s": null,
+  "min_age": null,
+  "geo": null,
+  "payout_threshold_usd": null,
+  "payout_schedule": null,
+  "rpm_low_usd": null,
+  "rpm_mid_usd": null,
+  "rpm_high_usd": null,
+  "rpm_confidence": null,
+  "retroactive": null,
+  "reused_content_rule": null,
+  "ai_label_rule": null,
+  "api_rule": null,
+  "disclosure_rule": null,
+  "sources": [
+   {
+    "url": "https://digiday.com/marketing/how-every-major-platform-pays-creators/",
+    "verified_on": "2026-12-23",
+    "quote": "Paraphrase: Twitch programmes listed are Affiliate and Partner, for streamers",
+    "confidence": "medium"
+   }
+  ]
+ }
+]
