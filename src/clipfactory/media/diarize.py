@@ -86,15 +86,10 @@ def link_voices(voices: Sequence[tuple[int, np.ndarray | None, float]], threshol
         if d >= 9.0 or (len(groups) <= num_speakers if num_speakers else d > threshold):
             break
         groups[i] += groups.pop(j)
-    label = [-1] * len(voices)
+    label = [-1] * len(voices)                            # -1: too short to have a vector
     for g, members in enumerate(groups):
         for i in members:
             label[i] = g
-    extra = len(groups)
-    for i, (_win, v, _) in enumerate(voices):              # too short to have a vector
-        if v is None:
-            label[i] = extra
-            extra += 1
     return label
 
 
@@ -127,15 +122,17 @@ def diarize(pcm: Pcm, cfg: DiarizeConfig, on_progress: Callable[[float], None] |
             voices.append((w, _voice(extractor, x, turns), sum(b - a for a, b in turns)))
         if on_progress:
             on_progress((w + 1) / n_windows)
-    labels = link_voices(voices, cfg.link_threshold, cfg.num_speakers) if n_windows > 1 else list(range(len(voices)))
-    turns = sorted((w * size + a, w * size + b, g) for (w, _, spans_), g in zip(local, labels, strict=True) for a, b in spans_)
+    labels = link_voices(voices, cfg.link_threshold, cfg.num_speakers) if n_windows > 1 \
+        else [i if v is not None else -1 for i, (_, v, _) in enumerate(voices)]
+    turns = sorted((w * size + a, w * size + b, g) for (w, _, spans_), g in zip(local, labels, strict=True)
+                   for a, b in spans_ if g >= 0)          # a cough is not a new person
     order = {g: f"S{i + 1}" for i, g in enumerate(dict.fromkeys(g for _, _, g in turns))}
     return [(round(a, 3), round(b, 3), order[g]) for a, b, g in turns]
 
 
 def diarize_cached(pcm: Pcm, cfg: DiarizeConfig, cache: Path) -> list[Turn]:
     key = "|".join(str(v) for v in (cfg.segmentation, cfg.embedding, cfg.num_speakers, cfg.threshold, cfg.link_threshold,
-                                    cfg.window_s, cfg.min_on_s, cfg.min_off_s, pcm.path.name, "v1"))
+                                    cfg.window_s, cfg.min_on_s, cfg.min_off_s, pcm.path.name, "v2"))
     file = Path(cache) / f"turns-{hashlib.sha256(key.encode()).hexdigest()[:12]}.json"
     if file.is_file():
         return [(a, b, s) for a, b, s in json.loads(file.read_text())]

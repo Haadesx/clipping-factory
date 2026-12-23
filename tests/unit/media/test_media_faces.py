@@ -195,7 +195,8 @@ def test_voices_link_across_windows_but_never_inside_one():
         n = v + r.normal(size=64) * 0.03
         return n / np.linalg.norm(n)
     voices = [(0, near(base[0]), 9), (0, near(base[1]), 9), (1, near(base[1]), 9), (1, near(base[0]), 9), (1, near(base[0]), 9)]
-    got = link_voices(voices, 0.5)
+    got = link_voices([*voices, (1, None, 0.3)], 0.5)
+    assert got.pop() == -1, "a voice too short to recognise is not a new speaker"
     assert got[0] == got[3] or got[0] == got[4]
     assert got[1] == got[2] and got[3] != got[4]
 
