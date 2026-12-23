@@ -191,7 +191,9 @@ def analyse_detailed(source: Source, cfg: Any = None, transcript: Transcript | N
     # ------------------------------------------------ video
     if info.video:
         t0 = time.monotonic()
-        fps = min(info.video.fps, c.max_fps)
+        v = info.video                                    # joins and short tails skew the average rate slightly
+        steady = not v.vfr and abs(v.fps - v.nominal_fps) < 0.02 * v.nominal_fps
+        fps = min(v.nominal_fps if steady else v.fps, c.max_fps)
         size = analysis_size(info.video.width, info.video.height, c.long_side)
         scenes, hasher = SceneDetector(fps, SceneConfig()), VideoHasher()
         scanner = cams = None

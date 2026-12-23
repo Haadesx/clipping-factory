@@ -10,7 +10,7 @@ import numpy as np
 
 def draw_face(size: int = 200, mouth: float = 0.0, skin=(150, 180, 224), hair=(40, 50, 70), seed: int = 0) -> np.ndarray:
     """BGR plus alpha, ``size`` px tall. ``mouth`` is 0 (closed) to 1 (wide open)."""
-    s = 4                                                 # draw large, then shrink, for smooth edges
+    s = 2                                                 # draw at twice the size, then shrink, for smooth edges
     n = size * s
     img = np.zeros((n, n, 3), np.float32)
     alpha = np.zeros((n, n), np.float32)

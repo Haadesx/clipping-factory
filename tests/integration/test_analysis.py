@@ -117,6 +117,7 @@ def test_transcript_words_speakers_and_sentence_times(interview, result):
     assert wrong <= 0.02 * total
     starts = [min(abs(w.start - a) for w in tr.words) for a, *_ in truth]
     ends = [min(abs(w.end - b) for w in tr.words) for _, b, *_ in truth]
+    print(f"measured: speaker label errors {wrong}/{total}, sentence start {np.mean(starts):.3f}s, end {np.mean(ends):.3f}s")
     assert np.mean(starts) < 0.05 and np.mean(ends) < 0.08
 
 
@@ -152,6 +153,7 @@ def test_every_face_gets_the_right_voice(interview, result):
             now = [(max((p for p in t.points if p.t <= at), key=lambda p: p.t).speaking or 0, t.speaker) for t in faces
                    if t.points[0].t <= at <= t.points[-1].t + 0.4]
             seen, good = seen + 1, good + (max(now)[1] == label[v])
+    print(f"measured: talking face right at {good}/{seen} instants")
     assert good / seen > 0.95
 
 
@@ -194,6 +196,7 @@ def test_word_times_against_spliced_words(tmp_path):
     said = {t: (a, b) for a, b, _, t in truth}
     hit = [(w, said[k]) for w in words if (k := w.text.lower().strip(".,")) in said]
     assert len(hit) >= len(WORDS) - 1
+    print(f"measured: word start {np.mean([abs(w.start - t[0]) for w, t in hit]):.3f}s, end {np.mean([abs(w.end - t[1]) for w, t in hit]):.3f}s, n={len(hit)}")
     assert np.mean([abs(w.start - t[0]) for w, t in hit]) < 0.03
     assert np.mean([abs(w.end - t[1]) for w, t in hit]) < 0.06
 
@@ -248,7 +251,8 @@ def test_moving_face_is_followed_with_one_id(tmp_path):
                 got = [np.interp(at, ts, [getattr(p.box, k) for p in t.points]) for k in "xywh"]
                 hit += iou(got, box) > 0.5
                 break
-    assert hit / total > 0.93, hit / total
+    print(f"measured: face recall at IoU 0.5 {hit}/{total}, tracks {len(tracks)}, cuts {a.scene_cuts}")
+    assert hit / total > 0.93
 
 
 # ------------------------------------------------------------ facecam over gameplay
@@ -274,5 +278,6 @@ def test_facecam_over_gameplay(tmp_path):
     window = [t for t in a.tracks if t.kind == "object"]
     assert len(window) == 1 and max(a.signal("facecam").values) >= 0.7
     b = window[0].points[0].box
+    print(f"measured: facecam window IoU {iou((b.x, b.y, b.w, b.h), (cam[0] / 1280, cam[1] / 720, cam[2] / 1280, cam[3] / 720)):.3f}")
     assert iou((b.x, b.y, b.w, b.h), (cam[0] / 1280, cam[1] / 720, cam[2] / 1280, cam[3] / 720)) > 0.85
     assert len([t for t in a.tracks if t.kind == "face"]) == 1
