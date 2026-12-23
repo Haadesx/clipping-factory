@@ -201,7 +201,8 @@ class Factory:
             seen = json.loads((run_dir(self.cfg) / "worker.json").read_text())
         except (OSError, ValueError):
             return {"running": True, "doing": []}
-        return {"running": True, "doing": seen["doing"], "waiting": seen["waiting"], "seconds_since_sign_of_life": round(max(0.0, time.time() - seen["at"]), 1)}
+        busy = {r["id"] for r in self.store.conn.execute("SELECT id FROM jobs WHERE state='running'")}   # the file may be a second old
+        return {"running": True, "doing": [d for d in seen["doing"] if d["job"] in busy], "waiting": seen["waiting"], "seconds_since_sign_of_life": round(max(0.0, time.time() - seen["at"]), 1)}
 
     def _overview(self) -> Reply:
         jobs = self.store.queue_counts()
@@ -226,7 +227,8 @@ class Factory:
             [f"clipfactory retry {failed[0]['job_id']}"] if failed else [])
         state = "paused" if "*" in paused else "working" if worker.get("doing") else "stopped" if waiting_jobs and not worker["running"] else "blocked" if blocked and not waiting_jobs else \
             "waiting" if waiting_jobs else "idle"
-        return answer(True, state, data, reasons + ([_NO_WORKER] if waiting_jobs and not worker["running"] else []), steps or ["clipfactory add FILE --creator ID --grant ID"])
+        steps = steps or ["clipfactory status" if waiting_jobs or worker.get("doing") else "clipfactory add FILE --creator ID --grant ID"]
+        return answer(True, state, data, reasons + ([_NO_WORKER] if waiting_jobs and not worker["running"] else []), steps)
 
     def _today(self) -> Any:
         from datetime import UTC, datetime
@@ -497,7 +499,10 @@ class Factory:
         if back:
             return answer(True, "queued", {"clip_id": clip.id, "jobs": back}, self._worker_note(), [f"clipfactory status {clip.id}"])
         lacking = [r for s in ("qa", "render", "plan") for r in self.store.stage_runs(stage=s, subject=clip.id, degraded=True)]
-        lost = bool(clip.render_sha256) and self._file(clip.render_sha256) is None
+        try:
+            lost = clip.render_sha256 is not None and not self.artifacts.get(clip.render_sha256, verify=True)
+        except ArtifactError:
+            lost = True
         if clip.state in DECIDED or not (lacking or lost or clip.state in (S.PLANNED, S.RENDERED)):
             return refuse("clip", "nothing failed and nothing is missing here", f"To change it: clipfactory revise {clip.id}", state="nothing_to_do")
         job_id = self.store.enqueue("clip", {"clip_id": clip.id, "use_id": clip.use_id, "upgrade": True}, dedupe_key=f"clip:{clip.id}", priority=5)

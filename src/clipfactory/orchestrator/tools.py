@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import contextlib
 import importlib
+import inspect
 import logging
 import os
 import threading
@@ -14,7 +15,7 @@ from pathlib import Path
 from typing import Any
 
 from clipfactory.core.config import Config
-from clipfactory.core.ids import Stage
+from clipfactory.core.ids import Stage, content_hash, sha256_file
 from clipfactory.core.models import (
     Analysis,
     Campaign,
@@ -28,6 +29,7 @@ from clipfactory.core.models import (
     SourceUse,
     Transcript,
 )
+from clipfactory.editing.styles import root
 
 from . import resources, technical, windows
 
@@ -72,6 +74,8 @@ class Tools:
         self.cfg, self.cancel, self.llm, self.store = cfg, cancel or threading.Event(), llm, store
         self.threads = resources.threads(cfg.resources)
         self.work = cfg.paths.data_dir / "work"
+        # Sibling modules read ``cfg.stages``; the shared caps go in there too, where they look for them.
+        self.shared = cfg.model_copy(update={"stages": self.settings()})
 
     def settings(self) -> dict[str, Any]:
         """The stage settings as the media modules read them, with our caps on top."""
@@ -121,17 +125,16 @@ class Tools:
         mod = _module("intelligence", "select") if selector != "windows" else None
         if mod is None:
             return Stage("select", 1), "windows-1"
-        model = None
-        if self.llm is not None and selector == "auto":
-            names = [t for t in getattr(mod, "TASKS", ("propose_moments", "judge_moment", "write_hook", "categorise")) if t in self.llm.tasks]
-            model = "|".join(self.llm.fingerprint(t) for t in names)
+        llm = self.llm if selector == "auto" else None
+        own = getattr(mod, "fingerprints", None)
+        model = own(self.shared, llm) if own else None if llm is None else "|".join(llm.fingerprint(t) for t in llm.tasks)
         return getattr(mod, "STAGE", None) or Stage("select", 1, ("stages.select",)), model
 
     def select(self, transcript: Transcript, analysis: Analysis, source: Source, k: int, selector: str) -> tuple[list[Candidate], str | None]:
         mod, why = _module("intelligence", "select") if selector != "windows" else None, windows.WHY
         if mod is not None:
             try:
-                found = mod.select(transcript, analysis, source, self.cfg, llm=self.llm if selector == "auto" else None, k=k)
+                found = mod.select(transcript, analysis, source, self.shared, llm=self.llm if selector == "auto" else None, k=k)
                 if usable := [c for c in found if not c.vetoes][:k]:
                     return usable, "; ".join(dict.fromkeys(d for c in usable for d in c.degraded)) or None
                 why = "the selector found nothing it would stand behind; " + windows.WHY
@@ -170,21 +173,33 @@ class Tools:
             done = done.model_copy(update={"encoder_fallback": note})
         return done
 
+    def qa_stage(self) -> tuple[Stage, str | None]:
+        """The stage and what else its answer depends on: the limits file and the model that is asked about doubtful cases."""
+        mod = _module("qa", "run_qa")
+        if mod is None:
+            return Stage("qa", 1), technical.SCORER
+        limits = root() / "config" / "qa.yaml"
+        model = [sha256_file(limits) if limits.is_file() else None, self.llm.fingerprint("qc_frames") if self.llm is not None and "qc_frames" in self.llm.tasks else None]
+        return getattr(mod, "STAGE", None) or Stage("qa", 1, ("stages.qa",)), content_hash(model)
+
     def qa(self, clip: Clip, render: RenderResult, plan: EditPlan, transcript: Transcript, analysis: Analysis, source: Source, use: SourceUse) -> tuple[QAReport, str | None]:
         mod, why = _module("qa", "run_qa"), technical.QA_WHY
         if mod is not None:
             try:
-                return mod.run_qa(clip, render, plan, transcript, analysis, source, use, self.cfg, llm=self.llm, store=self.store), None
+                return mod.run_qa(clip, render, plan, transcript, analysis, source, use, self.shared, llm=self.llm, store=self.store), None
             except Exception as e:  # noqa: BLE001 - then a person has to look, with the technical checks to help
                 log.exception("the quality check failed")
                 why = f"the quality check failed ({type(e).__name__}: {e}); {technical.QA_WHY}"[:500]
         return technical.check(clip, render, plan, transcript, has_audio=source.has_audio, threads=self.threads), why
 
-    def package(self, clip: Clip, candidate: Candidate, use: SourceUse, campaign: Campaign | None, platform: str) -> tuple[PublishPackage, str | None]:
+    def package(self, clip: Clip, candidate: Candidate, use: SourceUse, campaign: Campaign | None, platform: str, **facts: Any) -> tuple[PublishPackage, str | None]:
+        """``facts`` (grant, creator, source, plan) go to a packager that takes them."""
         mod, why = _module("distribution", "build_package"), technical.PACKAGE_WHY
         if mod is not None:
             try:
-                return mod.build_package(clip, candidate, use, campaign, platform, self.cfg, llm=self.llm), None
+                takes = inspect.signature(mod.build_package).parameters
+                more = facts if any(p.kind is p.VAR_KEYWORD for p in takes.values()) else {k: v for k, v in facts.items() if k in takes}
+                return mod.build_package(clip, candidate, use, campaign, platform, self.shared, llm=self.llm, **more), None
             except Exception as e:  # noqa: BLE001
                 log.exception("packaging failed")
                 why = f"the packager failed ({type(e).__name__}: {e}); {technical.PACKAGE_WHY}"[:500]

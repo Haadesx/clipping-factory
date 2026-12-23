@@ -24,9 +24,7 @@ if TYPE_CHECKING:
 def doctor(f: Factory) -> list[dict[str, str]]:
     """Each line: what, status (good | note | bad), why, and one fix when there is something to fix."""
     from clipfactory.editing.styles import root
-    from clipfactory.media import asr, encoders
-    from clipfactory.media.diarize import DiarizeConfig, available
-    from clipfactory.media.faces import FaceConfig
+    from clipfactory.media import encoders  # not ``media.asr``: it brings scipy, which takes a second to load
 
     out: list[dict[str, str]] = []
 
@@ -40,16 +38,14 @@ def doctor(f: Factory) -> list[dict[str, str]]:
         say("video encoder", x264, "x264 works" if x264 else "ffmpeg cannot encode with x264", "Install an ffmpeg that has libx264.")
         name, why = resources.pick_encoder(f.cfg.resources)
         say("gpu", True, f"clips are encoded with {name}: {why}")
-    s: dict[str, Any] = dict(f.cfg.stages)
-    if models := os.environ.get("CLIPFACTORY_MODELS"):
-        s["models_dir"] = models
-    a, d, faces = asr.load_section(s, "asr", asr.AsrConfig), asr.load_section(s, "diarize", DiarizeConfig), asr.load_section(s, "faces", FaceConfig)
+    lock = json.loads((root() / "config" / "models.lock.json").read_text(encoding="utf-8"))["models"]
+    home = Path((f.cfg.stages.get("asr") or {}).get("models_dir") or os.environ.get("CLIPFACTORY_MODELS") or root() / "models")
+    absent = [m for m in lock if m["group"] == "core" and not all((home / name).is_file() for name in m["files"] if name.endswith((".onnx", ".txt")))]
     import importlib.util as iu
-    speech = bool(a.sidecar) or (iu.find_spec("sherpa_onnx") is not None and (a.models_dir / asr.PARAKEET).is_dir()) or iu.find_spec("faster_whisper") is not None or a.engine == "whisper_cpp"
-    say("speech recognition", speech, "a speech engine is installed" if speech else "no speech engine is ready, so clips would have no captions", "Run: python scripts/fetch_models.py")
-    say("speakers", available(d), "the voice models are there" if available(d) else "the voice models are missing, so nobody is told apart", "Run: python scripts/fetch_models.py", bad=False)
-    face = a.models_dir / getattr(faces, "model", "")
-    say("faces", face.is_file(), "the face model is there" if face.is_file() else "the face model is missing, so framing is a guess", "Run: python scripts/fetch_models.py", bad=False)
+    own = (f.cfg.stages.get("asr") or {}).get("engine", "auto") not in ("auto", "sherpa_onnx") or iu.find_spec("faster_whisper") is not None
+    deaf = not own and (iu.find_spec("sherpa_onnx") is None or any("speech to text" in m["use"] for m in absent))
+    say("speech recognition", not deaf, "a speech engine is installed" if not deaf else "no speech engine is ready, so clips would have no captions", "Install sherpa-onnx and run: python scripts/fetch_models.py")
+    say("model files", not absent, "all model files are there" if not absent else f"missing: {', '.join(m['use'] for m in absent)}", "Run: python scripts/fetch_models.py", bad=False)
     say("rules", (root() / "config" / "rules" / "rights.yaml").is_file(), "the permission rules can be read", "Set CLIPFACTORY_ROOT to the project folder.")
     room = resources.disk_room(f.cfg)
     say("disk", room.ok, room.why or f"{shutil.disk_usage(f.cfg.paths.data_dir).free / 1e9:.0f} GB free", room.fix or "")

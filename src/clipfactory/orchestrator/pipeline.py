@@ -96,7 +96,7 @@ class Pipeline:
 
     # -------------------------------------------------------------- files behind stage results
     def _keep[T: BaseModel](self, obj: T, owner: str, role: str) -> dict[str, str]:
-        text = obj.model_dump_json(exclude_none=True).encode()
+        text = obj.model_dump_json().encode()
         self.artifacts.unref(owner, role)
         return {"file": self.artifacts.put(text, kind=role, ext=".json", owner=owner, role=role).sha256, "meaning": meaning_hash(obj)}
 
@@ -111,9 +111,21 @@ class Pipeline:
                         ref = self.artifacts.find(out[n])
                         self.artifacts.get(out[n], verify=ref is not None and ref.size < 200_000_000)
             except ArtifactError:
+                for n in names:
+                    self._drop_damaged(out.get(n))
                 return False
             return True
         return ok
+
+    def _drop_damaged(self, sha: str | None) -> None:
+        """A damaged file of the right size would otherwise be taken for the good one when that is stored again."""
+        ref = self.artifacts.find(sha) if sha else None
+        if ref is None:
+            return
+        try:
+            self.artifacts.get(ref, verify=True)
+        except ArtifactError:
+            (self.artifacts.objects / ref.sha256[:2] / f"{ref.sha256}{ref.ext}").unlink(missing_ok=True)
 
     # -------------------------------------------------------------- ingest
     def _ingest(self, job: Job) -> dict[str, Any]:
@@ -199,7 +211,7 @@ class Pipeline:
 
         def select() -> tuple[Any, str | None]:
             found, why = self.tools.select(transcript.value, analysis.value, source, k, selector)
-            return [c.model_dump(mode="json", exclude_none=True) for c in found], why
+            return [c.model_dump(mode="json") for c in found], why
 
         stage, model = self.tools.select_stage(selector)
         done = run.run(stage, stage.key({"source": source, "transcript": transcript.meaning, "analysis": analysis.meaning, "k": k, "selector": selector}, self.cfg, model=model),
@@ -299,7 +311,7 @@ class Pipeline:
         if clip is None:
             return {"state": "decided_meanwhile", "clip_id": job.payload["clip_id"]}
         self.provenance.add("clip", clip.id, {"render_sha256": result.sha256, "plan": plan.id, "encoder": result.encoder, "tools": result.tools}, f"{use.id}/{candidate.id}")
-        report, missing = self._qa(run, clip, result, plan, words, analysis.value, source, use)
+        report, missing = self._qa(run, clip, result, plan, transcript.meaning, words, analysis, source, use)
         clip = self._judged(clip, report)
         if report.verdict in ("pass", "human_review") and self.cfg.pipeline.mode == "production":
             self.package_jobs(clip, plan.profile, run=job.payload.get("run") or job.id, priority=job.priority + 1)
@@ -320,7 +332,7 @@ class Pipeline:
                 plan = self.tools.plan(candidate, words, analysis.value, source, use, name, wants["profile"], int(wants.get("seed", 0)))
             except PlanError as e:
                 raise Fatal(f"no valid edit exists for this moment: {e}") from None
-            return self.store.put(plan).model_dump(mode="json", exclude_none=True), None
+            return self.store.put(plan).model_dump(mode="json"), None
 
         return load(EditPlan, json.dumps(run.run(STAGE, STAGE.key(inputs), clip.id, work).output)), style
 
@@ -343,7 +355,7 @@ class Pipeline:
                 self.store.put(r)
             finally:
                 shutil.rmtree(out, ignore_errors=True)
-            return {"render": r.model_dump(mode="json", exclude_none=True)} | files, None
+            return {"render": r.model_dump(mode="json")} | files, None
 
         out = run.run(STAGE, STAGE.key({"plan": plan, "source": source, "style": style}, self.cfg), clip.id, work, usable=self._there("video", "thumbnail", "captions")).output
         for role in ("video", "thumbnail", "captions"):  # a reused render may have been made for another clip
@@ -365,22 +377,25 @@ class Pipeline:
             self.store.put(now)
             return self.store.set_clip_state(clip.id, S.RENDERED, render_sha256=result.sha256)
 
-    def _qa(self, run: Runner, clip: Clip, result: RenderResult, plan: EditPlan, words: Transcript, analysis: Analysis, source: Source, use: SourceUse) -> tuple[QAReport, str | None]:
-        stage = Stage("qa", 1, ("stages.qa",))
+    def _qa(self, run: Runner, clip: Clip, result: RenderResult, plan: EditPlan, transcript: str, words: Transcript, analysis: Stored[Analysis], source: Source,
+            use: SourceUse) -> tuple[QAReport, str | None]:
+        stage, model = self.tools.qa_stage()
 
         def work() -> tuple[Any, str | None]:
-            report, why = self.tools.qa(clip, result, plan, words, analysis, source, use)
+            report, why = self.tools.qa(clip, result, plan, words, analysis.value, source, use)
             if report.render_sha256 != result.sha256:
                 raise RuntimeError("the quality report is about another file")
-            with self.store.tx():
-                before = self.store.list(QAReport, clip_id=clip.id, order="revision", desc=True, limit=1)
-                report = self.store.put(report.model_copy(update={"clip_id": clip.id, "revision": before[0].revision + 1 if before else 0}))
-            return report.model_dump(mode="json", exclude_none=True), why
+            return report.model_dump(mode="json"), why
 
-        done = run.run(stage, stage.key({"clip": clip.id, "render": result, "plan": plan, "use": use}, self.cfg), clip.id, work)
+        done = run.run(stage, stage.key({"clip": clip.id, "render": result, "plan": plan, "use": use, "transcript": transcript, "analysis": analysis.meaning}, self.cfg, model=model), clip.id, work)
+        with self.store.tx():                            # outside the stage: a crash in between must not leave the same report twice
+            before = next(iter(self.store.list(QAReport, clip_id=clip.id, order="revision", desc=True, limit=1)), None)
+            report = load(QAReport, json.dumps(done.output)).model_copy(update={"clip_id": clip.id, "revision": before.revision if before else 0})
+            if before != report:
+                report = self.store.put(report.model_copy(update={"revision": before.revision + 1 if before else 0}))
         with contextlib.suppress(Exception):
             self._sheet(clip, result, plan)
-        return load(QAReport, json.dumps(done.output)), done.degraded
+        return report, done.degraded
 
     def _sheet(self, clip: Clip, result: RenderResult, plan: EditPlan) -> None:
         """A contact sheet for whoever reviews. Nice to have: a failure is not an error."""
@@ -406,8 +421,13 @@ class Pipeline:
 
     # -------------------------------------------------------------- package
     def platforms(self, profile: str) -> list[str]:
+        """The configured platforms, or the one the profile is made for, under the name permissions and rules use:
+        the profile says ``youtube_shorts``, a permission says ``youtube``."""
         from clipfactory.editing import load_profile
-        return self.cfg.pipeline.platforms or [load_profile(profile).platform]
+        if self.cfg.pipeline.platforms:
+            return self.cfg.pipeline.platforms
+        name = load_profile(profile).platform
+        return [next((p for p in self.gate.engine.rules.limits if name == p or name.startswith(f"{p}_")), name)]
 
     def package_jobs(self, clip: Clip, profile: str, *, run: str, priority: int = 0) -> None:
         for platform in self.platforms(profile):
@@ -427,16 +447,20 @@ class Pipeline:
         render = next(iter(self.store.list(RenderResult, sha256=clip.render_sha256)), None)
         qa = self.store.list(QAReport, clip_id=clip.id, order="revision", desc=True, limit=1)
         assert candidate is not None and render is not None
-        facts = ClipFacts(id=clip.id, duration_s=render.duration_s, paid=True if campaign else None, qa_verdict=qa[0].verdict if qa else None,
+        # ``add`` refuses paid work without a campaign, so a use without one is known to be unpaid.
+        facts = ClipFacts(id=clip.id, duration_s=render.duration_s, paid=campaign is not None or bool(use.disclosure), qa_verdict=qa[0].verdict if qa else None,
                           human_approved=clip.state is S.APPROVED)
         ask = {"source": source, "use": use, "candidate": candidate, "clip": facts, "platform": platform}
         self.gate.require("package", f"{clip.id}/{platform}", **ask)
-        stage = Stage("package", 1, ("stages.package",))
+        stage = Stage("package", 1, ("stages.package", "stages.distribution"))
+        registry = self.gate.registry.repo
+        plan = self.store.get(EditPlan, clip.plan_id or "")
 
         def work() -> tuple[Any, str | None]:
-            package, why = self.tools.package(clip, candidate, use, campaign, platform)
+            package, why = self.tools.package(clip, candidate, use, campaign, platform, grant=registry.get_grant(use.grant_id or ""), creator=registry.get_creator(source.creator_id),
+                                              source=source, plan=plan)
             self.gate.require("package", f"{clip.id}/{platform}", package=package, **ask)
-            return self.store.put(package.model_copy(update={"clip_id": clip.id, "platform": platform})).model_dump(mode="json", exclude_none=True), why
+            return self.store.put(package.model_copy(update={"clip_id": clip.id, "platform": platform})).model_dump(mode="json"), why
 
         inputs = {"clip": clip.id, "render": clip.render_sha256, "candidate": candidate, "use": use, "campaign": campaign, "platform": platform}
         done = self._runner(job, clip.id).run(stage, stage.key(inputs, self.cfg), f"{clip.id}/{platform}", work)

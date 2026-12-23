@@ -78,7 +78,7 @@ class Ingest:
                 "campaign_id": campaign_id, "title": title or p.stem.replace("_", " "), "niche": niche, "url": url, "method": method}
 
     def inline(self, ticket: dict[str, Any]) -> bool:
-        return ticket["size"] <= self.cfg.pipeline.inline_ingest_mb * MB
+        return ticket["size"] < self.cfg.pipeline.inline_ingest_mb * MB
 
     # -------------------------------------------------------------- the real thing; safe to repeat
     def finish(self, t: dict[str, Any]) -> dict[str, Any]:

@@ -174,7 +174,7 @@ class Policy:
             return Verdict(f"only {free} MB of memory is available; {r.ram_free_mb} MB are needed", "Close something, or lower resources.ram_free_mb.")
         busy = self.busy()
         if busy is not None and busy > r.cpu_max_busy:
-            self._waiting_since = self._waiting_since or self.monotonic()
+            self._waiting_since = self.monotonic() if self._waiting_since is None else self._waiting_since
             if self.monotonic() - self._waiting_since < r.patience_s:
                 return Verdict(f"others keep the CPU {busy}% busy", f"It starts anyway, at low priority, after waiting {r.patience_s / 60:.0f} minutes.", 10.0, firm=False)
         self._waiting_since = None
