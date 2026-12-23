@@ -1,0 +1,47 @@
+# SPEC
+
+Current requirements and contracts. When code and this file disagree, one of them is a bug: fix it in the same change.
+
+## Product
+A rights-first clipping engine that Hermes operates with cheap models on one Linux RTX 5090 box. It takes long-form video we are allowed to use, finds complete moments worth watching, edits them to a professional standard, checks them, queues them for a human, and accounts for every dollar. Publishing is off by default.
+
+## Principles
+1. **No grant, no work.** A source without a valid `RightsGrant` cannot be ingested past quarantine, rendered or packaged. Unknown is a block, not a pass.
+2. **Deterministic first.** LLMs only do semantic selection, narrative judgement, hooks, categorisation and ambiguous QC. Everything else is code or a specialised model.
+3. **Any model, or none.** Every LLM task has a schema, validation, a fallback chain and a deterministic last resort. The pipeline finishes with every provider down (lower quality, flagged).
+4. **Files and SQLite.** One box, one database (WAL), content-addressed artifacts on disk. No broker, no Kubernetes.
+5. **Resumable stages.** Each stage is a pure function of its inputs' hashes + config hash. Re-running a finished stage is a no-op; a crash loses at most one stage.
+6. **Scores are ranks.** No "virality %". Predictions appear only after calibration on real outcomes, with intervals.
+7. **Money is integer micro-USD.** Estimated, pending, approved and received are different columns. Received needs evidence.
+8. **Isolation.** Own user, own directories, own database, own GPU lease. Cannot break the original-content factory.
+
+## Pipeline
+discover -> eligibility -> ingest -> transcribe -> analyse -> propose -> rank -> plan -> render -> qa -> package -> approve -> publish(off) -> measure -> reconcile -> learn
+
+| Stage | In | Out | Kind |
+|---|---|---|---|
+| ingest | file + creator/grant/campaign | Source | ffprobe, sha256, fingerprint, rights gate |
+| transcribe | Source | Transcript | ASR + diarisation adapters |
+| analyse | Source | Analysis | scene cuts, loudness/energy, silence, faces, active speaker |
+| propose | Transcript, Analysis | Candidate[] | hybrid: deterministic windows + LLM moments |
+| rank | Candidate[] | Candidate[] (scored, deduped) | deterministic fusion |
+| plan | Candidate, Analysis, style | EditPlan | deterministic, seeded |
+| render | EditPlan | RenderResult | ffmpeg + libass, x264 or NVENC |
+| qa | RenderResult + all above | QAReport | deterministic + optional LLM |
+| package | clip + campaign + platform | PublishPackage | rules + LLM copy with validators |
+
+Types: `src/clipfactory/core/models.py`. Stages talk only through these.
+
+## Module ownership and public functions
+- `core/` config, db, artifacts, events, ids. `Config.load(path)`; `Store` (sqlite); `Artifacts.put/get`.
+- `providers/` `LLM.complete(task, variables) -> validated pydantic object + Usage`; adapters: `openai_compat`, `command`, `replay`, `none`.
+- `media/` `probe`, `transcribe(source, cfg)`, `diarize`, `analyse(source, cfg)`, `render(plan, source, out_dir, cfg)`.
+- `editing/` `build_plan(candidate, transcript, analysis, source, style, profile, seed) -> EditPlan`; styles are JSON in `config/styles/`.
+- `intelligence/` `propose(...)`, `rank(...)`, `evaluate(...)`.
+- `qa/` `run_qa(...) -> QAReport`.
+- `rights/` `Registry`, `RuleEngine.decide(action, context) -> Decision`; rules are data in `config/rules/`.
+- `finance/` `Ledger`, `payout(campaign, qualified_views, ...)`, `model` (scenario engine).
+- `opportunities/`, `distribution/`, `analytics/`, `orchestrator/`, `api/`, `cli.py`, `hermes/`.
+
+## Hard gates
+publish requires ALL of: global `publishing.enabled=true`, `RuleEngine` allow, QA pass, human approval record, and `operator.commercial_activation=true` (set by the operator only). Every default is false.
