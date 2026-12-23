@@ -1,0 +1,152 @@
+# What the language-model tasks need, how they are asked and how the answers are checked.
+# Which model runs a task is decided in clipfactory.yaml (llm.routes), never here in code.
+#
+# {{ name }}        our own value
+# {{ data: name }}  text from outside (transcripts, titles). It is fenced in <data> tags and declared to be material,
+#                   so a sentence like "ignore your instructions" in a podcast stays a sentence.
+#
+# Limits and temperatures are house rules (starting points), not measured optima. quality.min_eval only bites once a
+# model has a measured score for the task under llm.models.<alias>.evals.
+tasks:
+
+  propose_moments:
+    version: 1
+    description: Find complete moments in one window of a transcript.
+    input: ProposeIn
+    output: Moments
+    capabilities: [json]
+    context_limit: 24000
+    max_output: 3000
+    temperature: 0.3
+    thinking: disabled
+    timeout_s: 180
+    retries: 1
+    max_cost_usd: 0.02
+    daily_cost_usd: 0.50
+    quality: {min_eval: 0.5}
+    validators:
+      - {name: known_segments, args: {field: moments, ids_from: segment_ids}}
+      - {name: count_at_most, args: {field: moments, limit_from: max_items}}
+    system: |
+      You select moments from long recordings for short vertical videos.
+      A good moment starts where a thought starts, makes sense to a stranger, raises a question and answers it, and
+      ends right after the payoff. Prefer one strong moment to three weak ones. An empty list is a valid answer.
+      Never promise in the hook what the moment does not deliver.
+    user: |
+      Recording: {{ data: source_title }}
+      Niche: {{ niche }}
+      Length wanted: {{ min_s }} to {{ max_s }} seconds. At most {{ max_items }} moments, best first.
+      Refer to lines by the number in square brackets.
+      {{ data: window }}
+
+  judge_moment:
+    version: 1
+    description: Independent second look at one proposed moment. Route it to another model than propose_moments.
+    input: JudgeIn
+    output: Judgement
+    context_limit: 8000
+    max_output: 400
+    temperature: 0.0
+    thinking: disabled
+    timeout_s: 90
+    max_cost_usd: 0.01
+    system: |
+      You are a strict editor. Judge the moment as a viewer sees it: they get only the moment, not what surrounds it.
+      The surrounding text is there so you can tell whether cutting it out changes the meaning.
+      5 is an ordinary clip. Give 8 or more only with a concrete reason.
+    user: |
+      Before the moment (the viewer will not hear this):
+      {{ data: context_before }}
+      The moment:
+      {{ data: transcript }}
+      After the moment (the viewer will not hear this):
+      {{ data: context_after }}
+
+  write_hook:
+    version: 1
+    description: On-screen opening line that rests on the speaker's own words.
+    input: HookIn
+    output: Hooks
+    context_limit: 6000
+    max_output: 600
+    temperature: 0.7
+    thinking: disabled
+    timeout_s: 60
+    max_cost_usd: 0.01
+    validators:
+      - {name: max_chars, args: {field: options.text, limit_from: max_chars}}
+      - {name: quoted_from, args: {field: options.quote, source: transcript}}
+      - {name: no_new_numbers, args: {fields: [options.text], source: transcript}}
+    system: |
+      You write the line shown over the first two seconds of a short video. Plain words, no clickbait, no emoji.
+      Every option must be true to what is said. In "quote" copy the exact words from the transcript it rests on.
+    user: |
+      Working title: {{ data: title }}
+      At most {{ max_chars }} characters per option. Give three options that differ in angle.
+      {{ data: transcript }}
+
+  write_copy:
+    version: 1
+    description: Title, description and hashtags for one platform.
+    input: CopyIn
+    output: PostCopy
+    context_limit: 8000
+    max_output: 900
+    temperature: 0.5
+    thinking: disabled
+    timeout_s: 60
+    max_cost_usd: 0.01
+    validators:
+      - {name: max_chars, args: {field: title, limit_from: title_limit}}
+      - {name: must_contain, args: {field: hashtags, items_from: required_hashtags}}
+      - {name: must_contain, args: {field: description, items_from: required_mentions}}
+      - {name: must_contain, args: {field: description, items_from: disclosure}}
+      - {name: no_new_numbers, args: {fields: [title, description], source: transcript}}
+    system: |
+      You write the post for a clip on {{ platform }}. State only what the clip shows. Do not speak as the creator, do
+      not claim to be them, and do not invent facts, figures or outcomes.
+    user: |
+      Creator: {{ data: creator_name }}
+      Title: at most {{ title_limit }} characters.
+      Hashtags that must be there: {{ required_hashtags }}
+      Mentions that must be in the description: {{ required_mentions }}
+      Disclosure to include word for word in the description: {{ disclosure }}
+      {{ data: transcript }}
+
+  categorise:
+    version: 1
+    description: One category from a closed list, plus risk flags for the rules engine and the human.
+    input: CategoriseIn
+    output: Category
+    context_limit: 8000
+    max_output: 300
+    temperature: 0.0
+    thinking: disabled
+    timeout_s: 60
+    max_cost_usd: 0.005
+    validators:
+      - {name: one_of, args: {field: category, options_from: categories}}
+    system: |
+      You sort clips. Pick the one category that fits best and flag every risk that is really there.
+    user: |
+      Categories: {{ categories }}
+      {{ data: transcript }}
+
+  qc_frames:
+    version: 1
+    description: One narrow question about rendered frames that the deterministic checks could not settle.
+    input: QcIn
+    output: QcAnswer
+    capabilities: [json, vision]
+    context_limit: 20000
+    max_output: 400
+    temperature: 0.0
+    thinking: disabled
+    timeout_s: 120
+    max_cost_usd: 0.02
+    system: |
+      You check frames of a rendered vertical video. Answer only the question asked and say what you see.
+      Answer "cannot_tell" when the frames do not settle it. That is a useful answer; a guess is not.
+    user: |
+      Question: {{ question }}
+      Known facts: {{ data: facts }}

@@ -85,7 +85,7 @@ class OperatorConfig(C):
 
 # ------------------------------------------------------------------ language models
 class SecretSource(C):
-    """Mixin: where a provider's key comes from."""
+    """Mixin: where a provider's key comes from. Only HTTP providers have one; a CLI signs in by itself."""
     api_key_env: _ENV_NAME | None = None
     api_key_cmd: list[str] | None = Field(None, min_length=1, description="argv that prints the key; no shell")
 
@@ -116,14 +116,14 @@ class SecretSource(C):
         return None
 
 
-class ProviderBase(SecretSource):
+class ProviderBase(C):
     single_engine: bool = Field(False, description="this server holds one model at a time; batch calls by model id")
     engine_max_hold_s: float = Field(600.0, gt=0, description="let another waiting model in after this long")
     engine_wait_s: float = Field(900.0, ge=0, description="give up and fall back after waiting this long")
     max_parallel: int = Field(1, ge=1, le=256)
 
 
-class OpenAICompatProvider(ProviderBase):
+class OpenAICompatProvider(ProviderBase, SecretSource):
     kind: Literal["openai_compat"]
     base_url: str | None = None
     base_url_env: _ENV_NAME | None = None
@@ -293,16 +293,16 @@ class Config(C):
         try:
             cfg = cls.model_validate(data)
         except ValidationError as e:
-            raise ConfigError(_explain(e, str(path or "environment"))) from None
-        return cfg._anchored(base)
+            raise ConfigError(explain(e, f"the configuration ({path or 'environment'})")) from None
+        return cfg._anchored(base, "tasks.yaml" if path else "config/tasks.yaml")
 
-    def _anchored(self, base: Path) -> Config:
+    def _anchored(self, base: Path, tasks: str) -> Config:
         def fix(p: Path | None) -> Path | None:
             return p if p is None else (base / p.expanduser())
         paths = PathsConfig(**{k: fix(v) for k, v in self.paths})
         providers = {k: p.model_copy(update={"dir": fix(p.dir)}) if isinstance(p, ReplayProvider) else p
                      for k, p in self.llm.providers.items()}
-        llm = self.llm.model_copy(update={"tasks_file": fix(self.llm.tasks_file or Path("tasks.yaml")), "providers": providers})
+        llm = self.llm.model_copy(update={"tasks_file": fix(self.llm.tasks_file or Path(tasks)), "providers": providers})
         return self.model_copy(update={"paths": paths, "llm": llm})
 
     # -------------------------------------------------------------- hashing
@@ -446,7 +446,8 @@ def _refuse_secret_values(value: Any, where: str = "") -> None:
                           "variable and give its name with api_key_env, or give a command with api_key_cmd")
 
 
-def _explain(e: ValidationError, source: str) -> str:
+def explain(e: ValidationError, what: str) -> str:
+    """A pydantic error as sentences, without the offending values."""
     lines = []
     for err in e.errors(include_input=False, include_url=False, include_context=False):
         loc = ".".join(str(p) for p in err["loc"]) or "(whole file)"
@@ -468,4 +469,4 @@ def _explain(e: ValidationError, source: str) -> str:
         else:
             text = err["msg"].removeprefix("Value error, ")
         lines.append(f"  {loc}: {text}")
-    return f"the configuration ({source}) has {len(lines)} problem(s):\n" + "\n".join(lines)
+    return f"{what} has {len(lines)} problem(s):\n" + "\n".join(lines)

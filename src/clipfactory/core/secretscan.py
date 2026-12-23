@@ -19,7 +19,7 @@ _KEY_PATTERNS: dict[str, re.Pattern[str]] = {
     "Tailscale key": re.compile(r"\btskey-[A-Za-z]+-[A-Za-z0-9-]{8,}"),
     "JSON web token": re.compile(r"\beyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}"),
     "bearer token": re.compile(r"(?i)\bbearer\s+(?=[A-Za-z0-9._~+/-]*\d)[A-Za-z0-9._~+/-]{20,}=*"),
-    "password in a URL": re.compile(r"\b[a-z][a-z0-9+.-]*://[^\s/:@{}$<>]+:[^\s/@{}$<>]+@"),
+    "password in a URL": re.compile(r"\b[a-z][a-z0-9+.-]*://[^\s/:@{}$<>\"',]+:[^\s/@{}$<>\"',]+@"),
     # A secret-sounding name given a long literal that mixes letters and digits.
     "value assigned to a secret name": re.compile(
         r"(?i)\b[a-z0-9_-]*(?:api[_-]?key|secret|token|passwd|password|credential)[\"']?\s*[:=]\s*"
