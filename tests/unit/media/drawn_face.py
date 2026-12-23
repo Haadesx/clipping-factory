@@ -59,9 +59,14 @@ def draw_face(size: int = 200, mouth: float = 0.0, skin=(150, 180, 224), hair=(4
 def paste(frame: np.ndarray, face: np.ndarray, x: float, y: float) -> None:
     """Blend a BGRA picture with its top-left at (x, y), sub-pixel, clipped at the frame edge."""
     h, w = face.shape[:2]
-    m = np.float32([[1, 0, x], [0, 1, y]])
-    pre = face.astype(np.float32).copy()
+    x0, y0 = int(np.floor(x)), int(np.floor(y))
+    pre = np.zeros((h + 1, w + 1, 4), np.float32)
+    pre[:h, :w] = face
     pre[..., :3] *= pre[..., 3:] / 255
-    big = cv2.warpAffine(pre, m, (frame.shape[1], frame.shape[0]), flags=cv2.INTER_LINEAR)
-    a = big[..., 3:] / 255
-    frame[:] = np.clip(frame * (1 - a) + big[..., :3], 0, 255).astype(np.uint8)
+    pre = cv2.warpAffine(pre, np.float32([[1, 0, x - x0], [0, 1, y - y0]]), (w + 1, h + 1))
+    a0, b0 = max(0, -y0), max(0, -x0)
+    a1, b1 = min(h + 1, frame.shape[0] - y0), min(w + 1, frame.shape[1] - x0)
+    if a1 <= a0 or b1 <= b0:
+        return
+    part, there = pre[a0:a1, b0:b1], frame[y0 + a0:y0 + a1, x0 + b0:x0 + b1]
+    there[:] = np.clip(there * (1 - part[..., 3:] / 255) + part[..., :3], 0, 255).astype(np.uint8)

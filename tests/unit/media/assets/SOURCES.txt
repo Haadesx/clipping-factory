@@ -1,0 +1,4 @@
+nasa_eileen_collins.jpg
+  NASA portrait of astronaut Eileen Collins, public domain (NASA Great Images, https://flic.kr/p/r9qvLn).
+  Taken from the scikit-image 0.26.0 wheel (skimage/data/astronaut.png) and re-saved as JPEG, otherwise unchanged.
+  Tests only move and scale the whole photo. Do not animate or alter her face; use drawn_face.py for that.

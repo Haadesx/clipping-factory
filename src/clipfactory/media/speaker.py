@@ -114,8 +114,8 @@ def map_speakers(tracks: Sequence[FaceTrack], turns: Sequence[Turn], duration_s:
                 continue
             if len(without) * STEP >= 1.0:
                 sync = float(with_s.mean() - without.mean())
-            else:                                         # never seen while another voice talks
-                sync = float(with_s.mean() - 0.4)
+            else:                                         # never seen while another voice talks, so judge
+                sync = 1.5 * (float(with_s.mean()) - 0.25)    # the level: a listener stays near 0, a talker near 0.6
             scores.append((sync, len(with_s) * STEP, gi, s))
 
     chosen: dict[int, tuple[str, float, float]] = {}
