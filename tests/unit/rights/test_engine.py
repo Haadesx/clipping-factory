@@ -111,7 +111,7 @@ def test_the_source_shown_belongs_to_the_platform_in_question(engine):
     def source(platform):
         ctx = good(platform=platform, grant=grant(platforms=["*"]), campaign=campaign(platforms=[platform]), clip=clip(duration_s=10_000))
         return next(f.source_url for f in engine.evaluate("package", ctx).findings if f.rule.startswith("platform.clip_length"))
-    assert "google" in source("youtube_shorts") and "tiktok" in source("tiktok")
+    assert "google" in source("youtube") and "tiktok" in source("tiktok")
 
 
 def test_untrusted_names_cannot_add_lines_to_an_explanation(engine):

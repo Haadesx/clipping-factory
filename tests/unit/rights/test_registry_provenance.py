@@ -50,11 +50,11 @@ def test_nothing_to_confirm_without_proof(reg):
 def test_changing_scope_cancels_confirmation_and_exceptions(reg):
     reg.confirm_grant("g1", HUMAN, "read")
     reg.clear(Clearance(rule_id="rights.territory_limited", rule_version=1, subject_id="g1", by=HUMAN, reason="ok", cleared_on=DAY))
-    same = reg.change_grant("g1", AGENT, platforms=["youtube_shorts"])
+    same = reg.change_grant("g1", AGENT, platforms=["youtube"])
     assert same.human_confirmed, "a change that changes nothing keeps the confirmation"
     assert not reg.change_grant("g1", AGENT, platforms=["*"]).human_confirmed
     assert reg.context(source=source(), today=DAY).clearances == []
-    assert reg.repo.events("g1")[-1].detail["changed"]["platforms"] == [["youtube_shorts"], ["*"]]
+    assert reg.repo.events("g1")[-1].detail["changed"]["platforms"] == [["youtube"], ["*"]]
 
 
 @pytest.mark.parametrize("field,value", [("human_confirmed", True), ("creator_id", "x"), ("nope", 1), ("evidence", [])])
@@ -86,7 +86,7 @@ def test_duplicates_and_orphans_are_refused(reg):
 
 def test_stored_records_cannot_be_changed_from_outside(reg):
     reg.repo.get_grant("g1").platforms.append("*")
-    assert reg.repo.get_grant("g1").platforms == ["youtube_shorts"]
+    assert reg.repo.get_grant("g1").platforms == ["youtube"]
 
 
 def test_expiry_and_recheck_lists(reg):
@@ -112,11 +112,11 @@ def test_find_grant_prefers_the_right_one(reg):
 def test_a_refusal_wins_where_it_applies(reg):
     reg.add_grant(grant(id="no", permission=P.PROHIBITED, platforms=["tiktok"]), AGENT)
     assert reg.find_grant("c1", platform="tiktok", on=DAY).id == "no"
-    assert reg.find_grant("c1", platform="youtube_shorts", on=DAY).id == "g1"
+    assert reg.find_grant("c1", platform="youtube", on=DAY).id == "g1"
 
 
 def test_context_fills_in_the_paperwork(reg):
-    ctx = reg.context(source=source(grant_id=None), platform="youtube_shorts", today=DAY)
+    ctx = reg.context(source=source(grant_id=None), platform="youtube", today=DAY)
     assert ctx.grant.id == "g1" and ctx.creator.name == "One"
     assert reg.context(source=source(grant_id="ghost"), today=DAY).grant is None
 

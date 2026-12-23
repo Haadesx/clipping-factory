@@ -4,8 +4,9 @@ schema_version: 1
 name: platforms
 version: 1.0.0
 
+# Names match the platform names used in campaign and permission records. Numbers are for short vertical video.
 platforms:
-  youtube_shorts:
+  youtube:
     max_duration_s:
       value: 180
       source_url: https://support.google.com/youtube/answer/15424877?hl=en
@@ -57,7 +58,7 @@ platforms:
       value: null
       note: "Not verified."
 
-  instagram_reels:
+  instagram:
     min_duration_s:
       value: 3
       source_url: https://developers.facebook.com/documentation/instagram-platform/instagram-graph-api/reference/ig-user/media
@@ -85,7 +86,7 @@ platforms:
       value: null
       note: "Not verified."
 
-  facebook_reels:
+  facebook:
     min_duration_s:
       value: 3
       source_url: https://developers.facebook.com/documentation/video-api/guides/reels-publishing

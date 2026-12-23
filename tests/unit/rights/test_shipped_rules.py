@@ -7,7 +7,7 @@ from rights_factory import DAY, campaign, candidate, clip, evidence, good, grant
 from clipfactory.core.models import PermissionClass as P
 from clipfactory.rights import ACTIONS, AccountFacts, OperatorFacts, RuleContext
 
-ACC = dict(platform="youtube_shorts", posts_last_24h=0, followers=5000, region="US")
+ACC = dict(platform="youtube", posts_last_24h=0, followers=5000, region="US")
 CC = dict(permission=P.CAMPAIGN_CONDITIONAL, campaign_id="k1")
 
 # rule id, action, outcome, what differs from the known-good context
