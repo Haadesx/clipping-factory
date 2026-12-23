@@ -20,6 +20,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+import numpy as np
+
 SAFE_INPUT = ("-protocol_whitelist", "file,pipe")
 _STDERR_LINES = 60
 
@@ -296,3 +298,30 @@ def stream(args: Sequence[str], chunk_bytes: int, *, stall_timeout: float | None
         raise dog.reason
     if proc.returncode != 0:
         raise classify(tail.text(), proc.returncode, what)
+
+
+def video_frames(path: str | Path, *, width: int, height: int, fps: float, start_s: float = 0.0,
+                 duration_s: float | None = None, threads: int = 2, hwaccel: str | None = None,
+                 cancel: threading.Event | None = None) -> Iterator[tuple[float, np.ndarray]]:
+    """Yield ``(source_time, I420 frame)`` on an even grid of ``fps``, one frame in memory at a time.
+
+    Rotation is applied. Frame n is at ``start_s + n / fps`` on the source clock, also when the
+    video starts late or its frame rate varies.
+    """
+    if width % 2 or height % 2:
+        raise ValueError("I420 needs even dimensions")
+    size = width * height * 3 // 2
+    args = [*SAFE_INPUT, "-threads", str(threads)]
+    if hwaccel:
+        args += ["-hwaccel", hwaccel]
+    if start_s > 0:
+        args += ["-ss", f"{start_s:.6f}"]
+    args += ["-i", input_url(path)]
+    if duration_s is not None:
+        args += ["-t", f"{duration_s:.6f}"]
+    args += ["-map", "0:v:0", "-an", "-sn", "-vf", f"fps={fps:.6f}:start_time=0,scale={width}:{height}:flags=area",
+             "-pix_fmt", "yuv420p", "-f", "rawvideo", "-"]
+    for i, buf in enumerate(stream(args, size, cancel=cancel, what=f"frames of {Path(path).name}")):
+        if len(buf) < size:
+            return
+        yield start_s + i / fps, np.frombuffer(buf, np.uint8).reshape(height * 3 // 2, width)
