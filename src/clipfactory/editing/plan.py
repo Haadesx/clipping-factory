@@ -20,8 +20,15 @@ from clipfactory.core.models import (
 )
 
 from . import fonts
-from .boundaries import clean_words, refine_window, tighten
-from .captions import GRIP, anchor, block_height, paginate, place
+from .boundaries import (
+    clean_words,
+    cold_open,
+    lead_voice,
+    reactions,
+    refine_window,
+    tighten,
+)
+from .captions import GRIP, LABEL_EM, anchor, block_height, paginate, place
 from .emphasis import choose, score_words
 from .framing import (
     Camera,
@@ -30,14 +37,13 @@ from .framing import (
     free_y,
     name_speakers,
     shots,
-    turns,
     zoom_steps,
 )
 from .styles import Profile, Style, load_profile, load_style
 from .textrules import core, ends_sentence, low
 from .timeline import Timeline, output_fps
 
-STAGE = Stage("plan", 2)     # inputs: candidate, transcript, analysis, source, use, Style, Profile, seed, emphasis
+STAGE = Stage("plan", 3)     # inputs: candidate, transcript, analysis, source, use, Style, Profile, seed, emphasis
 HOOK_READ_S = 0.30           # seconds per word, as in the BBC subtitle guidance quoted in RETENTION-TARGETS
 HOOK_SETTLE_S = 0.7          # house rule: time to find the card before reading it
 _LEAD = {"none": 1.16, "scrim_left": 1.18, "slam": 1.13, "chapter": 1.18, "tag": 1.42, "paper": 1.16}   # line spacing drawn by ass.py
@@ -55,14 +61,23 @@ def build_plan(candidate: Candidate, transcript: Transcript, analysis: Analysis,
     prof = load_profile(profile)
     st = load_style(style, prof.aspect)
     fps = output_fps(source.rate or source.fps, prof.max_fps)
-    words = clean_words(transcript.words)
-    start, end, i, j, notes = refine_window(candidate, words, sorted(analysis.scene_cuts), source.duration_s, st.tighten)
-    edit = tighten(words[i:j], start, min(end, source.duration_s), analysis, st.tighten, fps)
-    edit.words = name_speakers(edit.words, [t for t in analysis.turns if t.end > start and t.start < end])
+    words, under = lead_voice(clean_words(transcript.words))
+    start, end, i, j, notes = refine_window(candidate, words, sorted(analysis.scene_cuts), source.duration_s, st.tighten, analysis)
+    under = [w for w in under if w.end > start and w.start < end]
+    if under:
+        notes.append(f"{len(under)} words spoken over somebody else are not captioned")
+    edit = tighten(words[i:j], start, min(end, source.duration_s), analysis, st.tighten, fps, under, candidate.payoff_start)
+    named = [t for t in analysis.turns if t.end > start and t.start < end]
+    edit.words = name_speakers(edit.words, named)
+    cold = cold_open(candidate, edit.words, start, st.tighten, fps)
+    if cold:
+        edit.cuts.insert(0, cold[0])
+        notes.append(f"opens on a line from the pay-off: {' '.join(w.text for w in cold[1])}")
     tl = Timeline(edit.cuts, float(fps))
     scores = score_words(edit.words, analysis, emphasis)
     flags = choose(edit.words, scores, st.emphasis)
-    cap_words = []
+    cap_words = [CaptionWord(text=w.text, out_start=round(w.start - cold[0].start, 4), out_end=round(w.end - cold[0].start, 4), speaker=w.speaker)
+                 for w in (cold[1] if cold else ())]
     for w, f in zip(edit.words, flags, strict=True):
         a, b = tl.to_out(w.start), tl.to_out(w.end)
         if a is None:
@@ -77,18 +92,19 @@ def build_plan(candidate: Candidate, transcript: Transcript, analysis: Analysis,
     zooms = zoom_steps(all_shots, tl, st.framing, accents)
     joins = zoom_steps(all_shots, tl, st.framing, ())
     cam = Camera(tl, analysis, source, prof, st.framing)
-    beats = cam.beats(all_shots, turns(edit.words, tl))
+    cam.look(all_shots)
+    heard = [(x, y) for a, b in reactions([*words, *under], analysis, start, end) if (x := tl.to_out(a)) is not None and (y := tl.to_out(b)) is not None]
+    beats = cam.beats(all_shots, _turns(cap_words), heard, _lines(cap_words))
     layouts = cam.spans(all_shots, beats, zooms, joins)
+    seam = [(tl.t(p.f1), True) for p in tl.pieces if p.cold]
+    # A page must not run on where the picture is somewhere else and the block with it.
     def paged(calm: float) -> list[CaptionPage]:
-        moves = [(b.out_start, abs(anchor(st, a.layout) - anchor(st, b.layout)) > 0.02) for a, b in zip(layouts, layouts[1:], strict=False)]
+        moves = seam + [(b.out_start, abs(anchor(st, a.layout) - anchor(st, b.layout)) > 0.012) for a, b in zip(layouts, layouts[1:], strict=False)]
         return paginate(cap_words, st, prof, float(tl.fps), tl.duration, moves, calm)
 
     pages: list[CaptionPage] = []
     label = (use.disclosure or (DISCLOSURE if use.campaign_id else None)) if use else None
-    label_box = _band(prof, prof.safe.top / prof.height, 58 * prof.unit / prof.height)
     lo, hi = prof.safe.top / prof.height, 1 - prof.safe.bottom / prof.height
-    if label:
-        lo = label_box.y + label_box.h + 0.012
     steps: list[list[float]] = []
 
     def clear(h: float, x1: float, want: float, a: float, b: float) -> float:
@@ -101,15 +117,16 @@ def build_plan(candidate: Candidate, transcript: Transcript, analysis: Analysis,
         return free_y(h, prof.safe.left / prof.width, x1, want, lo, hi, faces_on_screen(layouts, analysis, tl, a, b), bands)
 
     def title() -> Overlay | None:
-        o = _hook(candidate, st, prof, tl, clear, head, lo)
+        o = _hook(candidate, st, prof, tl, clear, head, lo, st.hook.at.get(layouts[0].layout, st.hook.y))
         if o and not head and _echoes(o.text or "", [w for w in cap_words if w.out_start < o.out_end + 1.0]):
             notes.append("title left out: the opening line already says it, and the captions show that")
             return None
         return o
 
-    head = st.framing.header if layouts[0].layout == "stack_content" and st.framing.content_fit == "contain" else 0.0
+    stack = layouts[0].layout == "stack_screen" and st.hook.stay
+    head = st.framing.screen.y if stack else 0.0         # the title has a band of its own above the screen
     # On a seam the captions have one right place and the title works round them; elsewhere the title picks first.
-    if layouts[0].layout in ("split2", "stack_content", "letterbox_blur"):
+    if layouts[0].layout in ("split2", "stack_content", "stack_screen", "letterbox_blur"):
         pages = paged(0.0)
         steps += _caption_steps(layouts, analysis, tl, st, prof, lo, hi, None)
         hook = title()
@@ -123,7 +140,10 @@ def build_plan(candidate: Candidate, transcript: Transcript, analysis: Analysis,
     overlays: list[Overlay] = [hook] if hook else []
     overlays += _cards(cap_words, st, prof, tl, min(hook.out_end, 2.5) if hook else 0.0, clear, head, lo)
     if label:
-        overlays.append(Overlay(kind="disclosure", out_start=0, out_end=tl.duration, text=label, box=label_box))
+        busy = [place(pg, st, prof, _step(steps, (pg.out_start + pg.out_end) / 2)) for pg in pages]
+        blocks = [Box(x=b.x0 / prof.width, y=b.y0 / prof.height, w=(b.x1 - b.x0) / prof.width, h=(b.y1 - b.y0) / prof.height) for b in busy]
+        overlays.append(Overlay(kind="disclosure", out_start=0, out_end=tl.duration, text=label,
+                                box=_label_spot(label, st, prof, lo, hi, blocks, [_inked(o, st, prof) for o in overlays], layouts, analysis, tl)))
     if st.progress:
         overlays.append(Overlay(kind="progress", out_start=0, out_end=tl.duration, box=Box(x=0, y=0, w=1, h=round(6 * prof.unit / prof.height, 6))))
 
@@ -136,6 +156,72 @@ def build_plan(candidate: Candidate, transcript: Transcript, analysis: Analysis,
         audio=AudioPlan(lufs=prof.lufs, true_peak=prof.true_peak, crossfade_ms=st.audio.crossfade_ms, cleanup=st.audio.cleanup))
     plan.id = "plan_" + meaning_hash([plan, st])[:16]
     return plan
+
+
+def _turns(words: Sequence[CaptionWord]) -> list[tuple[float, float, str | None]]:
+    out: list[tuple[float, float, str | None]] = []
+    for w in words:
+        if out and out[-1][2] == w.speaker and w.out_start >= out[-1][0]:
+            out[-1] = (out[-1][0], w.out_end, w.speaker)
+        else:
+            out.append((w.out_start, w.out_end, w.speaker))
+    return out
+
+
+def _lines(words: Sequence[CaptionWord]) -> list[tuple[float, float]]:
+    """(start, end) of every sentence on the output clock."""
+    out, a = [], None
+    for w in words:
+        a = w.out_start if a is None else a
+        if ends_sentence(w.text):
+            out.append((a, w.out_end))
+            a = None
+    return out
+
+
+def _inked(o: Overlay, st: Style, p: Profile) -> Box:
+    """The part of the frame a title or card really covers, rules and plates included."""
+    over, under = (v * p.unit / p.height for v in _PAD.get(str(o.style.get("design")), (30, 30)))
+    em = float(o.style.get("em", 0))
+    w = max((fonts.width(st.fonts.title, x, em) for x in (o.text or "").split("\n")), default=0) / p.width + 0.09 if em else o.box.w
+    return Box(x=o.box.x, y=o.box.y - over, w=min(w, o.box.w), h=o.box.h + over + under)
+
+
+def label_size(text: str, st: Style, p: Profile) -> tuple[float, float]:
+    """Width and height in px of the ad label's plate, as ass.py draws it."""
+    em = LABEL_EM * p.unit
+    return fonts.width(st.fonts.label, text, em) + 2 * 16 * p.unit, fonts.cap_height(st.fonts.label, em) + 2 * 13 * p.unit
+
+
+def _label_spot(text: str, st: Style, p: Profile, lo: float, hi: float, captions: Sequence[Box], titles: Sequence[Box], layouts: Sequence[LayoutSpan],
+                analysis: Analysis, tl: Timeline) -> Box:
+    """One place for the whole clip, off every head, caption and title. FTC: hard to miss, so it stays near what is
+    being read and never moves. Hair counts as head here: a label on a forehead looks like a mistake."""
+    w, h = (v / d for v, d in zip(label_size(text, st, p), (p.width, p.height), strict=True))
+    heads = []
+    for f in faces_on_screen(layouts, analysis, tl, 0.0, tl.duration):
+        heads.append(Box(x=f.x - 0.15 * f.w, y=f.y - 0.5 * f.h, w=1.3 * f.w, h=1.55 * f.h))
+    slides = [q.dest for s in layouts for q in s.panels if q.role == "content"]
+    left, right = p.safe.left / p.width, 1 - p.safe.right / p.width - w
+    gap = 0.008
+
+    def hit(a: Box, x: float, y: float, pad: float = 0.0) -> float:
+        dx = min(a.x + a.w + pad, x + w) - max(a.x - pad, x)
+        dy = min(a.y + a.h + pad, y + h) - max(a.y - pad, y)
+        return max(0.0, dx) * max(0.0, dy) / (w * h)
+
+    reading = max((b.y + b.h for b in captions), default=lo)
+    best = (1e9, left, lo)
+    y = lo
+    while y <= hi - h + 1e-9:
+        for x in (left, (left + right) / 2, right):
+            cost = 6.0 * max((hit(b, x, y, gap) for b in captions), default=0) + 6.0 * max((hit(b, x, y, gap) for b in titles), default=0)
+            cost += 4.0 * sum(hit(b, x, y) for b in heads) / max(1, len(heads)) + 1.0 * max((hit(b, x, y) for b in heads), default=0)
+            cost += 0.6 * max((hit(b, x, y) for b in slides), default=0) + 0.25 * abs(y - reading - gap) + (0.02 if x != left else 0.0)
+            if cost < best[0] - 1e-9:
+                best = (cost, x, y)
+        y += 0.004
+    return Box(x=round(best[1], 5), y=round(best[2], 5), w=round(w, 5), h=round(h, 5))
 
 
 def _echoes(text: str, spoken: Sequence[CaptionWord]) -> bool:
@@ -161,8 +247,8 @@ def _caption_steps(layouts: Sequence[LayoutSpan], analysis: Analysis, tl: Timeli
     out: list[list[float]] = []
 
     def put(at: float, y: float) -> None:
-        seam = s.layout == "stack_content" or (s.layout == "split2" and s.panels[0].dest.w > 0.9)
-        grip = 0 if seam else -1 if y < 0.5 or s.layout == "letterbox_blur" else 1
+        seam = s.layout == "stack_screen" or (s.layout == "split2" and s.panels[0].dest.w > 0.9)
+        grip = 0 if seam else -1 if s.layout in ("letterbox_blur", "screen", "single") else 1
         if not out or abs(out[-1][1] - y) > 1e-4 or out[-1][2] != grip:
             out.append([round(at, 5) if out else 0.0, round(y, 5), grip])
 
@@ -228,7 +314,7 @@ def _splits(n: int, parts: int):
 Clear = Callable[[float, float, float, float, float], float]
 
 
-def _hook(c: Candidate, st: Style, p: Profile, tl: Timeline, clear: Clear, head: float, top: float) -> Overlay | None:
+def _hook(c: Candidate, st: Style, p: Profile, tl: Timeline, clear: Clear, head: float, top: float, want: float) -> Overlay | None:
     text = " ".join((c.hook or c.title or "").split()).rstrip(".")
     if st.hook.design == "none" or not text:
         return None
@@ -251,7 +337,7 @@ def _hook(c: Candidate, st: Style, p: Profile, tl: Timeline, clear: Clear, head:
     if stays:
         y = top + max(0.0, head - top - h) * 0.5
     else:
-        y = clear(h + over + under, wide, st.hook.y - over, 0.0, secs) + over
+        y = clear(h + over + under, wide, want - over, 0.0, secs) + over
     return Overlay(kind="text", out_start=0.0, out_end=tl.t(tl.frame(secs)), text="\n".join(lines), box=_band(p, y, h),
                    style={"role": "hook", "design": "header" if stays else st.hook.design, "em": round(em, 2)})
 

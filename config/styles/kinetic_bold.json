@@ -6,7 +6,9 @@
     "captions.target_words": "RETENTION-TARGETS: narration runs 20-22 characters per second, so chunk short",
     "captions.stack_emphasis": "house rule",
     "framing.punch.scale": "house rule",
-    "tighten": "house rule"
+    "tighten": "house rule",
+    "emphasis": "house rule: one word in a sentence at most",
+    "framing.grade": "house rule: a touch of contrast and colour, people only"
   },
   "fonts": {
     "caption": {
@@ -36,8 +38,8 @@
     "mode": "reveal",
     "case": "upper",
     "punctuation": "light",
-    "size": 100,
-    "max_words": 5,
+    "size": 98,
+    "max_words": 4,
     "target_words": 3,
     "max_lines": 2,
     "max_chars_line": 16,
@@ -47,29 +49,33 @@
     "word_gap": 0.24,
     "tracking": 0.01,
     "anchor_y": {
-      "single": 0.605,
+      "single": 0.592,
       "split2": 0.5,
-      "stack_content": 0.5,
+      "stack_content": 0.4,
       "letterbox_blur": 0.6,
-      "full": 0.585
+      "full": 0.585,
+      "stack_screen": 0.53,
+      "screen": 0.66
     },
     "outline": 7,
     "shadow": 6,
     "shadow_blur": 10,
     "shadow_alpha": 0.45,
     "min_page_s": 0.5,
-    "tail_s": 0.25
+    "tail_s": 0.25,
+    "sentence_mix": 1.2
   },
   "emphasis": {
-    "min_score": 1.2,
-    "min_gap_s": 1.3
+    "min_score": 2.0,
+    "min_gap_s": 1.4
   },
   "tighten": {
     "max_gap_s": 0.32,
     "keep_gap_s": 0.14,
     "dramatic_keep_s": 0.5,
     "min_piece_s": 0.9,
-    "tail_s": 0.3
+    "tail_s": 0.3,
+    "cold_open_s": 3.0
   },
   "framing": {
     "two_speakers": "switch",
@@ -81,14 +87,30 @@
     },
     "min_hold_s": 1.0,
     "letterbox_y": 0.42,
-    "eye_y": 0.32
+    "eye_y": 0.335,
+    "face_h": 0.3,
+    "face_max": 0.38,
+    "grade": {
+      "contrast": 1.07,
+      "saturation": 1.12,
+      "warmth": 0.0
+    },
+    "screen": {
+      "y": 0.12,
+      "face_y": 0.62,
+      "zoom": 0.42
+    }
   },
   "hook": {
     "design": "slam",
-    "size": 118,
+    "size": 112,
     "max_s": 2.4,
-    "y": 0.17,
-    "max_chars_line": 14
+    "y": 0.135,
+    "max_chars_line": 14,
+    "at": {
+      "stack_content": 0.52,
+      "stack_screen": 0.3
+    }
   },
   "aspects": {
     "9:16": {},
@@ -106,7 +128,13 @@
       "framing": {
         "eye_y": 0.32,
         "face_h": 0.34,
-        "letterbox_y": 0.5
+        "letterbox_y": 0.5,
+        "face_max": 0.42,
+        "screen": {
+          "y": 0.0,
+          "face_y": 0.57
+        },
+        "facecam_share": 0.44
       },
       "hook": {
         "size": 92,
@@ -128,7 +156,9 @@
         "max_chars_line": 20
       },
       "framing": {
-        "letterbox_y": 0.5
+        "letterbox_y": 0.5,
+        "face_h": 0.36,
+        "face_max": 0.48
       }
     }
   }

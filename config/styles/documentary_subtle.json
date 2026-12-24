@@ -1,12 +1,16 @@
 {
   "id": "documentary_subtle",
   "name": "Documentary subtle",
-  "description": "A quiet serif subtitle that brightens as it is spoken, a slow push instead of cuts, a chapter title with a drawn rule. Nothing pops.",
+  "description": "A film subtitle: the whole line fades up, one key term leans into italics, and nothing follows the voice. The camera pushes in slowly. A slide and the person who explains it take turns instead of sharing the frame.",
   "rules": {
     "captions": "Netflix English timed text guide I.10 and I.14: two lines, 42 characters per line, 20 characters per second",
     "framing.punch.scale": "house rule: a 5% push per shot is felt, not seen",
     "tighten": "house rule",
-    "captions.scrim": "house rule: checked on near-white and dark footage"
+    "captions.scrim": "house rule: checked on near-white and dark footage",
+    "captions.mode": "house rule: no word by word device at all, which is what sets it apart",
+    "framing.screen.mode": "house rule: one thing on screen at a time",
+    "framing.grade": "house rule: slightly softer colour on people, never on slides",
+    "emphasis": "house rule: one term in a sentence at most"
   },
   "fonts": {
     "caption": {
@@ -31,12 +35,13 @@
     "text": "#F7F3EA",
     "ink": "#0C0B0A",
     "accent": "#E9C98F",
-    "accent2": "#C9D6DF"
+    "accent2": "#C9D6DF",
+    "canvas": "#0C0B0A"
   },
   "captions": {
     "mode": "quiet",
     "case": "sentence",
-    "size": 58,
+    "size": 60,
     "max_words": 10,
     "target_words": 7,
     "max_lines": 2,
@@ -44,24 +49,26 @@
     "line_height": 1.2,
     "word_gap": 0.23,
     "anchor_y": {
-      "single": 0.615,
+      "single": 0.592,
       "split2": 0.5,
-      "stack_content": 0.5,
+      "stack_content": 0.41,
       "letterbox_blur": 0.616,
-      "full": 0.6
+      "full": 0.6,
+      "stack_screen": 0.53,
+      "screen": 0.632
     },
     "shadow": 2,
-    "shadow_blur": 12,
+    "shadow_blur": 14,
     "shadow_alpha": 0.8,
     "min_page_s": 1.2,
     "tail_s": 0.5,
-    "dim": 0.5,
-    "scrim": 0.52,
-    "halo": 0.6
+    "dim": 1.0,
+    "scrim": 0.34,
+    "halo": 0.5
   },
   "emphasis": {
-    "min_score": 2.6,
-    "min_gap_s": 4.0
+    "min_score": 2.2,
+    "min_gap_s": 3.0
   },
   "tighten": {
     "max_gap_s": 1.1,
@@ -83,15 +90,31 @@
     "dead_zone": 0.2,
     "move_s": 1.1,
     "letterbox_y": 0.404,
-    "eye_y": 0.33
+    "eye_y": 0.34,
+    "face_h": 0.29,
+    "face_max": 0.36,
+    "grade": {
+      "contrast": 1.05,
+      "saturation": 0.84,
+      "warmth": 0.1
+    },
+    "screen": {
+      "mode": "cutaway",
+      "turn_s": 4.5,
+      "zoom": 0.6
+    }
   },
   "hook": {
     "design": "chapter",
     "size": 74,
     "max_s": 3.8,
     "min_s": 2.4,
-    "y": 0.145,
-    "max_chars_line": 20
+    "y": 0.15,
+    "max_chars_line": 20,
+    "at": {
+      "screen": 0.155,
+      "stack_content": 0.56
+    }
   },
   "aspects": {
     "9:16": {},
@@ -110,7 +133,13 @@
       "framing": {
         "eye_y": 0.34,
         "face_h": 0.32,
-        "letterbox_y": 0.5
+        "letterbox_y": 0.5,
+        "face_max": 0.42,
+        "screen": {
+          "y": 0.0,
+          "face_y": 0.57
+        },
+        "facecam_share": 0.44
       },
       "hook": {
         "size": 60,
@@ -134,7 +163,9 @@
         "max_chars_line": 28
       },
       "framing": {
-        "letterbox_y": 0.5
+        "letterbox_y": 0.5,
+        "face_h": 0.34,
+        "face_max": 0.46
       }
     }
   }

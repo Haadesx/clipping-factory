@@ -2,7 +2,8 @@
 
 Sources for the limits: two lines at most, breaks before conjunctions and prepositions, names kept whole,
 20 characters per second (Netflix English timed text guide I.10, I.14). Speech in shorts runs faster than
-broadcast, so 22 is what paging aims under and 30 is where the validator refuses (house rules).
+broadcast, so 20 is what paging aims under and 30 is where the validator refuses (house rules). A page the
+validator would refuse is never a candidate here: one word alone always is allowed, so there is always a way out.
 """
 from __future__ import annotations
 
@@ -15,10 +16,12 @@ from clipfactory.core.models import CaptionPage, CaptionWord, EditPlan, Word
 
 from . import fonts
 from .styles import Font, Profile, Style
-from .textrules import WEAK, bonds, core, ends_clause, ends_sentence, low
+from .textrules import bonds, core, ends_clause, ends_sentence, leans_on, seam
 
-AIM_CPS = 22.0
+AIM_CPS = 20.0
+MAX_CPS = 30.0               # house rule: above this nobody reads the page
 INF = 1e9
+LABEL_EM = 34                # the ad label: house rule, px on a 1080 px short side, a little over half of the captions
 
 
 @dataclass(frozen=True)
@@ -84,7 +87,7 @@ def _line_ems(line: Sequence[CaptionWord], style: Style, profile: Profile) -> tu
     return em, total
 
 
-def break_lines(words: Sequence[CaptionWord], bond: Sequence[bool], style: Style, profile: Profile, flat: bool = False) -> tuple[float, list[list[CaptionWord]]] | None:
+def break_lines(words: Sequence[CaptionWord], bond: Sequence[bool], style: Style, profile: Profile, flat: bool = False, seams: Sequence[float] | None = None) -> tuple[float, list[list[CaptionWord]]] | None:
     """Best split into at most ``max_lines`` lines, or None when the words do not fit."""
     c, limit, n = style.captions, max_width(style, profile), len(words)
     forced: int | None = None
@@ -111,9 +114,8 @@ def break_lines(words: Sequence[CaptionWord], bond: Sequence[bool], style: Style
         if cut < n and flat:
             cost += 8.0
         if cut < n and not forced:
-            cost += 0.6 + (30 if bond[cut - 1] else 0)
-            cost += 1.6 if low(words[cut - 1].text) in WEAK else 0
-            cost -= 0.8 if ends_clause(words[cut - 1].text) or ends_sentence(words[cut - 1].text) else 0
+            at = seams[cut - 1] if seams else seam([_as_word(w) for w in words], cut - 1)
+            cost += 0.4 + (30 if bond[cut - 1] else 0) + at * 0.55
             cost += abs(widths[0] - widths[1]) / limit * 1.2 + (0.35 if widths[0] > widths[1] else 0)
             cost += 2.2 * sum(len(ln) == 1 and widths[k] < limit * 0.35 for k, ln in enumerate(lines))   # no orphans
         if best is None or cost < best[0] - 1e-9:
@@ -134,45 +136,55 @@ def paginate(words: Sequence[CaptionWord], style: Style, profile: Profile, fps: 
     bond = bonds([_as_word(w) for w in words])
     starts = [w.out_start for w in words]
 
+    as_words = [_as_word(w) for w in words]
+    seams = [seam(as_words, k) for k in range(n)]
+    walls = [t for t, moves in breaks if moves]          # the block jumps here: a page on both sides would sit in the wrong place
+
     def must(k: int) -> bool:                            # a page cannot run from word k to word k + 1
         a, b = words[k], words[k + 1]
-        return a.speaker != b.speaker or b.out_start - a.out_end > 0.9
+        return a.speaker != b.speaker or b.out_start - a.out_end > 0.9 or any((a.out_start + a.out_end) / 2 < t <= (b.out_start + b.out_end) / 2 for t in walls)
 
     def end_cost(k: int) -> float:
-        if k == n - 1:
+        if k == n - 1 or must(k):
             return 0.0
-        t, gap = words[k].text, words[k + 1].out_start - words[k].out_end
+        gap = words[k + 1].out_start - words[k].out_end
         cost = 60.0 if bond[k] else 0.0
-        cost += -3.0 if ends_sentence(t) else -1.6 if ends_clause(t) else 0.0
+        cost += -3.0 if ends_sentence(words[k].text) else seams[k] * 1.5
+        cost += 8.0 if leans_on(as_words, k) and gap < 0.35 else 0.0
         cost += -1.2 if gap > 0.25 else 0.0
-        cost += 2.6 if low(t) in WEAK and not ends_sentence(t) else 0.0
         return cost
+
+    def shown(i: int, j: int) -> float:
+        """How long a page of words i..j can stay up."""
+        until = starts[j + 1] if j + 1 < n and starts[j + 1] - words[j].out_end < 0.5 else words[j].out_end + c.tail_s
+        room = words[i - 1].out_end + 0.02 if i else 0.0
+        return max(0.05, until - max(words[i].out_start - c.lead_frames / fps, room if i and starts[i] - words[i - 1].out_end >= 0.5 else 0.0))
 
     @cache
     def page(i: int, j: int) -> tuple[float, tuple[int, ...]] | None:
         span = words[i:j + 1]
         flat = span[0].out_start < one_line_until
-        got = break_lines(span, bond[i:j + 1], style, profile, flat)
+        dur = shown(i, j)
+        cps = (sum(len(display(w.text, style)) for w in span) + len(span) - 1) / dur
+        if cps > MAX_CPS - 1.5 and len(span) > 1:
+            return None
+        got = break_lines(span, bond[i:j + 1], style, profile, flat, seams[i:j + 1])
         if got is None:
             return None
         cost, lines = got
-        cost += ((len(span) - c.target_words) / max(1, c.target_words)) ** 2 * 2.2
+        cost += ((len(span) - c.target_words) / max(1, c.target_words)) ** 2 * 1.6
         if len(span) == 1 and i and not ends_sentence(words[i - 1].text) and span[0].out_start - words[i - 1].out_end < 0.4:
-            cost += 1.6                                  # one word left over from a phrase
-        cost += 3.0 * sum(ends_sentence(w.text) for w in span[:-1])
-        cost += 1.1 * sum(ends_clause(w.text) for w in span[:-1])
-        cost += sum(3.5 if moves else 0.6 for t, moves in breaks if span[0].out_end < t < span[-1].out_start + 0.02)
-        until = starts[j + 1] if j + 1 < n and starts[j + 1] - span[-1].out_end < 0.5 else span[-1].out_end + c.tail_s
-        dur = max(0.05, until - span[0].out_start)
+            cost += 3.0                                  # one word left over from a phrase
+        cost += c.sentence_mix * sum(ends_sentence(w.text) for w in span[:-1])
+        cost += 0.7 * sum(ends_clause(w.text) for w in span[:-1])
+        cost += sum(0.6 for t, moves in breaks if not moves and span[0].out_end < t < span[-1].out_start + 0.02)
         if dur < c.min_page_s:
             cost += (c.min_page_s - dur) * 9
-        cps = (sum(len(display(w.text, style)) for w in span) + len(span) - 1) / dur
-        cost += max(0.0, cps - AIM_CPS) * 0.35
+        cost += max(0.0, cps - AIM_CPS) * 0.45
         if c.stack_emphasis and not flat and any(w.emphasis for w in span):
             flags = [w.emphasis for w in span]
             tidy = flags[0] or flags[-1]
             cost += -1.4 if tidy else 1.6
-            cost += 2.0 * max(0, sum(1 for a, b in zip([False, *flags], flags, strict=False) if b and not a) - 1)
         return cost, tuple(len(x) for x in lines)
 
     best = [INF] * (n + 1)

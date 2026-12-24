@@ -47,7 +47,7 @@ class Fonts(S):
 
 
 class Captions(S):
-    mode: Literal["highlight", "reveal", "quiet", "box", "karaoke"]
+    mode: Literal["highlight", "reveal", "quiet", "box", "marker"]
     case: Literal["upper", "sentence"] = "sentence"
     punctuation: Literal["keep", "light"] = "keep"       # light = keep only ? ! % and in-word marks
     size: float                                          # em size in px on a 1080 px short side
@@ -67,6 +67,7 @@ class Captions(S):
     shadow_blur: float = 0.0
     shadow_alpha: float = 0.5
     min_page_s: float = 0.7
+    sentence_mix: float = 3.0                            # cost of two short sentences on one page; low lets rapid shouts share one
     tail_s: float = 0.35
     lead_frames: int = 2
     scrim: float = 0.0                                   # soft dark bed behind the block, so bright footage cannot swallow it
@@ -75,7 +76,6 @@ class Captions(S):
 
 
 class Emphasis(S):
-    max_per_page: int = 1
     min_score: float = 2.0
     min_gap_s: float = 1.6
 
@@ -89,6 +89,7 @@ class Tighten(S):
     min_piece_s: float = 1.0
     lead_s: float = 0.12
     tail_s: float = 0.35
+    cold_open_s: float = 0.0                             # longest pay-off line that may be replayed first; 0 = never
 
 
 class Punch(S):
@@ -99,23 +100,42 @@ class Punch(S):
     hide_joins: bool = True
 
 
+class Grade(S):
+    """A light grade on people, never on slides or games. 1, 1, 0 leaves the picture alone."""
+    contrast: float = 1.0
+    saturation: float = 1.0
+    warmth: float = 0.0                                  # -1..1
+
+
+class Screen(S):
+    """A shared screen with a webcam beside it, in a tall frame. Shares of the frame height unless it says px."""
+    mode: Literal["stack", "cutaway"] = "stack"          # cutaway: screen and speaker take turns, never both
+    y: float = 0.135                                     # top of the screen
+    margin: float = 0.0                                  # px left and right of it
+    face_y: float = 0.585                                # top of the speaker's panel
+    zoom: float = 0.44                                   # smallest window on the active part, share of the source width; 1 = never
+    turn_s: float = 4.5                                  # cutaway: shortest turn
+
+
 class Framing(S):
     two_speakers: Literal["switch", "split", "auto"] = "auto"
     facecam: Literal["stack", "ignore"] = "stack"
-    facecam_share: float = 0.38                          # share of height given to the face in a stack
-    facecam_on: Literal["top", "bottom"] = "top"
-    content_fit: Literal["cover", "contain"] = "cover"
-    header: float = 0.0                                  # share of height kept as a title band above uncropped content
+    facecam_share: float = 0.45                          # most of the height a webcam over a game may take
     no_face: Literal["letterbox_blur", "center"] = "letterbox_blur"
     letterbox_y: float = 0.5                             # centre of the picture in letterbox_blur
     wide_keep: float = 1.0                               # share of source width shown in letterbox_blur
-    eye_y: float = 0.36
-    face_h: float = 0.26                                 # wanted face height as a share of the crop
+    screen: Screen = Field(default_factory=Screen)
+    surround: Literal["extend", "canvas"] = "extend"     # what fills the frame where no panel is: the picture's own edge, or the canvas
+    corner: float = 0.0                                  # px radius of panels that do not reach the frame edge
+    eye_y: float = 0.34
+    face_h: float = 0.30                                 # wanted face height (forehead to chin) as a share of the frame
+    face_max: float = 0.37                               # a punch-in stops here
     max_upscale: float = 2.0
     dead_zone: float = 0.14                              # share of the crop width the face may drift
     move_s: float = 0.6
     min_hold_s: float = 1.2
     punch: Punch = Field(default_factory=Punch)
+    grade: Grade = Field(default_factory=Grade)
 
 
 class Hook(S):
@@ -123,8 +143,9 @@ class Hook(S):
     size: float = 76
     max_s: float = 3.2
     min_s: float = 1.6
-    stay: bool = False                                   # with a header band, the title stays for the whole clip
+    stay: bool = False                                   # over a shared screen, the title stays for the whole clip
     y: float = 0.2
+    at: dict[str, float] = Field(default_factory=dict)   # another height for a layout
     max_chars_line: int = 22
 
 
@@ -133,7 +154,7 @@ class Cards(S):
     max_count: int = 4
     min_gap_s: float = 5.0
     size: float = 120
-    y: float = 0.22
+    y: float = 0.22                                      # used when no title band is up
 
 
 class Audio(S):

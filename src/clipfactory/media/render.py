@@ -2,8 +2,8 @@
 
 Sound is assembled first, sample by sample, because it is cheap and must be exact: kept pieces are cut at the
 same instants as the picture, joined with short crossfades that do not change their length, cleaned lightly and
-brought to the target loudness by measuring, not by guessing. The picture pass then runs one ffmpeg filtergraph:
-select kept frames -> one chain per camera hold or move -> panels -> captions and cards -> encoder.
+brought to the target loudness by measuring, not by guessing. The picture then goes through three programs at once:
+ffmpeg decodes the kept frames -> ``editing.compose`` samples the camera windows -> ffmpeg adds the captions and encodes.
 
 The file only appears under its final name when it is complete and has been checked.
 """
@@ -12,6 +12,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import queue
 import re
 import shutil
 import subprocess
@@ -21,24 +22,26 @@ import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from fractions import Fraction
-from math import ceil, floor
 from pathlib import Path
 from typing import Any
 
+import cv2
 import numpy as np
 
 from clipfactory.core.ids import Stage
-from clipfactory.core.models import Box, EditPlan, Panel, RenderResult, Source
+from clipfactory.core.models import EditPlan, RenderResult, Source
 from clipfactory.editing import ass
 from clipfactory.editing.captions import display
+from clipfactory.editing.compose import INTERP, Composer, split_planes
+from clipfactory.editing.compose import even as _even  # noqa: F401 - the QA stage measures panels with it
 from clipfactory.editing.styles import Style, load_profile, load_style
-from clipfactory.editing.timeline import Timeline, rational_fps
+from clipfactory.editing.timeline import Piece, Timeline, rational_fps
 from clipfactory.editing.validate import validate
 
 from . import encoders
 
 SR = 48000
-STAGE = Stage("render", 1, tuple(f"stages.render.{k}" for k in ("encoder", "quality", "preset", "move_interpolation", "audio_kbps")))   # inputs: EditPlan, Source, Style
+STAGE = Stage("render", 2, tuple(f"stages.render.{k}" for k in ("encoder", "quality", "preset", "move_interpolation", "audio_kbps")))   # inputs: EditPlan, Source, Style
 
 
 class RenderError(RuntimeError):
@@ -56,7 +59,7 @@ class RenderConfig:
     preset: str | None = None
     threads: int = 0                                     # 0 = let ffmpeg decide
     hwaccel: str | None = None                           # e.g. "cuda": decode on the card, filter on the CPU
-    move_interpolation: str = "cubic"                    # "linear" is about twice as fast on moving crops
+    move_interpolation: str = "cubic"                    # linear (quick, softer) | cubic | lanczos (slow)
     timeout_s: float = 3600
     stall_s: float = 120
     min_free_bytes: int = 500_000_000
@@ -84,41 +87,15 @@ class RenderConfig:
 
 
 # -------------------------------------------------------------------- running ffmpeg
-def _run(cmd: list[str], rc: RenderConfig, total_s: float | None = None, span: tuple[float, float] = (0, 1), deadline: float | None = None,
-         stdin: bytes | None = None) -> str:
-    """Run ffmpeg; report progress; stop on cancel, stall or timeout. Returns stderr."""
+def _run(cmd: list[str], rc: RenderConfig, deadline: float | None = None) -> str:
+    """Run ffmpeg; stop on cancel or timeout. Returns stderr."""
     if rc.cancel is not None and rc.cancel.is_set():
         raise RenderCancelled("cancelled")
     with tempfile.TemporaryFile() as errf:
-        p = subprocess.Popen(cmd, stdin=subprocess.PIPE if stdin else subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=errf)
-        last = [time.monotonic()]
-
-        def pump() -> None:
-            assert p.stdout is not None
-            for raw in p.stdout:
-                last[0] = time.monotonic()
-                if total_s and raw.startswith(b"out_time_us=") and rc.progress:
-                    try:
-                        done = int(raw[12:]) / 1e6 / total_s
-                    except ValueError:
-                        continue
-                    rc.progress(span[0] + (span[1] - span[0]) * min(max(done, 0.0), 1.0))
-
-        t = threading.Thread(target=pump, daemon=True)
-        t.start()
+        p = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=errf)
         why: RenderError | None = None
-        if stdin:
-            assert p.stdin is not None
-            p.stdin.write(stdin)
-            p.stdin.close()
         while p.poll() is None:
-            now = time.monotonic()
-            if rc.cancel is not None and rc.cancel.is_set():
-                why = RenderCancelled("cancelled")
-            elif deadline is not None and now > deadline:
-                why = RenderError(f"timed out after {rc.timeout_s:.0f}s")
-            elif total_s and now - last[0] > rc.stall_s:
-                why = RenderError(f"ffmpeg made no progress for {rc.stall_s:.0f}s")
+            why = _stop(rc, deadline)
             if why:
                 p.kill()
                 break
@@ -127,7 +104,6 @@ def _run(cmd: list[str], rc: RenderConfig, total_s: float | None = None, span: t
             except subprocess.TimeoutExpired:
                 pass
         p.wait()
-        t.join(5)
         if why:
             raise why
         errf.seek(0)
@@ -135,6 +111,14 @@ def _run(cmd: list[str], rc: RenderConfig, total_s: float | None = None, span: t
     if p.returncode:
         raise RenderError(f"ffmpeg failed ({p.returncode}): {err.strip()[-1500:]}")
     return err
+
+
+def _stop(rc: RenderConfig, deadline: float | None) -> RenderError | None:
+    if rc.cancel is not None and rc.cancel.is_set():
+        return RenderCancelled("cancelled")
+    if deadline is not None and time.monotonic() > deadline:
+        return RenderError(f"timed out after {rc.timeout_s:.0f}s")
+    return None
 
 
 def probe_colour(path: str, rc: RenderConfig) -> dict[str, str]:
@@ -261,76 +245,6 @@ def _audio(plan: EditPlan, source: Source, tl: Timeline, tmp: Path, rc: RenderCo
 
 
 # -------------------------------------------------------------------- picture
-@dataclass(frozen=True)
-class Move:
-    f0: int
-    f1: int
-    a: Box
-    b: Box
-    ease: str
-
-
-def moves(panel: Panel, f0: int, f1: int, fps: float) -> list[Move]:
-    """Crop keys -> whole-frame runs that cover f0..f1 exactly, still or moving."""
-    ks = panel.keys
-    at = [min(max(round(k.out_t * fps), f0), f1) for k in ks]
-    at[0] = f0
-    out: list[Move] = []
-    for i, k in enumerate(ks):
-        end = at[i + 1] if i + 1 < len(ks) else f1
-        if end <= at[i]:
-            continue
-        nxt = ks[i + 1].box if i + 1 < len(ks) else k.box
-        still = k.ease == "hold" or i + 1 == len(ks) or nxt == k.box
-        m = Move(at[i], end, k.box, k.box if still else nxt, "hold" if still else k.ease)
-        if still and out and out[-1].ease == "hold" and out[-1].b == m.a:
-            out[-1] = Move(out[-1].f0, end, m.a, m.a, "hold")
-        else:
-            out.append(m)
-    return out
-
-
-def _even(v: float) -> int:
-    return max(2, int(round(v / 2)) * 2)
-
-
-def _px(box: Box, src_w: int, src_h: int) -> tuple[int, int, int, int]:
-    """Box -> even pixel rectangle inside the source."""
-    w, h = min(_even(box.w * src_w), src_w // 2 * 2), min(_even(box.h * src_h), src_h // 2 * 2)
-    x, y = floor(box.x * src_w / 2 + 0.5) * 2, floor(box.y * src_h / 2 + 0.5) * 2
-    return w, h, min(max(x, 0), src_w - w), min(max(y, 0), src_h - h)
-
-
-def crop_chain(m: Move, dw: int, dh: int, sw: int, sh: int, interp: str) -> str:
-    if m.ease == "hold":
-        w, h, x, y = _px(m.a, sw, sh)
-        return f"crop={w}:{h}:{x}:{y},scale={dw}:{dh}:flags=lanczos"
-    # Moving: cut out the area the window sweeps, enlarge it once, then sample the window from it at sub-pixel
-    # precision. A plain moving crop can only step in whole pixels, which shows as shake on slow moves.
-    x0, y0 = min(m.a.x, m.b.x), min(m.a.y, m.b.y)
-    x1, y1 = max(m.a.x + m.a.w, m.b.x + m.b.w), max(m.a.y + m.a.h, m.b.y + m.b.h)
-    rx, ry = floor(x0 * sw / 2) * 2, floor(y0 * sh / 2) * 2
-    rw, rh = min(ceil(x1 * sw / 2) * 2, sw // 2 * 2) - rx, min(ceil(y1 * sh / 2) * 2, sh // 2 * 2) - ry
-    kx, ky = rw / (min(m.a.w, m.b.w) * sw), rh / (min(m.a.h, m.b.h) * sh)
-    cw = dw if kx <= 1.3 else _even(dw * min(kx, 2.5))
-    ch = dh if ky <= 1.3 else _even(dh * min(ky, 2.5))
-    n = max(1, m.f1 - m.f0)
-    p = f"((on-1)/{n})"
-    e = f"({p}*{p}*(3-2*{p}))" if m.ease == "smooth" else p
-
-    def at(va: float, vb: float, dim: str) -> str:
-        return f"{dim}*({va:.7f}+({vb - va:.7f})*{e})"
-
-    left = at((m.a.x * sw - rx) / rw, (m.b.x * sw - rx) / rw, "W")
-    right = at(((m.a.x + m.a.w) * sw - rx) / rw, ((m.b.x + m.b.w) * sw - rx) / rw, "W")
-    top = at((m.a.y * sh - ry) / rh, (m.b.y * sh - ry) / rh, "H")
-    bot = at(((m.a.y + m.a.h) * sh - ry) / rh, ((m.b.y + m.b.h) * sh - ry) / rh, "H")
-    warp = (f"perspective=x0='{left}':y0='{top}':x1='{right}':y1='{top}':x2='{left}':y2='{bot}':x3='{right}':y3='{bot}'"
-            f":interpolation={interp}:sense=source:eval=frame")
-    tail = "" if (cw, ch) == (dw, dh) else f",scale={dw}:{dh}:flags=area"
-    return f"crop={rw}:{rh}:{rx}:{ry},scale={cw}:{ch}:flags=lanczos,{warp}{tail}"
-
-
 HDR = {"smpte2084", "arib-std-b67"}
 
 
@@ -347,75 +261,158 @@ def _to_709(info: dict[str, str]) -> str:
     return f"scale=in_color_matrix={src}:out_color_matrix=bt709:in_range={rng}:out_range=tv:flags=bicubic+accurate_rnd,format=yuv420p"
 
 
-def filtergraph(plan: EditPlan, source: Source, tl: Timeline, first: int, info: dict[str, str], ass_path: str, fonts_dir: str, interp: str, canvas: str = "#0B0B0F", letterbox_y: float = 0.5) -> str:
-    """``first`` is the source frame (at output rate) that the seek lands on, half a frame early unless it is 0."""
-    W, H, fps = plan.out_width, plan.out_height, tl.fps
+def decode_graph(pieces: list[Piece], source: Source, fps: Fraction, first: int, info: dict[str, str]) -> str:
+    """The kept frames of some pieces that follow each other in the source, as plain BT.709 4:2:0 at the output rate.
+    ``first`` is the source frame (at output rate) that the seek lands on, half a frame early unless it is 0."""
     rate = f"{fps.numerator}/{fps.denominator}"
-    g: list[str] = []
     early = f"setpts=PTS-0.5/({rate})/TB," if first else ""
     lead = f"[0:v]{early}fps={rate}:start_time=0:round=near,{_to_709(info)}"
-    if all(p.speed == 1.0 for p in tl.pieces):
-        keep = "+".join(f"between(n,{round(p.src0 * float(fps)) - first},{round(p.src1 * float(fps)) - first - 1})" for p in tl.pieces)
-        g.append(f"{lead},select='{keep}',setpts=N/({rate})/TB,settb=1/({rate})[cut]")
-    else:
-        n = len(tl.pieces)
-        g.append(f"{lead},split={n}" + "".join(f"[p{i}]" for i in range(n)))
-        for i, p in enumerate(tl.pieces):
-            a, b = round(p.src0 * float(fps)) - first, round(p.src1 * float(fps)) - first
-            g.append(f"[p{i}]trim=start_frame={a}:end_frame={b},setpts=(PTS-STARTPTS)/{p.speed},fps={rate}:round=near,tpad=stop_mode=clone:stop=2,trim=end_frame={p.f1 - p.f0},setpts=PTS-STARTPTS[q{i}]")
-        g.append("".join(f"[q{i}]" for i in range(n)) + f"concat=n={n}:v=1:a=0,setpts=N/({rate})/TB,settb=1/({rate})[cut]")
-    spans = plan.layouts
-    g.append(f"[cut]split={len(spans)}" + "".join(f"[s{i}]" for i in range(len(spans))))
-    for i, s in enumerate(spans):
-        f0, f1 = tl.frame(s.out_start), (tl.frames if i + 1 == len(spans) else tl.frame(s.out_end))
-        head = f"[s{i}]trim=start_frame={f0}:end_frame={f1},setpts=PTS-STARTPTS"
-        plain = len(s.panels) == 1 and s.panels[0].fit == "cover" and (s.panels[0].dest.w, s.panels[0].dest.h) == (1.0, 1.0)
-        if plain:
-            g.append(f"{head}[i{i}_0]")
-        else:
-            k = len(s.panels)
-            g.append(f"{head},split={k}" + "".join(f"[i{i}_{j}]" for j in range(k)))
-        for j, p in enumerate(s.panels):
-            x0, y0 = round(p.dest.x * W / 2) * 2, round(p.dest.y * H / 2) * 2
-            dw, dh = _even((p.dest.x + p.dest.w) * W) - x0, _even((p.dest.y + p.dest.h) * H) - y0
-            runs, t = moves(p, f0, f1, float(fps)), f"{i}_{j}"
-            g.append(f"[i{t}]split={len(runs)}" + "".join(f"[r{t}_{k}]" for k in range(len(runs))))
-            for k, m in enumerate(runs):
-                cut = f"[r{t}_{k}]trim=start_frame={m.f0 - f0}:end_frame={m.f1 - f0},setpts=PTS-STARTPTS"
-                if p.fit == "cover":
-                    g.append(f"{cut},{crop_chain(m, dw, dh, source.width, source.height, interp)},setsar=1[c{t}_{k}]")
-                else:
-                    g.append(_blurred(cut, m, dw, dh, source, f"{t}_{k}", letterbox_y))
-            g.append("".join(f"[c{t}_{k}]" for k in range(len(runs))) + f"concat=n={len(runs)}:v=1:a=0,settb=1/({rate}),setpts=N[o{t}]")
-        if plain:
-            g.append(f"[o{i}_0]null[z{i}]")
-        else:
-            # The canvas alone decides how many frames there are: overlay's shortest=1 can drop the last one.
-            g.append(f"color=c=0x{canvas.lstrip('#')}:s={W}x{H}:r={rate},trim=end_frame={f1 - f0},format=yuv420p[b{i}_0]")
-            for j, p in enumerate(s.panels):
-                x0, y0 = round(p.dest.x * W / 2) * 2, round(p.dest.y * H / 2) * 2
-                g.append(f"[b{i}_{j}][o{i}_{j}]overlay={x0}:{y0}:format=yuv420[b{i}_{j + 1}]")
-            g.append(f"[b{i}_{len(s.panels)}]setsar=1[z{i}]")
-    tags = "setparams=range=tv:color_primaries=bt709:color_trc=bt709:colorspace=bt709"
-    g.append("".join(f"[z{i}]" for i in range(len(spans))) + f"concat=n={len(spans)}:v=1:a=0,setpts=N/({rate})/TB,"
-             f"ass=filename='{_fesc(ass_path)}':fontsdir='{_fesc(fonts_dir)}',{tags},format=yuv420p[vout]")
-    return ";\n".join(g)
+    size = f"crop={source.width // 2 * 2}:{source.height // 2 * 2}:0:0"
+    if all(p.speed == 1.0 for p in pieces):
+        keep = "+".join(f"between(n,{round(p.src0 * float(fps)) - first},{round(p.src1 * float(fps)) - first - 1})" for p in pieces)
+        return f"{lead},select='{keep}',{size}[v]"
+    g, n = [f"{lead},split={len(pieces)}" + "".join(f"[p{i}]" for i in range(len(pieces)))], len(pieces)
+    for i, p in enumerate(pieces):
+        a, b = round(p.src0 * float(fps)) - first, round(p.src1 * float(fps)) - first
+        g.append(f"[p{i}]trim=start_frame={a}:end_frame={b},setpts=(PTS-STARTPTS)/{p.speed},fps={rate}:round=near,tpad=stop_mode=clone:stop=2,trim=end_frame={p.f1 - p.f0},setpts=PTS-STARTPTS[q{i}]")
+    return ";\n".join([*g, "".join(f"[q{i}]" for i in range(n)) + f"concat=n={n}:v=1:a=0,{size}[v]"])
 
 
-def _blurred(cut: str, m: Move, dw: int, dh: int, source: Source, tag: str, y_share: float) -> str:
-    """The whole crop in the frame, over its own soft enlargement, dark enough for white type on any footage.
-    The surround is computed in 10 bits and dithered, or its slow gradients would show bands."""
-    w, h, x, y = _px(m.a, source.width, source.height)
-    k = min(dw / w, dh / h)
-    fw, fh = min(_even(w * k), dw), min(_even(h * k), dh)
-    bw, bh = (w, _even(w * dh / dw)) if w / h < dw / dh else (_even(h * dw / dh), h)
-    sw, sh = _even(dw / 12), _even(dh / 12)
-    top = min(max(round((dh * y_share - fh / 2) / 2) * 2, 0), dh - fh)
-    return (f"{cut},crop={w}:{h}:{x}:{y},split=2[fa{tag}][ba{tag}];"
-            f"[ba{tag}]crop={bw}:{bh},scale={sw}:{sh}:flags=area,format=yuv420p10le,gblur=sigma=6,lutyuv=y='64+(val-64)*0.40':u='512+(val-512)*0.75':v='512+(val-512)*0.75',"
-            f"scale={dw}:{dh}:flags=bicubic:sws_dither=bayer,format=yuv420p,setsar=1[bb{tag}];"
-            f"[fa{tag}]scale={fw}:{fh}:flags=lanczos,setsar=1[fb{tag}];"
-            f"[bb{tag}][fb{tag}]overlay={(dw - fw) // 2 // 2 * 2}:{top}:format=yuv420,setsar=1[c{tag}]")
+def _runs(tl: Timeline) -> list[list[Piece]]:
+    """Pieces in source order can share one decode; a line replayed from later on needs its own."""
+    out: list[list[Piece]] = []
+    for p in tl.pieces:
+        if out and p.src0 >= out[-1][-1].src1 - 1e-6 and p.src0 - out[-1][-1].src1 < 20:
+            out[-1].append(p)
+        else:
+            out.append([p])
+    return out
+
+
+def _picture(plan: EditPlan, source: Source, style: Style, tl: Timeline, rc: RenderConfig, encode: list[str], deadline: float) -> None:
+    """Decode, compose and encode at the same time, each in its own process or thread, a few frames apart."""
+    fps, info = tl.fps, probe_colour(source.path, rc)
+    sw, sh = source.width // 2 * 2, source.height // 2 * 2
+    size, th = sw * sh * 3 // 2, ["-threads", str(rc.threads)] if rc.threads else []
+    ready: queue.Queue[Any] = queue.Queue(maxsize=4)
+    done: queue.Queue[Any] = queue.Queue(maxsize=4)
+    halt, alive = threading.Event(), [time.monotonic()]
+    procs: list[subprocess.Popen] = []
+    errors: list[BaseException] = []
+
+    def put(q: queue.Queue[Any], x: Any) -> None:
+        while not halt.is_set():
+            try:
+                return q.put(x, timeout=0.2)
+            except queue.Full:
+                continue
+
+    def get(q: queue.Queue[Any]) -> Any:
+        while not halt.is_set():
+            try:
+                return q.get(timeout=0.2)
+            except queue.Empty:
+                continue
+        return None
+
+    def read() -> None:
+        try:
+            for run in _runs(tl):
+                first = round(run[0].src0 * float(fps))
+                seek = max(0.0, (first - 0.5) / float(fps))   # half a frame early, so rounding cannot skip the first frame
+                cmd = [rc.ffmpeg, "-hide_banner", "-v", "error", "-nostdin", *(["-hwaccel", rc.hwaccel] if rc.hwaccel else []), *th, "-ss", f"{seek:.6f}",
+                       "-t", f"{run[-1].src1 - seek + 1.0:.6f}", "-i", source.path, "-filter_complex", decode_graph(run, source, fps, first, info), "-map", "[v]",
+                       "-fps_mode", "passthrough", "-f", "rawvideo", "-pix_fmt", "yuv420p", "-"]
+                want, last = run[-1].f1 - run[0].f0, None
+                with tempfile.TemporaryFile() as errf:
+                    p = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=errf, bufsize=0)
+                    procs.append(p)
+                    assert p.stdout is not None
+                    for n in range(want):
+                        buf = bytearray(size)
+                        view, got = memoryview(buf), 0
+                        while got < size and (k := p.stdout.readinto(view[got:])):   # type: ignore[attr-defined]
+                            got += k
+                        if halt.is_set():
+                            return
+                        if got < size:                   # a file may end a frame or two before it says it does
+                            if last is None or want - n > 2:
+                                p.wait(10)
+                                errf.seek(0)
+                                raise RenderError(f"the source gave {n} of {want} frames: {errf.read().decode('utf-8', 'replace').strip()[-600:]}")
+                            buf = last
+                        last = buf
+                        put(ready, buf)
+                    p.stdout.close()
+                    p.wait()
+            put(ready, None)
+        except BaseException as e:  # noqa: BLE001 - handed to the main thread
+            errors.append(e)
+            halt.set()
+
+    with tempfile.TemporaryFile() as errf:
+        enc = subprocess.Popen(encode, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=errf, bufsize=0)
+        procs.append(enc)
+
+        def write() -> None:
+            try:
+                assert enc.stdin is not None
+                while (planes := get(done)) is not None:
+                    for a in planes:
+                        view = memoryview(np.ascontiguousarray(a)).cast("B")
+                        while view:
+                            view = view[enc.stdin.write(view):]
+                enc.stdin.close()
+            except BaseException as e:  # noqa: BLE001
+                errors.append(e)
+                halt.set()
+
+        def watch() -> None:
+            while not halt.wait(0.05):
+                why = _stop(rc, deadline) or (RenderError(f"no progress for {rc.stall_s:.0f}s") if time.monotonic() - alive[0] > rc.stall_s else None)
+                if why:
+                    errors.insert(0, why)
+                    halt.set()
+                    for p in procs:
+                        p.kill()
+
+        threads = [threading.Thread(target=f, daemon=True) for f in (read, write, watch)]
+        for t in threads:
+            t.start()
+        cv_threads = cv2.getNumThreads()
+        try:
+            if rc.threads:
+                cv2.setNumThreads(rc.threads)
+            composer, f = Composer(plan, source, style, rc.move_interpolation), 0
+            while (buf := get(ready)) is not None:
+                put(done, composer.frame(f, split_planes(buf, sw, sh)))
+                f += 1
+                alive[0] = time.monotonic()
+                if rc.progress and f % 10 == 0:
+                    rc.progress(0.05 + 0.90 * f / tl.frames)
+            if not halt.is_set():
+                put(done, None)
+                threads[1].join()
+                while enc.poll() is None and not halt.is_set():
+                    time.sleep(0.02)
+        finally:
+            cv2.setNumThreads(cv_threads)
+            finished = not halt.is_set()
+            halt.set()
+            for p in procs:
+                if p.poll() is None and not (finished and p is enc):
+                    p.kill()
+            for p in procs:
+                p.wait()
+            for t in threads:
+                t.join(10)
+        errf.seek(0)
+        err = errf.read().decode("utf-8", "replace").strip()[-1500:]
+    first = next((e for e in errors if isinstance(e, RenderError)), None)
+    if first:
+        raise first
+    if enc.returncode or errors:
+        raise RenderError(f"ffmpeg failed ({enc.returncode}): {err or errors}")
 
 
 def _fesc(p: str) -> str:
@@ -434,7 +431,6 @@ def srt(plan: EditPlan, style: Style | None = None) -> str:
 
 def _thumbnail(video: Path, plan: EditPlan, dest: Path, rc: RenderConfig) -> float:
     """The sharpest of several frames in the first half, taken while a caption or title is up and settled."""
-    import cv2
     dur = plan.out_duration
     pages = [p for p in plan.captions if p.out_start < dur * 0.5] or plan.captions
     key = [p for p in pages if any(w.emphasis for ln in p.lines for w in ln)] or pages
@@ -490,6 +486,8 @@ def render(plan: EditPlan, source: Source, out_dir: str | Path, cfg: Any = None,
     profile = load_profile(plan.profile)
     st = style or load_style(plan.style, profile.aspect)
     validate(plan, source, st)
+    if rc.move_interpolation not in INTERP:
+        raise RenderError(f"unknown move_interpolation {rc.move_interpolation!r}; have {sorted(INTERP)}")
     if not Path(source.path).is_file():
         raise RenderError(f"source file is missing: {source.path}")
     out = Path(out_dir)
@@ -512,21 +510,18 @@ def render(plan: EditPlan, source: Source, out_dir: str | Path, cfg: Any = None,
         for f in script.used.values():
             shutil.copy(f.path, fdir / Path(f.file).name)
         fps = rational_fps(plan.fps)
-        first = min(round(p.src0 * float(fps)) for p in tl.pieces)
-        last = max(p.src1 for p in tl.pieces)
-        graph = tmp / "graph.txt"
-        graph.write_text(filtergraph(plan, source, tl, first, probe_colour(source.path, rc), str(tmp / "captions.ass"), str(fdir), rc.move_interpolation, st.palette.get("canvas", "#0B0B0F"), st.framing.letterbox_y))
-        seek = max(0.0, (first - 0.5) / float(fps))      # half a frame early, so rounding cannot skip the first frame
+        rate = f"{fps.numerator}/{fps.denominator}"
         part = tmp / "video.mp4"
         th = ["-threads", str(rc.threads)] if rc.threads else []
-        cmd = [rc.ffmpeg, "-hide_banner", "-v", "error", "-nostdin", "-y", *(["-filter_complex_threads", str(rc.threads)] if rc.threads else []),
-               *(["-hwaccel", rc.hwaccel] if rc.hwaccel else []), *th, "-ss", f"{seek:.6f}", "-t", f"{last - seek + 1.0:.6f}", "-i", source.path, "-i", str(wav),
-               "-filter_complex_script", str(graph), "-map", "[vout]", "-map", "1:a:0", "-r", f"{fps.numerator}/{fps.denominator}", "-frames:v", str(tl.frames),
+        tags = "setparams=range=tv:color_primaries=bt709:color_trc=bt709:colorspace=bt709"
+        cmd = [rc.ffmpeg, "-hide_banner", "-v", "error", "-nostats", "-y", *(["-filter_threads", str(rc.threads)] if rc.threads else []),
+               "-f", "rawvideo", "-pix_fmt", "yuv420p", "-s", f"{plan.out_width}x{plan.out_height}", "-r", rate, "-i", "pipe:0", "-i", str(wav),
+               "-vf", f"ass=filename='{_fesc(str(tmp / 'captions.ass'))}':fontsdir='{_fesc(str(fdir))}',{tags},setsar=1,format=yuv420p",
+               "-map", "0:v:0", "-map", "1:a:0", "-r", rate, "-frames:v", str(tl.frames),
                *encoders.args(enc.name, fps=float(fps), max_kbps=profile.max_video_kbps, quality=rc.quality, preset=rc.preset), *th,
                "-pix_fmt", "yuv420p", "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709", "-color_range", "tv",
-               "-c:a", "aac", "-b:a", f"{rc.audio_kbps}k", "-ar", str(SR), "-ac", "2", "-movflags", "+faststart", "-map_metadata", "-1",
-               "-progress", "pipe:1", "-stats_period", "0.5", str(part)]
-        _run(cmd, rc, tl.duration, (0.05, 0.97), deadline)
+               "-c:a", "aac", "-b:a", f"{rc.audio_kbps}k", "-ar", str(SR), "-ac", "2", "-movflags", "+faststart", "-map_metadata", "-1", str(part)]
+        _picture(plan, source, st, tl, rc, cmd, deadline)
         offset = _verify(part, plan, tl, rc)
         thumb, sub = tmp / "thumb.jpg", tmp / "captions.srt"
         _thumbnail(part, plan, thumb, rc)
@@ -546,4 +541,4 @@ def render(plan: EditPlan, source: Source, out_dir: str | Path, cfg: Any = None,
             shutil.rmtree(tmp, ignore_errors=True)
 
 
-__all__ = ["RenderCancelled", "RenderConfig", "RenderError", "display", "filtergraph", "measure_loudness", "render", "srt"]
+__all__ = ["RenderCancelled", "RenderConfig", "RenderError", "decode_graph", "display", "measure_loudness", "render", "srt"]
