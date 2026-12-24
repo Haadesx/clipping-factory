@@ -2,7 +2,7 @@
 import { h } from "../dom.js";
 import { change } from "../api.js";
 import { act, about, circled, empty, field, mark, problem, sheet, sorry, struck, thumb, toast } from "../parts.js";
-import { REASON, VERDICT, ago, cap, check, clock, dot, many, platform, style } from "../words.js";
+import { REASON, VERDICT, ago, cap, check, clock, dot, many, plain, platform, style, wrong } from "../words.js";
 
 const view = { id: null, sha: null, since: 0, watched: 0, answer: null, compare: null, side: "now", words: false, auto: false, lines: [], linesFor: null, trim: null };
 let list = null;                                         // the review list as it was last read
@@ -164,8 +164,8 @@ function stage(clip, next) {
 
 function report(clip) {
   const bad = clip.checks.filter((c) => c.status === "fail"), warn = clip.checks.filter((c) => c.status === "warn"), open = clip.checks.filter((c) => c.status === "skip"), good = clip.checks.filter((c) => c.status === "pass");
-  const row = (c) => h("li", { key: c.name, class: c.status }, mark(c.status === "pass" ? "tick" : c.status === "fail" ? "cross" : c.status === "warn" ? "stop" : "wait"), h("div", null, h("strong", null, check(c.name)),
-    c.detail && h("p", null, dot(c.detail)), c.status !== "pass" && c.fix && h("p", { class: "fix" }, dot(c.fix)), c.at !== null && c.status !== "pass" && h("button", { class: "link", onclick: () => { seek(c.at); player()?.play().catch(() => {}); } }, `See it at ${clock(c.at)}`)));
+  const row = (c) => h("li", { key: c.name, class: c.status }, mark(c.status === "pass" ? "tick" : c.status === "fail" ? "cross" : c.status === "warn" ? "stop" : "wait"), h("div", null, h("strong", null, c.status === "pass" ? check(c.name) : c.status === "skip" ? `Could not check: ${check(c.name)}` : wrong(c.name)),
+    c.detail && h("p", null, dot(plain(c.detail))), c.status !== "pass" && c.fix && h("p", { class: "fix" }, dot(c.fix)), c.at !== null && c.status !== "pass" && h("button", { class: "link", onclick: () => { seek(c.at); player()?.play().catch(() => {}); } }, `See it at ${clock(c.at)}`)));
   if (!clip.checks.length) return h("section", { class: "report" }, h("h2", null, "Not checked yet"), h("p", { class: "soft" }, "This version has no quality report."));
   return h("section", { class: "report", key: "report" }, h("h2", null, VERDICT[clip.verdict] || "Checked"),
     bad.length + warn.length + open.length ? h("ul", { class: "checks" }, [...bad, ...warn, ...open].map(row)) : h("p", null, `All ${clip.checks.length} checks are fine. They cannot judge whether it is worth watching. You can.`),

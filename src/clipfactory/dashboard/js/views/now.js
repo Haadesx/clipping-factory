@@ -34,7 +34,7 @@ const hung = (c) => h("li", { key: c.clip_id }, h("a", { href: `#/review/${c.cli
 function checks() {
   if (!health) return h("p", { class: "soft" }, "Looking at the machine…");
   const bad = health.checks.filter((c) => c.status === "bad"), notes = health.checks.filter((c) => c.status === "note");
-  return [h("p", null, bad.length ? `${cap(many(bad.length, "thing"))} ${bad.length === 1 ? "is" : "are"} broken.` : "Everything it needs is there."),
+  return [h("p", null, bad.length ? `${cap(many(bad.length, "thing"))} ${bad.length === 1 ? "is" : "are"} broken.` : "Nothing is broken."),
     bad.length > 0 && h("ul", { class: "problems" }, bad.map((c) => problem(healthLine(c)))),
     notes.length > 0 && h("p", { class: "soft" }, `${cap(many(notes.length, "note"))} on the `, h("a", { href: "#/engine" }, "Engine page"), ".")];
 }

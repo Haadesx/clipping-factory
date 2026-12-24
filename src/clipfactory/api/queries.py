@@ -164,7 +164,7 @@ class Views:
             n = len(g["jobs"])
             step = self._step(g["block"], kind="blocked", level="stop")
             job = self.store.job(g["jobs"][0]["job_id"])
-            title = f"“{self._title(job)}” is blocked" if n == 1 and job else f"{n} jobs are blocked by the same thing"
+            title = f"“{self._title(job)}” is blocked" if n == 1 and job else f"{n} jobs wait for one thing from you"
             out.append(step | {"title": title, "jobs": [j["job_id"] for j in g["jobs"]]})
         for x in d["failed"]:
             job = self.store.job(x["job_id"])
@@ -304,11 +304,11 @@ class Views:
             if source is None:
                 continue
             platform = (self.f.cfg.pipeline.platforms or ["youtube"])[0]
-            make, post = (self.f.gate.ask(a, self.f.gate.context(source=source, use=u, platform=p)) for a, p in (("process", None), ("package", platform)))
+            study, make, post = (self.f.gate.ask(a, self.f.gate.context(source=source, use=u, platform=p)) for a, p in (("process", None), ("render", None), ("package", platform)))
             counts = {r["state"]: r["n"] for r in self.store.conn.execute("SELECT state, count(*) n FROM clips WHERE use_id=? GROUP BY state", (u.id,))}
             rows.append({"use_id": u.id, "title": source.title, "seconds": source.duration_s, "at": u.created_at.timestamp(), "owner": people[source.creator_id].name if source.creator_id in people else source.creator_id,
-                         "url": web(source.url), "campaign_id": u.campaign_id, "clips": counts, "grant": self._grant(grant, due) if grant else None, "can_make": make.ok, "can_post": post.ok, "platform": platform,
-                         "blocks": [self._step(b) for b in (make.blocked_by or post.blocked_by)], "soon": make.stale})
+                         "url": web(source.url), "campaign_id": u.campaign_id, "clips": counts, "grant": self._grant(grant, due) if grant else None, "can_make": study.ok and make.ok, "can_post": post.ok, "platform": platform,
+                         "blocks": [self._step(b) for b in (study.blocked_by or make.blocked_by or post.blocked_by)], "soon": study.stale})
         grants = [self._grant(g, due) | {"owner": people[g.creator_id].name if g.creator_id in people else g.creator_id, "used": g.id in used} for g in registry.repo.list_grants()]
         grants.sort(key=lambda g: (not g["used"], g["confirmed"], g["permission"] not in CONFIRMABLE, g["owner"].lower()))
         return {"sources": rows, "permissions": grants, "refused_files": [{"id": q["id"], "file": Path(q["file"]).name, "why": q["why"], "fix": q["fix"]} for q in self.f.status()["data"]["quarantined"]]}

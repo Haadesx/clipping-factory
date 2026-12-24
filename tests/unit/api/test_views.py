@@ -59,7 +59,9 @@ def test_a_question_for_a_person_can_be_answered_here(person, factory, talk):
     factory.add(talk, creator_id="c1", grant_id="g1")
     seen = []
     for _ in range(4):
-        blocks = person.get("/api/view/sources").json()["sources"][0]["blocks"]
+        s = person.get("/api/view/sources").json()["sources"][0]
+        blocks = s["blocks"]
+        assert s["can_make"] == (not blocks)               # the worker asks again before it renders, so the page must not promise more
         if not blocks:
             break
         act = blocks[0]["act"]

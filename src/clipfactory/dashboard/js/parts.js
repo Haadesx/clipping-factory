@@ -19,9 +19,9 @@ const PATHS = {
 export const mark = (name, props = {}) => s("svg", { viewBox: "0 0 24 24", class: `mark ${props.class || ""}`, "aria-hidden": "true", fill: "none", stroke: "currentColor" }, s("path", { d: PATHS[name] }));
 
 /** The circle an assistant editor draws around the take that will be printed. */
-export const circled = () => s("svg", { viewBox: "0 0 300 300", class: "circled", "aria-hidden": "true", preserveAspectRatio: "none" },
+export const circled = () => s("svg", { viewBox: "0 0 300 300", class: "circled", "aria-hidden": "true", preserveAspectRatio: "none", fill: "none", "stroke-width": 9, "stroke-linecap": "round" },
   s("path", { pathLength: 1, d: "M196 26C122 8 42 44 24 118c-19 80 36 156 122 162 82 6 138-52 134-134C276 72 220 22 138 30c-22 2-42 9-58 20" }));
-export const struck = () => s("svg", { viewBox: "0 0 300 300", class: "circled struck", "aria-hidden": "true", preserveAspectRatio: "none" },
+export const struck = () => s("svg", { viewBox: "0 0 300 300", class: "circled struck", "aria-hidden": "true", preserveAspectRatio: "none", fill: "none", "stroke-width": 9, "stroke-linecap": "round" },
   s("path", { pathLength: 1, d: "M44 40c72 66 144 140 214 222" }), s("path", { pathLength: 1, d: "M254 34C186 104 116 180 46 264" }));
 
 // ---- messages at the foot of the page
@@ -92,7 +92,7 @@ export function remedy(step) {
   if (a.do === "retry") return h("button", { class: "plain", onclick: () => act("/api/retry", { id: a.id }, "Back in the queue.") }, "Try again");
   if (a.do === "confirm") return h("button", { class: "plain", onclick: () => confirmPermissions(a.ids) }, "Confirm the permission");
   if (a.do === "terms") return h("button", { class: "plain", onclick: () => acceptTerms(a.campaign) }, "I accepted the terms");
-  if (a.do === "accept") return h("button", { class: "plain", onclick: () => acceptOnce(step) }, "Allow it this once");
+  if (a.do === "accept") return h("button", { class: "plain", onclick: () => acceptOnce(step) }, "Accept it");
   return null;
 }
 
@@ -114,9 +114,9 @@ export const confirmPermissions = (ids, names = ids) => sheet(ids.length === 1 ?
 const acceptTerms = (id) => sheet("Terms accepted", h("p", null, "You say that you read this campaign's terms and accepted them yourself, on the campaign's own site. The factory cannot do that for you."), {
   ok: "Record it", yes: true, onok: () => act("/api/terms", { campaign_id: id }, "Recorded.", { quiet: true, pass: true }) });
 
-const acceptOnce = (step) => sheet("Allow it this once", [h("p", null, step.why), h("p", null, step.fix),
+const acceptOnce = (step) => sheet("Accept this", [h("p", null, step.why), h("p", null, step.fix),
   field("Why is this all right?", h("input", { name: "reason", required: true, minlength: 3, autofocus: true, autocomplete: "off" }), "Kept on record with your name.")], {
-  ok: "Allow", yes: true, onok: (d) => act("/api/exceptions", { rule: step.act.rule, subject: step.act.subject, reason: d.get("reason") }, "Allowed. The work goes on.", { quiet: true, pass: true }) });
+  ok: "Accept", yes: true, onok: (d) => act("/api/exceptions", { rule: step.act.rule, subject: step.act.subject, reason: d.get("reason") }, "Accepted. The work goes on.", { quiet: true, pass: true }) });
 
 export const problem = (p) => h("li", { class: "problem", key: `${p.title || p.what}|${p.why}` }, mark("stop", { class: "alarm" }),
   h("div", null, h("h3", null, p.title || cap(p.what)), h("p", null, dot(cap(p.why))), p.fix && (p.act?.do !== "command" || !p.fix.includes("clipfactory ")) ? h("p", { class: "fix" }, dot(cap(p.fix))) : null, p.go && h("p", null, h("a", { href: p.go[0] }, p.go[1])), remedy(p)));

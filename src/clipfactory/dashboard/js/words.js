@@ -74,6 +74,23 @@ export const CHECK = {
   "narrative.start": "Starts on a whole sentence", "narrative.end": "Ends on a whole sentence", "narrative.opening": "A stranger can follow the first line", "narrative.payoff": "The promise is kept",
   "narrative.removed_words": "Words taken out change nothing", "narrative.context": "Says what was meant",
 };
+/** The same checks when they did not pass, so that a heading never says the opposite of what was found. */
+const WRONG = {
+  "captions.burned": "Captions are missing in the picture", "captions.contrast": "Captions are hard to see", "captions.drift": "Captions drift away from the sound", "captions.over_face": "Captions cover a face",
+  "captions.over_text": "Captions cover other text", "captions.safe_area": "Captions sit under the app's buttons", "captions.speed": "Captions go by fast", "captions.text": "Captions differ from what is said",
+  "captions.timing": "Captions are early or late", "framing.content_cut": "Shared screen is cut off", "framing.face_cut": "A face is cut off", "framing.headroom": "Faces sit too high or too low", "framing.jitter": "The camera shakes",
+  "framing.speaker_visible": "Whoever speaks is out of the picture", "integrity.campaign": "Breaks a campaign rule", "integrity.disclosure": "The ad label is missing or too short", "integrity.duplicate": "This was made before", "integrity.flags": "Something risky was flagged",
+  "integrity.forbidden_topics": "A forbidden topic comes up", "integrity.rights": "The permission does not hold", "narrative.word_edges": "A word is cut off", "technical.audio_matches": "The sound is not the original's",
+  "technical.av_sync": "Sound and picture are apart", "technical.bitrate": "The file is heavier than it should be", "technical.black": "There is a black frame", "technical.clipping": "The sound is distorted", "technical.decodes": "The file is broken",
+  "technical.dropouts": "There is a hole in the sound", "technical.duration": "The length does not fit the platform", "technical.file_size": "The file is too big", "technical.format": "The file format does not fit", "technical.fps": "The frame rate does not fit",
+  "technical.frozen": "The picture freezes", "technical.long_silence": "There is a long silence", "technical.loudness": "Too loud or too quiet", "technical.picture_matches": "The picture is not the original's", "technical.repeated_frames": "The motion stutters",
+  "technical.same_file": "Another file was checked", "technical.sharpness": "The picture is blurred", "technical.size": "The picture size does not fit", "technical.stream_lengths": "Sound and picture end apart", "technical.true_peak": "The loudest point is too loud",
+  "technical.upscale": "Zoomed in far", "narrative.start": "Starts in the middle of a sentence", "narrative.end": "Ends in the middle of a sentence", "narrative.opening": "A stranger cannot follow the first line", "narrative.payoff": "The promise is not kept",
+  "narrative.removed_words": "Words taken out change what is said", "narrative.context": "What comes around it says otherwise",
+};
+export const wrong = (name) => WRONG[name] || `Not right: ${check(name)}`;
+/** Details are written by the checker; the name of its speech engine helps nobody who watches. */
+export const plain = (detail) => (detail || "").replace(/\S+:\S+ hears/g, "the checker hears");
 export const check = (name) => CHECK[name] || cap(name.split(".").pop().replaceAll("_", " "));
 
 export const PLATFORM = { youtube: "YouTube", tiktok: "TikTok", instagram: "Instagram", facebook: "Facebook", x: "X", snapchat: "Snapchat" };
