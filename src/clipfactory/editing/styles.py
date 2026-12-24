@@ -61,6 +61,7 @@ class Captions(S):
     word_gap: float = 0.26                               # em
     tracking: float = 0.0                                # em
     align: Literal["center", "left"] = "center"
+    one_line_in: list[str] = Field(default_factory=list)   # layouts whose caption band has room for one line only
     anchor_y: dict[str, float]                           # block centre as a share of frame height, by layout
     outline: float = 0.0                                 # px on a 1080 px short side
     shadow: float = 0.0
@@ -98,6 +99,7 @@ class Punch(S):
     min_gap_s: float = 4.5
     max_hold_s: float = 3.5
     hide_joins: bool = True
+    on_shout: bool = False                               # a shouted line is a reason to go in, not only the key word
 
 
 class Grade(S):
@@ -129,6 +131,8 @@ class Framing(S):
     corner: float = 0.0                                  # px radius of panels that do not reach the frame edge
     eye_y: float = 0.34
     face_h: float = 0.30                                 # wanted face height (forehead to chin) as a share of the frame
+    title_eye_y: float = 0.425                           # while the title is up the picture sits lower and looser, so the title
+    title_face_h: float = 0.262                          # covers nobody and the caption still clears the chin
     face_max: float = 0.37                               # a punch-in stops here
     max_upscale: float = 2.0
     dead_zone: float = 0.14                              # share of the crop width the face may drift

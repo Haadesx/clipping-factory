@@ -374,7 +374,7 @@ def _card(s: Script, o: Overlay, style: Style, p: Profile) -> None:
     f0, f1 = _span(s, o)
     u, pal, font = p.unit, style.palette, style.fonts.card or style.fonts.emphasis
     limit = o.box.w * p.width
-    em = style.cards.size * u
+    em = float(o.style.get("em", style.cards.size * u))
     w = fonts.width(font, o.text or "", em)
     pad = 0.42 * em
     if w + 2 * pad > limit:
@@ -382,7 +382,7 @@ def _card(s: Script, o: Overlay, style: Style, p: Profile) -> None:
         w, pad = fonts.width(font, o.text or "", em), 0.42 * em
     cap, f = fonts.cap_height(font, em), 1000 / s.fps
     bw, bh = w + 2 * pad, cap + 2 * 0.44 * em
-    cx, top = p.width / 2, o.box.y * p.height
+    cx, top = (o.box.x * p.width + bw / 2 if o.style.get("align") == "left" else p.width / 2), o.box.y * p.height
     rise = 46 * u
 
     def move(y: float) -> str:

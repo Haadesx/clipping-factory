@@ -42,7 +42,8 @@
     "accent2": "#1F5FBF",
     "canvas": "#F6F1E4",
     "card": "#FFFFFF",
-    "marker": "#FFD54A"
+    "marker": "#FFD54A",
+    "rule": "#EBE4D2"
   },
   "captions": {
     "mode": "marker",
@@ -55,12 +56,12 @@
     "line_height": 1.42,
     "word_gap": 0.26,
     "anchor_y": {
-      "single": 0.592,
+      "single": 0.576,
       "split2": 0.5,
       "stack_content": 0.41,
       "letterbox_blur": 0.61,
       "full": 0.6,
-      "stack_screen": 0.5865,
+      "stack_screen": 0.591,
       "screen": 0.65
     },
     "min_page_s": 0.8,
@@ -92,10 +93,10 @@
     "surround": "canvas",
     "corner": 26,
     "face_h": 0.3,
-    "face_max": 0.36,
+    "face_max": 0.335,
     "screen": {
       "mode": "stack",
-      "y": 0.243,
+      "y": 0.25,
       "margin": 40,
       "face_y": 0.64,
       "zoom": 0.5

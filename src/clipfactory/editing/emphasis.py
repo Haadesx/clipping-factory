@@ -18,8 +18,10 @@ from .textrules import (
     ends_clause,
     ends_sentence,
     is_name,
+    is_number,
     is_strong_number,
     low,
+    same_figure,
     sentence_starts,
 )
 
@@ -62,7 +64,7 @@ def score_words(words: Sequence[Word], analysis: Analysis, supplied: Sequence[st
         s = 0.0
         if c in wanted:
             s += 6.0
-        if is_strong_number(w.text):
+        if is_strong_number(w.text) or (is_number(w.text) and c not in {"one", "zero"} and i + 1 < len(words) and low(words[i + 1].text) in UNITS):
             s += 3.6 + (0.6 if i + 1 < len(words) and low(words[i + 1].text) in UNITS else 0.0)
         elif c in SCALES or (c in UNITS and i and is_strong_number(words[i - 1].text)):
             s += 3.0
@@ -85,7 +87,7 @@ def choose(words: Sequence[Word], scores: Sequence[float], cfg: Emphasis) -> lis
     """At most one emphasis in a sentence, and never the same word twice unless it is a number. A number takes its unit
     and a name its other half with it. ``min_gap_s`` keeps two short sentences from both shouting."""
     flags = [False] * len(words)
-    b = bonds(words)
+    b = [x or same_figure(words, i) for i, x in enumerate(bonds(words))]
     sentence, n = [], -1
     for s in sentence_starts(words):
         n += s

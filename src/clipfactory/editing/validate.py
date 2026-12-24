@@ -8,7 +8,7 @@ from pydantic import BaseModel
 from clipfactory.core.models import EditPlan, Source
 
 from .boundaries import COLD
-from .captions import MAX_CPS, anchor_at, display, place
+from .captions import anchor_at, display, place, too_fast
 from .styles import Style, load_profile, load_style
 from .timeline import Timeline, rational_fps
 
@@ -142,7 +142,7 @@ def check(plan: EditPlan, source: Source | None = None, style: Style | None = No
             err("caption_lines", f"{len(pg.lines)} lines", t)
         chars = sum(len(display(w.text, st)) for ln in pg.lines for w in ln) + n_words - 1
         cps = chars / (pg.out_end - t)
-        if cps > MAX_CPS and n_words > 1:
+        if n_words > 1 and too_fast(chars, pg.out_end - t):
             err("unreadable", f"{cps:.0f} characters per second", t)
         elif cps > WARN_CPS and n_words > 1:
             warn("fast_caption", f"{cps:.0f} characters per second", t)

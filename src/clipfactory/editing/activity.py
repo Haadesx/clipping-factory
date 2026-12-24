@@ -27,6 +27,7 @@ class Event:
     t: float                  # source time: the first look at which the change is there
     box: Box                  # what is new, in shares of the source frame
     whole: bool               # most of the screen changed: a new slide
+    rows: tuple[float, ...] = ()   # after the change: how far to the right the ink goes, for every row; 0 is an empty row
 
 
 @dataclass
@@ -34,6 +35,7 @@ class Activity:
     events: list[Event] = field(default_factory=list)
     busy: float = 0.0         # share of looks at which something moved; a game is near 1, a slide near 0
     ink: Box | None = None    # where there is anything to read at all
+    rows: tuple[float, ...] = ()   # at the start, as in Event
 
 
 def _hide(img: np.ndarray, cam: Box | None) -> np.ndarray:
@@ -54,6 +56,26 @@ def _scrolled(a: np.ndarray, b: np.ndarray, area: np.ndarray) -> int:
         if d < best[0]:
             best = (d, s)
     return best[1]
+
+
+def _ink(frame: np.ndarray, area: np.ndarray) -> np.ndarray:
+    return (cv2.morphologyEx(frame, cv2.MORPH_GRADIENT, np.ones((3, 3), np.uint8)) > 60).astype(np.uint8) * area
+
+
+def _rows(frame: np.ndarray, area: np.ndarray) -> tuple[float, ...]:
+    on = _ink(frame, area)
+    return tuple(np.where(on.any(axis=1), (W - np.argmax(on[:, ::-1], axis=1)) / W, 0.0).tolist())
+
+
+def below_cut_lines(rows: tuple[float, ...], y0: float, right: float) -> float:
+    """The first height at or under ``y0`` from which no line is cut: not lengthways by the top edge, nor by ``right``."""
+    n = len(rows)
+    a = min(max(round(y0 * n), 0), n)
+    long = [i for i in range(a, n) if rows[i] > right]
+    a = long[-1] + 1 if long else a
+    while 0 < a < n and rows[a] and rows[a - 1] and a - round(y0 * n) < (0.09 * n if not long else n):
+        a += 1
+    return a / n if n else y0
 
 
 def scan(source: Source, a: float, b: float, cam: Box | None, screen: Box | None = None, ffmpeg: str = "ffmpeg") -> Activity | None:
@@ -95,10 +117,10 @@ def scan(source: Source, a: float, b: float, cam: Box | None, screen: Box | None
         if len(xs) < TINY * total / 2:
             continue
         x0, x1, y0, y1 = np.percentile(xs, 1), np.percentile(xs, 99) + 1, np.percentile(ys, 1), np.percentile(ys, 99) + 1
-        out.events.append(Event(round(a + k / RATE, 3), Box(x=float(x0 / W), y=float(y0 / H), w=float((x1 - x0) / W), h=float((y1 - y0) / H)), whole))
+        out.events.append(Event(round(a + k / RATE, 3), Box(x=float(x0 / W), y=float(y0 / H), w=float((x1 - x0) / W), h=float((y1 - y0) / H)), whole, _rows(f[k], area)))
     out.busy = moved / (len(f) - 1)
-    edges = (cv2.morphologyEx(f[-1], cv2.MORPH_GRADIENT, np.ones((3, 3), np.uint8)) > 60).astype(np.uint8) * area
-    ys, xs = np.nonzero(edges)
+    out.rows = _rows(f[0], area)
+    ys, xs = np.nonzero(_ink(f[0], area))
     if len(xs) > 40:
         x0, x1, y0, y1 = xs.min(), xs.max() + 1, ys.min(), ys.max() + 1
         out.ink = Box(x=float(x0 / W), y=float(y0 / H), w=float((x1 - x0) / W), h=float((y1 - y0) / H))

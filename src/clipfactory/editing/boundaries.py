@@ -19,7 +19,7 @@ from math import ceil, floor
 from clipfactory.core.models import Analysis, Candidate, Cut, Word
 
 from .styles import Tighten
-from .textrules import STUTTERS, ends_sentence, is_filler, low, sentence_starts
+from .textrules import STUTTERS, VAGUE, WEAK, ends_sentence, is_filler, low, sentence_starts
 
 SNAP_BACK_S = 4.0       # house rule: how far to reach back for the start of the sentence
 SNAP_FORWARD_S = 4.0    # house rule: how far to run on so the sentence can finish
@@ -177,11 +177,12 @@ def _dramatic(words: list[Word], i: int, starts: list[bool]) -> bool:
     return n <= 4
 
 
-def cold_open(cand: Candidate, words: Sequence[Word], start: float, cfg: Tighten, fps: Fraction) -> tuple[Cut, list[Word]] | None:
+def cold_open(cand: Candidate, words: Sequence[Word], start: float, cfg: Tighten, fps: Fraction,
+              under: Sequence[Word] = ()) -> tuple[Cut, list[Word]] | None:
     """A line of the pay-off to put in front of the clip, or None, which is the usual answer.
 
     House rules: the line is a whole sentence of ``cold_open_s`` or less and four words or more; it comes at least ten seconds
-    in; it does not lean on something said before (no "it", "that", "but"); and it is never the punchline of a joke or the
+    in; it is about something the clip has named, does not lean on something said before (no "it", "that", "but") and does not repeat the opening; and it is never the punchline of a joke or the
     end of a sad story, because hearing those first takes them away."""
     if cfg.cold_open_s <= 0 or cand.payoff_start is None or cand.payoff_end is None or (cand.category or "") in {"humor", "emotional"}:
         return None
@@ -189,6 +190,9 @@ def cold_open(cand: Candidate, words: Sequence[Word], start: float, cfg: Tighten
     best: tuple[float, list[Word]] | None = None
     sent: list[Word] = []
     starts = sentence_starts(words)
+    plain = lambda ws: {low(x.text) for x in ws} - WEAK - VAGUE  # noqa: E731
+    opening = plain([w for w in words if w.start < start + 5])
+    subject = {low(t) for t in f"{cand.hook or ''} {cand.title or ''}".split()} | plain([w for w in words if w.start < cand.payoff_start])
     for k, w in enumerate(words):
         sent = [w] if starts[k] else [*sent, w]
         if not ends_sentence(w.text) or not starts[k - len(sent) + 1]:
@@ -199,10 +203,13 @@ def cold_open(cand: Candidate, words: Sequence[Word], start: float, cfg: Tighten
         t = [low(x.text) for x in sent]
         if t[0] in LEANS or w.text.endswith("?") or any(x in {"it", "that", "this", "them", "those", "he", "she", "they"} for x in t):
             continue
+        said = plain(sent)
+        if not said & subject or len(said & opening) >= 0.5 * len(said):
+            continue                                     # about nothing we know, or the same thing the clip opens with
         before = words[k - len(sent)].end if k >= len(sent) else 0.0
         after = words[k + 1].start if k + 1 < len(words) else b + 1
-        if a - before < 0.03 or after - b < 0.03:        # no clean place to cut the sound
-            continue
+        if a - before < 0.03 or after - b < 0.03 or any(w.start < a - 0.02 < w.end or w.start < b + 0.02 < w.end for w in under):
+            continue                                     # no clean place to cut the sound
         score = len(sent) + (3 if w.text.endswith("!") else 0)
         if best is None or score > best[0]:
             best = (score, sent)

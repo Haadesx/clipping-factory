@@ -20,6 +20,8 @@ from .textrules import bonds, core, ends_clause, ends_sentence, leans_on, seam
 
 AIM_CPS = 20.0
 MAX_CPS = 30.0               # house rule: above this nobody reads the page
+GLANCE = 14                  # house rule: this many characters are taken in at a glance, whatever the rate ...
+GLANCE_S = 0.26              # ... if they stay up this long
 INF = 1e9
 LABEL_EM = 34                # the ad label: house rule, px on a 1080 px short side, a little over half of the captions
 
@@ -43,6 +45,10 @@ class PlacedPage:
     y0: float
     x1: float
     y1: float
+
+
+def too_fast(chars: float, seconds: float, margin: float = 0.0) -> bool:
+    return chars / seconds > MAX_CPS - margin and not (chars <= GLANCE + 0.01 and seconds >= GLANCE_S)
 
 
 def display(text: str, style: Style) -> str:
@@ -112,24 +118,24 @@ def break_lines(words: Sequence[CaptionWord], bond: Sequence[bool], style: Style
         if cost >= INF:
             continue
         if cut < n and flat:
-            cost += 8.0
+            cost += 4.0
         if cut < n and not forced:
             at = seams[cut - 1] if seams else seam([_as_word(w) for w in words], cut - 1)
-            cost += 0.4 + (30 if bond[cut - 1] else 0) + at * 0.55
+            cost += 0.4 + (30 if bond[cut - 1] else 0) + at * 0.7
             cost += abs(widths[0] - widths[1]) / limit * 1.2 + (0.35 if widths[0] > widths[1] else 0)
-            cost += 2.2 * sum(len(ln) == 1 and widths[k] < limit * 0.35 for k, ln in enumerate(lines))   # no orphans
+            cost += 4.0 * sum(len(ln) == 1 and widths[k] < limit * 0.35 for k, ln in enumerate(lines))   # no orphans
         if best is None or cost < best[0] - 1e-9:
             best = (cost, lines)
     return best
 
 
 def paginate(words: Sequence[CaptionWord], style: Style, profile: Profile, fps: float, out_duration: float,
-             breaks: Sequence[tuple[float, bool]] = (), one_line_until: float = 0.0) -> list[CaptionPage]:
+             breaks: Sequence[tuple[float, bool]] = (), one_line: Sequence[tuple[float, float]] = ()) -> list[CaptionPage]:
     """Optimal page breaks by dynamic programming over a phrase cost.
 
-    ``breaks`` are (output time, block moves) of layout changes. A page prefers to end there, strongly so when
-    the caption block sits elsewhere in the next layout, but a phrase is not torn apart for it. Until
-    ``one_line_until`` pages stay on one line, because a title shares the screen."""
+    ``breaks`` are (output time, block moves) of layout changes. A page prefers to end there, and must
+    when the caption block sits elsewhere in the next layout. Inside the ``one_line`` spans pages stay on one line,
+    because a title shares the screen or the block has little room."""
     n, c = len(words), style.captions
     if not n:
         return []
@@ -150,23 +156,27 @@ def paginate(words: Sequence[CaptionWord], style: Style, profile: Profile, fps: 
         gap = words[k + 1].out_start - words[k].out_end
         cost = 60.0 if bond[k] else 0.0
         cost += -3.0 if ends_sentence(words[k].text) else seams[k] * 1.5
-        cost += 8.0 if leans_on(as_words, k) and gap < 0.35 else 0.0
+        cost += 14.0 if leans_on(as_words, k) and gap < 0.35 else 0.0
         cost += -1.2 if gap > 0.25 else 0.0
         return cost
 
     def shown(i: int, j: int) -> float:
         """How long a page of words i..j can stay up."""
-        until = starts[j + 1] if j + 1 < n and starts[j + 1] - words[j].out_end < 0.5 else words[j].out_end + c.tail_s
-        room = words[i - 1].out_end + 0.02 if i else 0.0
-        return max(0.05, until - max(words[i].out_start - c.lead_frames / fps, room if i and starts[i] - words[i - 1].out_end >= 0.5 else 0.0))
+        def on(k: int) -> int:                           # as _timed puts it
+            return max(0, round(starts[k] * fps) - c.lead_frames)
+        last = round(words[j].out_end * fps)
+        off = round((words[j].out_end + c.tail_s) * fps)
+        if j + 1 < n:
+            off = on(j + 1) if on(j + 1) - last < 0.5 * fps else min(off, on(j + 1))
+        return max(1, off - on(i)) / fps
 
     @cache
     def page(i: int, j: int) -> tuple[float, tuple[int, ...]] | None:
         span = words[i:j + 1]
-        flat = span[0].out_start < one_line_until
+        flat = any(a <= span[0].out_start < b for a, b in one_line)
         dur = shown(i, j)
         cps = (sum(len(display(w.text, style)) for w in span) + len(span) - 1) / dur
-        if cps > MAX_CPS - 1.5 and len(span) > 1:
+        if len(span) > 1 and too_fast(cps * dur, dur + 1e-6, 0.5):
             return None
         got = break_lines(span, bond[i:j + 1], style, profile, flat, seams[i:j + 1])
         if got is None:
@@ -208,17 +218,23 @@ def paginate(words: Sequence[CaptionWord], style: Style, profile: Profile, fps: 
         groups.append((i, sizes))
         j = i
     groups.reverse()
-    return _timed(words, groups, style, fps, out_duration)
+    return _timed(words, groups, style, fps, out_duration, walls)
 
 
 def _as_word(w: CaptionWord) -> Word:
     return Word(text=w.text, start=w.out_start, end=w.out_end, speaker=w.speaker)
 
 
-def _timed(words: Sequence[CaptionWord], groups: list[tuple[int, tuple[int, ...]]], style: Style, fps: float, duration: float) -> list[CaptionPage]:
+def _timed(words: Sequence[CaptionWord], groups: list[tuple[int, tuple[int, ...]]], style: Style, fps: float, duration: float,
+           walls: Sequence[float] = ()) -> list[CaptionPage]:
     c, pages = style.captions, []
     firsts = [g[0] for g in groups] + [len(words)]
     on = [max(0, round(words[i].out_start * fps) - c.lead_frames) for i in firsts[:-1]]
+    for t in walls:                                      # the page that starts there starts with the new picture
+        f = round(t * fps)
+        k = next((k for k in range(len(on)) if (words[firsts[k]].out_start + words[firsts[k]].out_end) / 2 >= t), None)
+        if k is not None and f - 0.11 * fps <= round(words[firsts[k]].out_start * fps) <= f + 0.5 * fps:
+            on[k] = f
     for k in range(1, len(on)):
         on[k] = max(on[k], on[k - 1] + 1)
     total = round(duration * fps)
@@ -255,8 +271,10 @@ def anchor_at(plan: EditPlan, style: Style, page: CaptionPage) -> tuple[float, i
     return anchor(style, span.layout), 0
 
 
-def block_height(style: Style, profile: Profile) -> float:
-    """Height of a full block (all lines) as a share of the frame."""
+def block_height(style: Style, profile: Profile, one_line: bool = False) -> float:
+    """Height of a full block (all lines), or of a block of one line, as a share of the frame."""
+    if one_line:
+        return (fonts.cap_height(style.fonts.caption, style.captions.size * profile.unit) + 0.3 * style.captions.size * profile.unit) / profile.height
     c, em = style.captions, style.captions.size * profile.unit
     cap = fonts.cap_height(style.fonts.caption, em)
     big = c.emphasis_scale if c.stack_emphasis else 1.0

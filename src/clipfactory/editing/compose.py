@@ -93,7 +93,8 @@ class _Band:
     w: int
     h: int
     up: bool                                             # above the panel
-    near: np.ndarray                                     # weight of the bare edge, by distance
+    seam: np.ndarray                                     # weight of the bare edge itself, by distance
+    near: np.ndarray                                     # weight of the edge, softened along its length
     keep: np.ndarray                                     # light left, by distance
 
 
@@ -125,6 +126,10 @@ class Composer:
         W, H = self.W, self.H
         rects = [panel_px(p.dest, W, H) for p in s.panels]
         base = [np.full((H, W), self.canvas[0], np.uint8), np.full((H // 2, W // 2), self.canvas[1], np.uint8), np.full((H // 2, W // 2), self.canvas[2], np.uint8)]
+        if "rule" in self.style.palette:                 # squared paper
+            step, line = round(54 * self.unit), np.uint8(yuv(self.style.palette["rule"])[0])
+            base[0][step // 2::step] = line
+            base[0][:, step // 2::step] = line
         fr = self.style.framing
         screens = s.layout in ("stack_screen", "screen")
         bands: list[_Band] = []
@@ -150,7 +155,7 @@ class Composer:
         d = np.arange(h, dtype=np.float32) + 0.5
         d = d[::-1] if up else d
         u = self.unit
-        return _Band(x0, y0, w, h, up, (1 - smooth(d / (170 * u)))[:, None], (1 - 0.72 * smooth(d / (520 * u)))[:, None])
+        return _Band(x0, y0, w, h, up, (1 - smooth(d / (30 * u)))[:, None], (1 - smooth(d / (170 * u)))[:, None], (1 - 0.72 * smooth(d / (520 * u)))[:, None])
 
     @staticmethod
     def _corners(x0: int, y0: int, w: int, h: int, r: int) -> list[tuple]:
@@ -185,8 +190,8 @@ class Composer:
         rects, base, bands, masks = self._setup(i, s)
         whole = len(rects) == 1 and rects[0] == (0, 0, self.W, self.H) and s.panels[0].fit == "cover"
         out: list[np.ndarray] = [] if whole else [p.copy() for p in base]
-        if s.layout == "stack_screen" and self.style.framing.surround == "extend":
-            self._ambient(out, src, crop_at(next(p for p in s.panels if p.role == "content").keys[:1], 0.0), 0.30)
+        if s.layout in ("stack_screen", "screen") and self.style.framing.surround == "extend":
+            self._ambient(out, src, crop_at(next(p for p in s.panels if p.role == "content").keys[:1], 0.0), 0.24 if s.layout == "stack_screen" else 0.15, 0.4)
         for p, rect, mask in zip(s.panels, rects, masks, strict=True):
             pic = self._panel(p, rect, src, t)
             if whole:
@@ -239,7 +244,7 @@ class Composer:
             self._roam[key] = (x0, y0, x1, y1, min(round((x1 - x0) * k), 4096), min(round((y1 - y0) * k), 4096))
         return self._roam[key]
 
-    def _ambient(self, out: list[np.ndarray], src: Planes, box: Box, light: float) -> None:
+    def _ambient(self, out: list[np.ndarray], src: Planes, box: Box, light: float, colour: float = 0.75) -> None:
         """Fill with a soft, dark enlargement of the picture itself."""
         dh, dw = out[0].shape
         aspect = dw / dh * self.sh / self.sw             # cover: the part of the box that has the frame's shape
@@ -250,7 +255,7 @@ class Composer:
             ph, pw = plane.shape
             part = plane[int(b.y * ph):max(int((b.y + b.h) * ph), int(b.y * ph) + 2), int(b.x * pw):max(int((b.x + b.w) * pw), int(b.x * pw) + 2)]
             tiny = cv2.GaussianBlur(cv2.resize(part, (dw // 24, dh // 24), interpolation=cv2.INTER_AREA).astype(np.float32), (0, 0), 3.0)
-            tiny = 16 + (tiny - 16) * light if c == 0 else 128 + (tiny - 128) * 0.75
+            tiny = 16 + (tiny - 16) * light if c == 0 else 128 + (tiny - 128) * colour
             big = cv2.resize(tiny, (dw // k, dh // k), interpolation=cv2.INTER_CUBIC)
             cv2.add(big, self.noise[:dh // k, :dw // k], dst=big)
             out[c][:] = cv2.convertScaleAbs(big)
@@ -263,16 +268,17 @@ class Composer:
             x0, y0, w, h = b.x0 // k, b.y0 // k, b.w // k, b.h // k
             if h < 1:
                 continue
-            reach = min(h, plane.shape[0] - h, 640 // k)
+            reach = min(h, plane.shape[0] - h, (24 if b.up else 300) // k)   # never far enough to mirror hair or a face
             strip = plane[y0 + h:y0 + h + reach, x0:x0 + w] if b.up else plane[y0 - reach:y0, x0:x0 + w]
             edge = strip[:3] if b.up else strip[-3:]
             n, m = max(2, w // 4), max(2, h // 4)
-            line = cv2.GaussianBlur(cv2.resize(edge, (n, 1), interpolation=cv2.INTER_AREA).astype(np.float32), (0, 0), 1.2 / k)
+            line = cv2.GaussianBlur(cv2.resize(edge, (n, 1), interpolation=cv2.INTER_AREA).astype(np.float32), (0, 0), 1.0)
+            wide = cv2.GaussianBlur(line, (0, 0), 16.0 / k)   # small bright things on the edge must not run down as streaks
             tiny = cv2.resize(strip, (max(2, w * k // 24), max(2, reach * k // 24)), interpolation=cv2.INTER_AREA).astype(np.float32)[::-1]
             far = cv2.resize(cv2.GaussianBlur(tiny, (0, 0), 2.5, borderType=cv2.BORDER_REPLICATE), (n, m), interpolation=cv2.INTER_CUBIC)
             at = ((np.arange(m) + 0.5) * h / m).astype(int)
             near, keep = b.near[::k][at], b.keep[::k][at]
-            z = far + (line - far) * near
+            z = far + (wide + (line - wide) * b.seam[::k][at] - far) * near
             z = 16 + (z - 16) * keep if c == 0 else 128 + (z - 128) * (0.45 + 0.55 * keep)
             z = cv2.resize(z, (w, h), interpolation=cv2.INTER_LINEAR)
             cv2.add(z, self.noise[:h, :w], dst=z)

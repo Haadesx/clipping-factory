@@ -29,7 +29,7 @@ from clipfactory.core.models import (
     Word,
 )
 
-from .activity import Activity, scan
+from .activity import Activity, below_cut_lines, scan
 from .styles import Framing, Profile
 from .timeline import Timeline
 
@@ -67,6 +67,7 @@ class Beat:
     f1: int
     layout: str
     tracks: tuple[int, ...] = ()
+    title: bool = False                                  # the title is up: sit lower and looser
 
 
 def shots(tl: Timeline, analysis: Analysis) -> list[Shot]:
@@ -75,7 +76,7 @@ def shots(tl: Timeline, analysis: Analysis) -> list[Shot]:
     cuts = analysis.camera_cuts
     fps = float(tl.fps)
     for k, p in enumerate(tl.pieces):
-        edges = [(p.f0, p.src0, "join" if k else "start")]
+        edges = [(p.f0, p.src0, "start" if not k else "scene" if tl.pieces[k - 1].cold else "join")]
         for c in cuts:
             f = p.f0 + round((c - p.src0) / p.speed * fps)
             if p.f0 < f < p.f1:
@@ -200,21 +201,22 @@ class Camera:
                         x += shift
         return min(max(x, 0.0), 1.0 - w), min(max(y, 0.0), 1.0 - h)
 
-    def frame_for(self, face: Box | None, room: Box = FULL) -> tuple[Box, float | None]:
+    def frame_for(self, face: Box | None, room: Box = FULL, title: bool = False) -> tuple[Box, float | None]:
         """(the part of the output a single speaker gets, output px per source px). ``room`` is what may be shown: the
         source, or a webcam window. No scale means: fill the frame the usual way."""
         cfg = self.cfg
+        eye_y, face_h = (cfg.title_eye_y, cfg.title_face_h) if title else (cfg.eye_y, cfg.face_h)
         out_h, px = self.profile.height, self.profile.width / (room.w * self.source.width)
         if face is None or not self.tall:
             return FULL, None
         most = room.h * self.source.height / out_h       # height of the room at one output px per source px, as a share
-        k = max(px, min(cfg.face_h * out_h / (face.h * self.source.height), max(px, cfg.max_upscale)))
+        k = max(px, min(face_h * out_h / (face.h * self.source.height), max(px, cfg.max_upscale)))
         p = most * k
-        if p >= 0.97 and room is FULL:
-            return FULL, None
         eye = (face.y + face.h * 0.42 - room.y) / room.h
-        y0 = max(0.0, cfg.eye_y - eye * p)
-        y1 = min(1.0, y0 + p if y0 > 0 else max(cfg.eye_y + (1 - eye) * p, min(p, 0.6)))
+        if p >= 0.97 and room is FULL and eye * p > eye_y - 0.03:
+            return FULL, None
+        y0 = max(0.0, eye_y - eye * p)
+        y1 = min(1.0, y0 + p if y0 > 0 else max(eye_y + (1 - eye) * p, min(p, 0.6)))
         return Box(x=0, y=round(y0, 5), w=1, h=round(y1 - y0, 5)), k
 
     # ---------------------------------------------------------- paths
@@ -429,6 +431,20 @@ class Camera:
             out[i + 1:i + 1] = [Beat(f0, end, "single", (other[0],)), *tail]
         return [b for b in out if b.f1 > b.f0]
 
+    def under_title(self, beats: list[Beat], end: int) -> list[Beat]:
+        """The picture under the title sits lower and looser; when the title goes, a cut to the normal size hides the change."""
+        if not self.tall or not end or beats[0].layout != "single" or len(beats[0].tracks) != 1:
+            return beats
+        out: list[Beat] = []
+        for b in beats:
+            if b.f0 >= end or b.layout != "single" or len(b.tracks) != 1:
+                out.append(b)
+            elif b.f1 <= end + round(0.5 * self.fps):
+                out.append(Beat(b.f0, b.f1, b.layout, b.tracks, True))
+            else:
+                out += [Beat(b.f0, end, b.layout, b.tracks, True), Beat(end, b.f1, b.layout, b.tracks)]
+        return out
+
     def _cutaway(self, s: Shot, cam: int) -> list[Beat]:
         """Screen and speaker take turns, changing at sentence ends. Opens on the screen, ends on the person."""
         t0, t1 = self.tl.t(s.f0), self.tl.t(s.f1)
@@ -517,7 +533,12 @@ class Camera:
             sc, m = cfg.screen, cfg.screen.margin * unit / self.profile.width
             high = (1 - 2 * m) * self.profile.width / self.src_aspect / self.profile.height
             cd, fd = Box(x=m, y=sc.y, w=1 - 2 * m, h=high), Box(x=m, y=sc.face_y, w=1 - 2 * m, h=1 - sc.face_y)
-            face_kw = {"bounds": cam, "eye_y": 0.40} if cam else {"wanted": 0.60, "eye_y": 0.46, "slack": WEBCAM_SLACK}
+            face = median_box(self.by_id[b.tracks[0]], runs[0][0].src0, runs[0][0].src1)
+            if m and cam and face:                       # a narrower card instead of a face cut at the hairline
+                tall = min(max(face.h / 0.47, cam.w * self.src_aspect * fd.h * self.profile.height / (fd.w * self.profile.width)), cam.h)
+                wide = min(cam.w * self.src_aspect / tall * fd.h * self.profile.height / self.profile.width, fd.w)
+                fd = Box(x=(1 - wide) / 2, y=fd.y, w=wide, h=fd.h)
+            face_kw = {"bounds": cam, "eye_y": 0.48} if cam else {"wanted": 0.60, "eye_y": 0.46, "slack": WEBCAM_SLACK}
             return [Panel(dest=fd, role="facecam", track_id=b.tracks[0], keys=self._keys(runs, fd, b.tracks[0], True, **face_kw)),
                     Panel(dest=cd, role="content", keys=[self._snap(k) for k in self._screen_keys(runs, cd)])]
         if b.layout == "screen":
@@ -541,14 +562,18 @@ class Camera:
         capture = b.layout == "full" and any(is_facecam(t, s) for s, *_ in runs for t in s.faces)
         one = b.tracks[0] if b.tracks else None
         dest, kw = FULL, {}
-        if one is not None and not capture:
+        if one is not None and not capture and self.tall:
             tr = self.by_id[one]
             room = cam if cam and self.tall and is_facecam(tr, runs[0][0]) else FULL
-            dest, k = self.frame_for(median_box(tr, runs[0][0].src0, runs[-1][0].src1), room)
+            dest, k = self.frame_for(median_box(tr, runs[0][0].src0, runs[-1][0].src1), room, b.title)
+            eye = cfg.title_eye_y if b.title else cfg.eye_y
+            kw = {"eye_y": (eye - dest.y) / dest.h, "wanted": cfg.title_face_h if b.title else cfg.face_h}
             if k:
-                kw = {"scale": k, "eye_y": (cfg.eye_y - dest.y) / dest.h}
+                kw["scale"] = k
                 if room is not FULL:
                     kw["bounds"] = room
+        if b.title:                                      # one size under the title; the punch comes when it goes
+            runs = [(s, f0, f1, 1.0, c) for s, f0, f1, _, c in runs]
         return [Panel(dest=dest, role="speaker" if one is not None else "full", track_id=one, keys=self._keys(runs, dest, one, not capture, **kw))]
 
     def _fit(self, box: Box, dest: Box, trim: bool = True) -> Box:
@@ -582,6 +607,14 @@ class Camera:
         k = dest.w * self.profile.width / (dest.h * self.profile.height) / self.src_aspect
         if home is FULL:
             home = self._fit(FULL, dest)
+        cam = shot.cam.box if shot.cam else None
+        if cam and not known and act and act.ink:        # the webcam lies on the screen: leave it out, it has a panel of its own
+            w = max(cam.x - CAM_PAD, 1 - cam.x - cam.w - CAM_PAD)
+            foot = min(act.ink.y + act.ink.h + 0.03, 1.0)
+            top = below_cut_lines(act.rows, max(foot - w / k, 0.0), w if cam.x > 0.5 else 1.0)
+            h = min(max(foot - top, sc.zoom / k), w / k, 1.0)
+            if w >= 0.6 and h * k >= min(act.ink.w + 0.02, 0.5):
+                home = Box(x=0.0 if cam.x > 0.5 else 1 - h * k, y=min(max(foot - h, 0.0), 1 - h), w=h * k, h=h)
         t0, t1 = self.tl.t(runs[0][1]), self.tl.t(runs[-1][2])
         keys = [CropKey(out_t=t0, box=home, ease="hold", cause=runs[0][4])]
         if not act or sc.zoom >= 1:
@@ -599,7 +632,8 @@ class Camera:
             h = w / k
             x = min(max(left - 0.04 * w, home.x), home.x + home.w - w)
             y = min(max(e.box.y + e.box.h / 2 - 0.62 * h, home.y), home.y + home.h - h)   # what led up to it stays in view
-            views.append((at, home if w > 0.8 * home.w else Box(x=x, y=y, w=w, h=h)))
+            y = min(below_cut_lines(e.rows, y, 2.0), home.y + home.h - h)
+            views.append((at, home if w > 0.86 * home.w else Box(x=x, y=y, w=w, h=h)))
         move, now, last = self.cfg.move_s, home, t0
         for i, (at, box) in enumerate(views):
             if at < last - 1e-6 or box == now:

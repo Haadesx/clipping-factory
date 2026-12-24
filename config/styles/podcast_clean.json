@@ -13,7 +13,8 @@
     "framing.face_h": "house rule: chin to forehead is 30% of the frame, which leaves the captions clear of the chin",
     "framing.screen.zoom": "house rule: text on a 1080p screen is about 14 px high at full width and twice that when zoomed",
     "emphasis": "house rule: one word in a sentence at most, a number, a name or the contrast word, or none",
-    "captions.dim": "house rule"
+    "captions.dim": "house rule",
+    "framing.title_eye_y": "house rule: lower and looser under the title"
   },
   "fonts": {
     "caption": {
@@ -52,7 +53,7 @@
     "word_gap": 0.25,
     "tracking": -0.012,
     "anchor_y": {
-      "single": 0.588,
+      "single": 0.572,
       "split2": 0.5,
       "stack_content": 0.41,
       "letterbox_blur": 0.615,
@@ -82,7 +83,7 @@
     "two_speakers": "auto",
     "punch": {
       "mode": "cut",
-      "scale": 1.13,
+      "scale": 1.115,
       "min_gap_s": 7.0,
       "max_hold_s": 4.0
     },
@@ -90,7 +91,7 @@
     "letterbox_y": 0.42,
     "eye_y": 0.34,
     "face_h": 0.3,
-    "face_max": 0.36,
+    "face_max": 0.335,
     "surround": "extend",
     "screen": {
       "mode": "stack",
@@ -106,7 +107,7 @@
     "y": 0.152,
     "max_chars_line": 20,
     "at": {
-      "stack_screen": 0.33,
+      "stack_screen": 0.375,
       "split2": 0.4,
       "stack_content": 0.56
     }

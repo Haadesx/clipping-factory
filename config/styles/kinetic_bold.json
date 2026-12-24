@@ -39,7 +39,7 @@
     "case": "upper",
     "punctuation": "light",
     "size": 98,
-    "max_words": 4,
+    "max_words": 5,
     "target_words": 3,
     "max_lines": 2,
     "max_chars_line": 16,
@@ -49,9 +49,9 @@
     "word_gap": 0.24,
     "tracking": 0.01,
     "anchor_y": {
-      "single": 0.592,
+      "single": 0.585,
       "split2": 0.5,
-      "stack_content": 0.4,
+      "stack_content": 0.424,
       "letterbox_blur": 0.6,
       "full": 0.585,
       "stack_screen": 0.53,
@@ -63,7 +63,10 @@
     "shadow_alpha": 0.45,
     "min_page_s": 0.5,
     "tail_s": 0.25,
-    "sentence_mix": 1.2
+    "sentence_mix": 1.2,
+    "one_line_in": [
+      "stack_content"
+    ]
   },
   "emphasis": {
     "min_score": 2.0,
@@ -81,15 +84,16 @@
     "two_speakers": "switch",
     "punch": {
       "mode": "cut",
-      "scale": 1.18,
+      "scale": 1.15,
       "min_gap_s": 3.2,
-      "max_hold_s": 2.6
+      "max_hold_s": 2.4,
+      "on_shout": true
     },
     "min_hold_s": 1.0,
     "letterbox_y": 0.42,
     "eye_y": 0.335,
     "face_h": 0.3,
-    "face_max": 0.38,
+    "face_max": 0.35,
     "grade": {
       "contrast": 1.07,
       "saturation": 1.12,

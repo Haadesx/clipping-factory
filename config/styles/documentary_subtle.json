@@ -49,13 +49,13 @@
     "line_height": 1.2,
     "word_gap": 0.23,
     "anchor_y": {
-      "single": 0.592,
+      "single": 0.576,
       "split2": 0.5,
       "stack_content": 0.41,
       "letterbox_blur": 0.616,
       "full": 0.6,
       "stack_screen": 0.53,
-      "screen": 0.632
+      "screen": 0.611
     },
     "shadow": 2,
     "shadow_blur": 14,
@@ -89,10 +89,10 @@
     "min_hold_s": 2.5,
     "dead_zone": 0.2,
     "move_s": 1.1,
-    "letterbox_y": 0.404,
+    "letterbox_y": 0.405,
     "eye_y": 0.34,
     "face_h": 0.29,
-    "face_max": 0.36,
+    "face_max": 0.33,
     "grade": {
       "contrast": 1.05,
       "saturation": 0.84,
@@ -106,7 +106,7 @@
   },
   "hook": {
     "design": "chapter",
-    "size": 74,
+    "size": 68,
     "max_s": 3.8,
     "min_s": 2.4,
     "y": 0.15,
