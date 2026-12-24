@@ -18,29 +18,40 @@ Look at a result: `python -m clipfactory.editing.sheet clip.mp4 sheet.jpg --prof
 ## How a plan is made
 | Step | File | Rule |
 |---|---|---|
-| Ends | `boundaries.py` | open on a sentence start, close on a sentence end, a breath on both sides, never a sliver of another shot |
-| Dead air | `boundaries.py` | pauses are shortened, not removed. A pause after a question or before a punchline of four words or fewer keeps more. Laughter and sound that is not silence stay. Fillers go only when there is air around them. Never inside a word (tested) |
-| Emphasis | `emphasis.py` | numbers, names, contrast words, sentence ends, loud words, plus the supplied list; spaced by `min_gap_s` |
-| Framing | `framing.py` | hold, cut on speaker or scene change, pan only when the face leaves the dead zone. Edit joins change the shot size so they read as a cut |
-| Captions | `captions.py` | optimal page breaks by phrase cost; names and quantities stay together; every word is placed by measured width |
-| Placement | `plan.py`, `free_y` | captions, titles and cards look for the nearest height that hides no eyes or mouth |
-| Check | `validate.py` | refuses overlaps, gaps, crops outside the source, stretched or unreadable text, anything outside the safe area |
+| Ends | `boundaries.py` | open on a sentence start, close on a sentence end, a breath on both sides, never a sliver of another shot. A laugh after the last line is held, up to 2.2 s |
+| Dead air | `boundaries.py` | pauses are shortened, not removed. A pause after a question, before a punchline of four words or fewer, or before the pay-off keeps more. Laughter and sound that is not silence stay. Fillers go only when there is air around them. Never inside a word (tested) |
+| Two voices | `boundaries.py`, `lead_voice` | one of them is captioned: whoever has the longer line. The other voice is never cut through |
+| Cold open | `boundaries.py`, `cold_open` | a whole pay-off line of 3 s or less in front of the clip, only where a style asks for it (`cold_open_s`) and only when the line makes sense alone, is not the opening again, and is not a punchline or the end of a sad story. The usual answer is none |
+| Emphasis | `emphasis.py` | one word, name or quantity in a sentence at most: a number, a name or the word the line turns on ("in twos, not in tens"). No candidate, no emphasis |
+| Framing | `framing.py` | hold, cut on speaker or scene change, pan only when the face leaves the dead zone. A switch lands 3 frames before the voice. A wordless laugh between two lines goes to the listener. Edit joins change the shot size so they read as a cut |
+| Screens | `activity.py`, `framing.py` | one light look at the source (2 small frames a second) finds the line that was just typed. The screen opens at full width, goes in on that line, and comes out for a new slide. The top edge never runs through a line of text |
+| Captions | `captions.py`, `textrules.py` | optimal page breaks by phrase cost: at clauses, never after a word that leans on the next one; names and quantities stay together; a page ends where the picture layout and the caption height change; every word is placed by measured width |
+| Placement | `plan.py`, `free_y` | captions, titles and cards look for the nearest height that hides no eyes or mouth. Under a title the picture sits lower and looser, and a cut brings it back when the title goes |
+| Ad label | `plan.py`, `_label_spot` | one place for the whole clip, off every head (hair counts), title, card, caption, score line and program bar |
+| Check | `validate.py` | refuses overlaps, gaps, crops outside the source, stretched or unreadable text, anything outside the safe area. The planner uses the same reading limit, so it cannot make a page the check refuses |
 
-Layouts: `single`, `split2` (stacked; two columns on square), `stack_content` (webcam + game or screen), `letterbox_blur`, `full`.
+Layouts: `single`, `split2` (stacked; two columns on square), `stack_content` (webcam + game), `stack_screen` (screen + speaker below),
+`screen` (screen alone, taking turns with the speaker), `letterbox_blur`, `full`. A panel may leave part of the frame free:
+`compose.py` carries the picture on past its edge, or shows the style's paper.
 
 `CropKey.ease` describes the travel from that key to the next one: `hold` stays and then jumps, `smooth` and `linear` move.
-`CropKey.cause`, `Panel.role` and `Cut.reason` say why each is there.
+`CropKey.cause`, `Panel.role` and `Cut.reason` say why each is there. A first cut with the reason `cold_open` is the one cut that may be out of source order.
 
 ## Styles (`config/styles/*.json`) and profiles (`config/profiles/*.json`)
 Data only. Each style has `9:16`, `1:1` and `16:9` overrides and a `rules` block that names a source or says "house rule".
 
-| Style | Type | Words | Camera | Title |
-|---|---|---|---|---|
-| `podcast_clean` | Be Vietnam Pro | phrase shown, spoken word in the speaker's colour | size change on joins and key lines | left, soft scrim |
-| `kinetic_bold` | Anton | words land one by one, key word on its own larger line | frequent punch-ins | slam |
-| `documentary_subtle` | Spectral | phrase brightens as spoken, key term in italics | 5% push per shot | chapter title, drawn rule |
-| `gaming_stack` | Chakra Petch | skewed plate jumps to the spoken word | webcam over game, caption on the seam | stacked tags |
-| `classroom_cards` | Barlow | ink on a paper strip, colour runs through | title band, uncropped screen, teacher | lesson title stays; keyword cards |
+| Style | Type | The spoken word | The key word | Camera | Screens | Title |
+|---|---|---|---|---|---|---|
+| `podcast_clean` | Be Vietnam Pro | line is there from the start and brightens | the speaker's colour | size change on joins and key lines | screen above, speaker below | left, soft scrim |
+| `kinetic_bold` | Anton | words land one by one | own line, larger, in colour | punch-ins, also on shouts | as podcast, closer | slam |
+| `documentary_subtle` | Spectral | no device: a film subtitle | italics | 5% push per shot | screen and speaker take turns | chapter title, drawn rule |
+| `gaming_stack` | Chakra Petch | thin bar under the word | skewed plate | webcam over the full-width game | game keeps its score | stacked tags |
+| `classroom_cards` | Barlow | no device: ink on paper | marker stroke, or a card | paper page, pinned slide, teacher below | screen on a card | lesson title stays |
+
+Neither the spoken-word device nor the emphasis ever moves a word or its neighbours (0 px, tested for all five).
+
+There is no progress bar or chapter device by default (`progress: false`). A bar tells the viewer how much is left without telling them
+anything about the subject, and on clips of 20 to 50 seconds the lesson title and the cards already say where one is. House rule.
 
 Fonts are from `github.com/google/fonts` (SIL OFL 1.1), unmodified, licence beside each family.
 
@@ -59,16 +70,33 @@ Fonts are from `github.com/google/fonts` (SIL OFL 1.1), unmodified, licence besi
 | True peak -1 dBTP | EBU R 128: https://tech.ebu.ch/docs/r/r128v4_0.pdf |
 | Ad label in the picture, plain words, enough time to read | FTC Disclosures 101: https://ftc.gov/business-guidance/resources/disclosures-101-social-media-influencers/ |
 
+House rules, chosen by eye on twelve moments of our own test footage and not taken from a study: face height (30% of the frame, 26% under a title),
+eyes at 34% of the height, 3 frames of picture before the voice, one emphasis in a sentence, 14 characters at a glance, 30 characters a second as the
+hard limit, the 2.2 s laugh, every pause length, every zoom size, ad label at 34 px on a 1080 px short side.
+
 The FTC page also advises saying it aloud as well as showing it. The renderer only shows it.
 
 ## Rendering facts worth knowing
 - Every kept piece is a whole number of frames and the sound is cut at the same samples, so nothing drifts.
 - ffmpeg's `ass` filter always uses the BT.601 matrix. Colours are pre-corrected for BT.709 output.
 - `afftdn` delays sound by exactly 25 ms; the renderer takes it back. The sync test runs with it on.
-- Moving crops use `perspective` for sub-pixel motion. It is the slowest filter; still crops do not pay for it.
+- ffmpeg decodes and encodes; `compose.py` makes the picture in between with OpenCV, in 4:2:0 planes. Holds rest on whole source pixels and cost
+  one resize. A move enlarges the area it travels through once and samples that at sub-pixel positions.
 - Loudness is measured after the limiter and corrected, up to four rounds.
 - `h264_nvenc` is chosen only when a trial encode works; otherwise x264. A named encoder that fails falls back.
 - The mp4 keeps the edit list ffmpeg writes for AAC priming, because removing it would shift the sound.
+
+## Camera smoothness, measured
+Soft dots are located in every composed frame and compared with where the path says they are (`tests/integration/test_render.py`).
+
+| Path, before the encoder | Worst error | Steps backwards |
+|---|---|---|
+| ffmpeg `scale` + `crop` (what a simple renderer does; measured after encoding) | 1.82 px | 4909 |
+| this renderer, 3% push over 10 s | 0.050 px | 0 |
+| this renderer, 5% push over 10 s | 0.048 px | 0 |
+| this renderer, 12% push over 5 s | 0.053 px | 0 |
+
+After x264 at CRF 18 the same dots read 0.30 px at worst and 0.10 px at the 99th percentile. That is codec noise; the path itself is unchanged.
 
 ## What it takes from the analysis
 - `cuts`: only camera cuts end a shot. A new slide beside a webcam keeps the framing.
@@ -80,6 +108,11 @@ The FTC page also advises saying it aloud as well as showing it. The renderer on
 ## Known limits
 - Captions are English-minded: phrase rules, fillers and emphasis lists are English, and the fonts cover Latin script only.
 - When the face detector loses a webcam face for more than half a shot, the shot falls back to a layout without it.
-- A caption page that runs across a picture cut keeps one height for its whole life.
+- A laugh is told from sound without words between two lines. Music or a crowd in the same place would be held just the same.
+- Whether a shared picture is a game or a slide, and where a line was typed, is read from the source file by the planner. Without the file the screen
+  is shown whole. A line that appears in less than half a second of source time is found up to half a second late.
+- Sound and picture change together at an edit join. Letting one lead the other there needs a field in `Cut`. Inside a shot the picture does lead:
+  speaker switches and the listener's laugh run over sound that carries on.
+- A webcam window of 400 px enlarged to 1080 px looks soft; the plan warns (`soft_picture`).
 - `split2` handles two people. Three or more fall back to the active speaker or the wide shot.
 - There is no saliency model: faceless wide footage is shown whole over a blurred surround (or centre-cropped, by style).
