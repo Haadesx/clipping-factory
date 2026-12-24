@@ -173,3 +173,19 @@ def test_cli_decide(ready):
     assert r.f.store.get(Clip, one.id).state is ClipState.APPROVED
 
 
+
+
+@pytest.mark.skipif(os.geteuid() != 0, reason="needs root to act as another account")
+def test_another_account_can_neither_read_nor_replace_the_file(factory, tmp_path):
+    """The file rights behind the two-account set-up in docs/OPERATIONS.md. The sudo rules there are not tested."""
+    path = factory.authority.set_passphrase("Ada", WORDS)
+    top = path.parent
+    while top != top.parent and top != type(top)("/tmp"):   # let the other account walk down to the folder
+        top.chmod(0o711)
+        top = top.parent
+    path.parent.chmod(0o700)
+    tries = ("open(p).read()", "open(p, 'w')", "os.unlink(p)", "os.replace('/etc/hostname', p)", "open(os.path.dirname(p) + '/x', 'w')")
+    code = f"import os, sys\nos.setgid(65534); os.setuid(65534)\np = sys.argv[1]\nfor t in {tries!r}:\n    try:\n        eval(t)\n        print('did', t)\n    except OSError as e:\n        print(type(e).__name__)\n"
+    out = subprocess.run([sys.executable, "-c", code, str(path)], capture_output=True, text=True, check=True).stdout.split("\n")[:-1]
+    assert out == ["PermissionError"] * len(tries)
+    assert factory.authority.check(WORDS).name == "Ada"

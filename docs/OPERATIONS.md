@@ -115,7 +115,8 @@ agent ALL=(clipfactory) NOPASSWD: /opt/clipfactory/bin/agent-verbs
 ```
 `agent-verbs` is a small root-owned script that runs `add`, `run`, `status`, `review`, `retry` or `doctor` and nothing else, with a fixed
 `CLIPFACTORY_CONFIG`. Do not allow the `clipfactory` command itself with free arguments: `--config` could name another data directory.
-The config file must be writable by the operator only. We have not tested this set-up on a real two-account machine yet.
+The config file must be writable by the operator only. A test shows that another account can neither read nor replace a file kept this way; the
+`sudo` rules and the script have not been tried.
 
 A process on the operator's own terminal can still read what is typed there. Do not type the passphrase in a session that an agent controls.
 
