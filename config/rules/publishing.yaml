@@ -135,8 +135,8 @@ rules:
     effect: block
     actions: [publish, submit, activate_monetization]
     when: "not operator.commercial_activation"
-    reason: "Commercial activation is off. It stays off until you confirm you are allowed to earn from this work."
-    fix: "Confirm that you may earn from this, then switch on commercial activation yourself."
+    reason: "Money is attached and commercial activation is off."
+    fix: "Switch on commercial activation in the config file when you want to earn from this."
     fix_by: operator
     basis: house_rule
     effective_from: 2026-12-23

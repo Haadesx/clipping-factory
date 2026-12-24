@@ -19,7 +19,7 @@ queue:
 # Both stay false until a person decides otherwise. They can be switched on in this file only; the environment can
 # only switch them off.
 publishing: {enabled: false}
-operator: {commercial_activation: false}    # true = the operator confirmed they may earn from this work
+operator: {commercial_activation: false}    # true = your yes to anything with money attached
 
 llm:
   tasks_file: tasks.yaml

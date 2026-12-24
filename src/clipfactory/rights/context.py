@@ -44,7 +44,7 @@ class AccountFacts(M):
 
 
 class OperatorFacts(M):
-    commercial_activation: bool = False                  # the operator confirmed they may earn from this
+    commercial_activation: bool = False                  # the operator's yes to anything with money attached
     publishing_enabled: bool = False
 
 

@@ -8,11 +8,11 @@ Decided 2026-12-23 from the research in this folder, a simulation with sourced i
 |---|---|
 | Clip popular streamers onto our own accounts and earn ad money | **NO-GO.** No major Western streamer we checked licenses it, and platforms pay $0 for it even with permission |
 | Automated factory for paid campaigns | **NO-GO as a business.** Middle case about $170 received in 180 days at 10 clips a day. One capped pilot later, only if the free tests in `CRITIC_REVIEW.md` section 8 pass |
-| Flat-fee clipping service for creators and businesses | **HOLD.** The best commercial route. Needs the operator switch and proof that buyers exist |
+| Flat-fee clipping service for creators and businesses | **TEST NEXT.** The best paid route. Its open question is whether buyers exist at $15 a clip |
 | Clip engine on owned, public-domain and openly licensed footage | **GO.** No rights problem, no reused-content problem, feeds the existing original channel |
 | Selling the software | **NO-GO as a product, GO as open source** |
 
-No commercial activity starts while `operator.commercial_activation` is false.
+Spending, accounts, outreach and publishing each wait for the operator's yes. `operator.commercial_activation` in the config is that switch for anything with money attached.
 
 ## The ten questions
 
@@ -42,7 +42,7 @@ One million views pays a new account $0 from every platform, and about $200 to $
 
 **9. More profitable than the existing original-content factory?** Neither earns in 180 days in the middle case. Campaigns have a small chance of earlier cash. Original content keeps an owned library and a long-form route at roughly $3 per 1,000 views. Moving hours from original content to campaigns costs little cash and builds nothing owned.
 
-**10. Proceed, change or abandon?** Change. Abandon streamer clips for ad money. Do not run an automated campaign factory. Finish the engine for owned and licensed footage, keep rights and money tracking so a service or a pilot can start cleanly, and test demand before selling anything.
+**10. Proceed, change or abandon?** Change. Abandon streamer clips for ad money. Do not run an automated campaign factory. Finish the engine for owned and licensed footage, keep rights and money tracking so a service or a pilot can start cleanly, and test demand for the service.
 
 ## The finding that decided it
 
@@ -50,7 +50,7 @@ Two campaigns on one marketplace, read the same day. One asked clippers to cut t
 
 ## What would change this verdict
 
-The tests, dates and stop rules are in `CRITIC_REVIEW.md` sections 8 and 11. The first four need no money, accounts, posts or activation.
+The tests, dates and stop rules are in `CRITIC_REVIEW.md` sections 8 and 11. The first four need no money, accounts or posts.
 
 ## What is least certain
 

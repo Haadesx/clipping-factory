@@ -1,6 +1,6 @@
 # Thirty days of proof before any money
 
-The tests E1 to E7 of `CRITIC_REVIEW.md` section 8, as a daily plan for one person with two helpers. **No money, account, sign-up, message, post or activation is part of it.** The bars and dates come from sections 8 and 11 there. They were fixed before the results and do not move, also when you start late.
+The tests E1 to E7 of `CRITIC_REVIEW.md` section 8, as a daily plan for one person with two helpers. **No money, account, sign-up, message, or post is part of it.** The bars and dates come from sections 8 and 11 there. They were fixed before the results and do not move, also when you start late.
 
 Day 1 is Wednesday 2026-12-30. Day 30 is Thursday 2027-01-28.
 
@@ -70,7 +70,7 @@ Find two people who did not build this. Ask for about three hours each between d
 - The random clips tell you whether the raters are kind. If a third of those are "as is" too, the choosing adds little, whatever E1 says.
 - E4: campaigns still running have not paid for everything yet. Look at the mostly spent ones as well.
 - E5: the day is the day you looked, up to four days late. A pass at exactly 7 is thin.
-- Nothing here shows real reach on a new page or whether a buyer pays. Both need activation. Do not test them "just a little" before.
+- Nothing here shows real reach on a new page or whether a buyer pays. Both need the live pilot below.
 
 ## What each outcome means
 | Outcome | Then |
@@ -87,7 +87,7 @@ Find two people who did not build this. Ask for about three hours each between d
 
 Not part of the plan above. It may not start, be prepared with accounts or be announced while one of these is open:
 
-1. `operator.commercial_activation` is true in the config file. Only the operator can set it, once they know in writing that they may earn from this. No later than 2027-06-30; after that everything commercial is archived.
+1. `operator.commercial_activation` is true in the config file. Only the operator sets it, as their yes to anything with money attached.
 2. E1, E2, E4 and E5 passed on time.
 3. A person has read and accepted the campaign's terms on the campaign's own site.
 

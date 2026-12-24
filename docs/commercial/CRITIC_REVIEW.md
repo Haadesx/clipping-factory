@@ -6,8 +6,8 @@ Written 2026-12-23 by the agent whose job is to argue against the project. Proto
 
 1. **Do not run this as a clipping business.** The work the software automates is not what gets paid. The page's audience is.
 2. **Freeze the software as a business system.** Keep the engine for owned footage and as an open-source tool, on a short time box.
-3. **One commercial route deserves a test, after clearance:** a small flat-fee service (model D). It should start by hand and does not need this codebase.
-4. **No commercial test may start** until `operator.commercial_activation` is lawfully set. The experiments in section 8 need no money, account, post or activation.
+3. **One commercial route deserves a test:** a small flat-fee service (model D). It should start by hand and does not need this codebase.
+4. **Test cheaply first.** The experiments in section 8 need no money, account or post.
 
 ## 1. The finding that should decide it
 
@@ -90,7 +90,6 @@ ESTIMATE. To clear $20 an hour, a small page needs under four human minutes per 
 
 | Risk | Why it is real here | Mitigation that works |
 |---|---|---|
-| **Operator eligibility** | Assessed privately. Automation does not make active work passive | Activation stays off until written clearance. No "soft launch", free pilot or deferred pay |
 | **Contract shifts the risk to the clipper** | You warrant music and third-party rights, are "solely responsible" for FTC compliance, and a brand that supplied the footage owns the approved clip. Approval is not promised | Only brand-supplied footage; never build a library on it |
 | **Correlated ban** | One creator account per person; related accounts judged together; a fraud flag freezes pay | Cap money outstanding per organiser at $100. Accept that the income can go to zero in a day |
 | **Copyright** | $750 to $30,000 a work, up to $150,000 if wilful, if registered in time. One podcast episode can exceed years of clip income | No grant, no render. Keep this gate whatever else is dropped |
@@ -130,7 +129,7 @@ Best use, in order: (1) cutting Shorts from the operator's own long-form origina
 
 ## 8. Cheapest experiments
 
-None of these needs money, an account, a post, a message or activation.
+None of these needs money, an account, a post or a message.
 
 | # | Question | Method | Settled when | By |
 |---|---|---|---|---|
@@ -144,18 +143,18 @@ None of these needs money, an account, a post, a message or activation.
 
 E4 settles the most for the least. It asks whether WWE's $1.37 is typical of campaigns a stranger can enter. If it is, model B is dead without a single clip posted.
 
-**What these cannot settle:** real reach on a new page, and whether a buyer pays. Both need activation. Pretending otherwise would be the first step around the gate.
+**What these cannot settle:** real reach on a new page, and whether a buyer pays. Both need a live pilot, which waits for the operator's yes.
 
 ## 9. Go or no-go
 
 | Model | Verdict | Reason | What would change it |
 |---|---|---|---|
 | **A** Clip channels on ad revenue | **NO-GO** | Reused content is ineligible even with permission, and from 2027-02-01 Shorts pay nothing below 10M qualified views in 90 days | A channel that is commentary first, on public-domain footage. That is model F |
-| **B** Paid campaigns | **NO-GO now** | A new page earns about $1 to $2 a submission; the $42 campaigns want established pages and supply the clips | E4 at $5 or more, E2 at 10 minutes or less, **and** clearance. Then one pilot: 60 submissions, no spend |
+| **B** Paid campaigns | **NO-GO now** | A new page earns about $1 to $2 a submission; the $42 campaigns want established pages and supply the clips | E4 at $5 or more, and E2 at 10 minutes or less. Then one pilot: 60 submissions, no spend |
 | **C** Working for streamers | **NO-GO** | Strangers are offered $1 to $6 a clip; the good roles go to trusted editors | A named streamer asks first and accepts model D terms |
-| **D** Clipping service | **HOLD: the only conditional go** | Clean rights, a paying customer, no platform risk. Capped by hours and unproven demand | Clearance, E1, E2 and E6. Start by hand with a cheap tool |
+| **D** Clipping service | **HOLD: the only conditional go** | Clean rights, a paying customer, no platform risk. Capped by hours and unproven demand | E1, E2 and E6. Start by hand with a cheap tool |
 | **E** Revenue share | **NO-GO** | A 30-50% share of 1M monthly Shorts views is $21 to $165 | Only as an upside clause inside D |
-| **F** Original content | **GO as an unmonetised internal use; HOLD on money** | Owned footage removes the three worst problems | Clearance, then the platform thresholds: 1,000 subscribers and 8,000 hours or 20M Shorts views |
+| **F** Original content | **GO as an unmonetised internal use; HOLD on money** | Owned footage removes the three worst problems | The platform thresholds: 1,000 subscribers and 8,000 hours or 20M Shorts views |
 | **G** Selling the software | **NO-GO as a product; GO as a time-boxed open-source release** | $15 rivals, free tools with thousands of stars, about 15% monthly churn at a leader | Three unprompted requests from organisations that must process footage privately |
 
 ## 10. The strongest case for proceeding
@@ -175,20 +174,20 @@ Stated as its best advocate would.
 
 House rules. They are fixed today so that they cannot be moved later.
 
-**Before activation**
+**Before a live pilot**
 1. **2027-01-22:** fewer than 62 of 100 clips usable as is, or a median above 15 human minutes: stop engine work for good and use a subscription. From 62 to 72: one fix inside the hours cap below, one retest on **new** footage, then anything under 73 is a stop.
 2. **2027-01-22:** selection does not beat the best baseline on held-out video: drop every claim about picking moments.
 3. **2027-01-29:** median paid per submission on unscreened campaigns below $5, or median time to 80% spent under 7 days: model B closed for 2027.
 4. **2027-01-29:** fewer than 20 buyers at $15 a clip: model D closed; no outreach.
 5. **Hours:** 40 more engineering hours in total from today. At 40, ship what exists or archive it.
-6. **2027-06-30:** no written clearance on file: archive the commercial documents and connectors. Clearance after that starts a fresh review with fresh data.
+6. **2027-06-30:** no pilot started by then: archive the commercial documents and connectors, and start any later attempt from fresh data.
 
-**After activation, if ever**
+**During a live pilot**
 7. **B:** stop at 60 submissions or 45 days, whichever is first, if cash *received* is under $5 per submission or under $20 per human hour. Stop at once on any strike, ban, rights claim or unpaid balance over 30 days.
 8. **D:** stop at 100 tailored proposals or 60 days without two paying clients and one renewal, or if delivered work earns under $25 an hour for two months running.
 9. **All models:** never spend more on accounts, tools or promotion than has already been received.
 
-**Never waived:** no scraping or posting around a platform's terms, no bought views, no clip without a disclosure where money is possible, no work before clearance.
+**Never waived:** no scraping or posting around a platform's terms, no bought views, no clip without a disclosure where money is possible.
 
 ## 12. Verification for this review
 

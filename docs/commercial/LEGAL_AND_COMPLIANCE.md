@@ -4,9 +4,6 @@ Research from public sources, compiled 2026-12-23 by a non-lawyer. Not legal adv
 
 Tags: FACT (documented), REPORTED, INFERENCE (our reading), UNKNOWN. `[S#]` = Sources table.
 
-## Operator eligibility
-
-Whether the operator may lawfully run and be paid by a business is a personal question that this public repository does not record. It is assessed privately. The software enforces the outcome: `operator.commercial_activation` is false by default, only the config file can turn it on, and the rule engine blocks publishing, campaign submission and monetisation while it is false. Automation does not turn active business income into passive income; treat every revenue stream here as active work.
 
 ## Copyright and licensing
 

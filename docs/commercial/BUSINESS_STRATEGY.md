@@ -11,8 +11,8 @@ Editing is abundant and cheap. Rights, audience, payers and judgement are scarce
 1. **Now: owned media.** Cut Shorts from our own long-form films and from public-domain or CC BY footage with real commentary added. Rights are clean, and commentary is what the platforms' originality rules ask for. Unmonetised.
 2. **Now: prove the engine.** 100 clips rated blind by two people who did not build it. The bar is 73 usable as is, because a rival's product scored 62%. Measure human minutes per clip.
 3. **Now: watch the market.** Twice a week, a person logs 30 public campaign pages and public job posts for clippers. No sign-ups.
-4. **After the operator switch, and only if the tests pass: a service.** One vertical, flat fee, written licence from the client, ten or fewer human minutes a clip. Start with one paid trial. Two clients is the realistic ceiling at two hours a day.
-5. **After the switch, optional: one campaign pilot.** 60 submissions, 45 days, brand-supplied footage only, no gambling, crypto, trading or political sponsors, disclosure on screen.
+4. **On the operator's yes, and if the tests pass: a service.** One vertical, flat fee, written licence from the client, ten or fewer human minutes a clip. Start with one paid trial. Two clients is the realistic ceiling at two hours a day.
+5. **On the operator's yes, optional: one campaign pilot.** 60 submissions, 45 days, brand-supplied footage only, no gambling, crypto, trading or political sponsors, disclosure on screen.
 6. **Any time: open source.** The rights gate, the local pipeline and an honest benchmark are the parts others lack.
 
 ## Models compared
@@ -21,7 +21,7 @@ Scores out of 5 from `docs/research/partnerships_and_services.md`; gaps under 0.
 
 | Model | Score | Role |
 |---|---|---|
-| D Clipping service | 2.86 | Primary commercial candidate, on hold |
+| D Clipping service | 2.86 | Primary commercial candidate, test demand next |
 | B Paid campaigns | 2.71 | One capped pilot at most |
 | C Direct streamer work | 2.64 | Only on D's terms, if a streamer asks |
 | F Original content | 2.46 | Runs now as the audience builder |

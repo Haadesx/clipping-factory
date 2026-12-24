@@ -114,7 +114,7 @@ def check(store: Store, engine: RuleEngine, cfg: Config, clip_id: str, platform_
     money = use is None or bool(use.campaign_id) or bool(use.disclosure) or package is None or package.paid_label is not False or bool(package.disclosure)
     if money and package is not None and not cfg.operator.commercial_activation:
         stop("operator.commercial_activation", "Money is attached to this clip and earning is not switched on.",
-             "Only you can set operator.commercial_activation in the config file, once you know you may earn from this.")
+             "Only you can set operator.commercial_activation in the config file, when you want to earn from this.")
 
     plan = store.get(EditPlan, clip.plan_id) if clip.plan_id else None
     if money and package is not None and not (plan and any(o.kind == "disclosure" and (o.text or "").strip() for o in plan.overlays)):

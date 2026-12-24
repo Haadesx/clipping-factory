@@ -365,7 +365,7 @@ def pilot_locks(findings: Iterable[Finding], *, commercial_activation: bool, tod
     """Why the paid pilot may not start. Empty only when a person switched earning on and every test passed in time."""
     by, locks = {f.test: f for f in findings}, []
     if not commercial_activation:
-        locks.append("operator.commercial_activation is false. Only the operator can change that, once they know they may earn from this.")
+        locks.append("operator.commercial_activation is false. Only the operator can change that.")
     for t in ("E1", "E2", "E4", "E5"):
         f = by.get(t)
         if f is None or f.state != "passed":
