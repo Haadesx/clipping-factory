@@ -1,0 +1,25 @@
+# Written by deploy/install.py. Only needed when an agent cannot start clipfactory-mcp itself. HERMES_INTEGRATION.md
+[Unit]
+Description=Clip factory: the six verbs as an MCP server on 127.0.0.1:8711
+Documentation=file:@PREFIX@/current/HERMES_INTEGRATION.md
+StartLimitIntervalSec=600
+StartLimitBurst=5
+
+[Service]
+Type=exec
+@ACCOUNT@
+ExecStart=@PREFIX@/bin/clipfactory-mcp --http
+Restart=on-failure
+RestartSec=5
+RestartPreventExitStatus=2
+TimeoutStopSec=15
+CPUQuota=100%
+MemoryMax=1G
+TasksMax=128
+OOMScoreAdjust=300
+IPAddressDeny=any
+IPAddressAllow=localhost
+@HARDENING@
+
+[Install]
+WantedBy=@TARGET@

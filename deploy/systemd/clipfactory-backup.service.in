@@ -1,0 +1,13 @@
+# Written by deploy/install.py.
+[Unit]
+Description=Clip factory: check today's database copy, keep a weekly one, pack event files
+
+[Service]
+Type=oneshot
+@ACCOUNT@
+ExecStart=@PREFIX@/bin/clipfactory-maintain
+Nice=15
+IOSchedulingClass=idle
+MemoryMax=1G
+TimeoutStartSec=1800
+@HARDENING@

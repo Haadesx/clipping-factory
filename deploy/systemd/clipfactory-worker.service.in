@@ -1,0 +1,40 @@
+# Written by deploy/install.py. Your changes go into a drop-in: systemctl edit clipfactory-worker
+[Unit]
+Description=Clip factory: the worker
+Documentation=file:@PREFIX@/current/DEPLOYMENT.md
+StartLimitIntervalSec=600
+StartLimitBurst=5
+
+[Service]
+Type=exec
+@ACCOUNT@
+ExecStart=@PREFIX@/bin/clipfactory worker
+Restart=on-failure
+RestartSec=10
+# 2: the config is wrong. 3: another worker has this data directory. Trying again would not help.
+RestartPreventExitStatus=2 3
+# The worker gives its jobs back within about 10 seconds.
+KillMode=mixed
+TimeoutStopSec=40
+
+# Others come first: lowest priority, a ceiling on everything, and first to go when memory runs out.
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7
+CPUWeight=20
+IOWeight=20
+CPUQuota=@CPU_QUOTA@
+MemoryHigh=@MEMORY_HIGH@
+MemoryMax=@MEMORY_MAX@
+MemorySwapMax=1G
+TasksMax=1024
+OOMScoreAdjust=500
+# A job that ran out of memory is one failed job, not the end of the worker.
+OOMPolicy=continue
+
+# The GPU stays reachable (no PrivateDevices), and other programs stay visible (no ProtectProc), because the worker
+# looks whether it may start heavy work.
+@HARDENING@
+
+[Install]
+WantedBy=@TARGET@

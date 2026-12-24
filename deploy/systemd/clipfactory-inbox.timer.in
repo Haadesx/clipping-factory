@@ -1,0 +1,10 @@
+# Written by deploy/install.py. Not enabled by the installer.
+[Unit]
+Description=Clip factory: look into the shared inbox every two minutes
+
+[Timer]
+OnBootSec=3min
+OnUnitInactiveSec=2min
+
+[Install]
+WantedBy=timers.target
