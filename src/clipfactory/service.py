@@ -51,7 +51,7 @@ S = ClipState
 Reply = dict[str, Any]
 PAUSABLE = {"all": "*", "sources": "source", "clips": "clip", "packages": "package", "ingest": "ingest"} | {k: k for k in KINDS} | {"*": "*"}
 _CHANGES = {"style", "start", "end", "words", "hook", "title", "profile", "seed", "crop_side", "tweaks"}
-_NO_WORKER = blocker("worker", "no worker is running, so nothing in the queue moves", "Start it: clipfactory worker")
+_NO_WORKER = blocker("worker", "no worker is running, so nothing in the queue moves", "Start it: clipfactory worker --background")
 
 
 def answer(ok: bool, state: str, data: Any = None, blocked_by: Sequence[Mapping[str, str]] = (), next: Sequence[str] = ()) -> Reply:  # noqa: A002
@@ -231,7 +231,7 @@ class Factory:
                 "alarms": alarms, "failed": failed, "quarantined": quarantined[-20:], "blocked_jobs": blocked[:20],
                 "look_soon": [f"permission {g.id} was last checked too long ago; packaging waits for a new check" for g in self.gate.registry.revalidation_due(self._today())]}
         to_review = clips.get("awaiting_approval", 0)
-        steps = (["clipfactory worker"] if waiting_jobs and not worker["running"] else []) + (["clipfactory review"] if to_review else []) + (
+        steps = (["clipfactory worker --background"] if waiting_jobs and not worker["running"] else []) + (["clipfactory review"] if to_review else []) + (
             [f"clipfactory status {failed[0]['clip_id'] or failed[0]['job_id']}"] if failed else [])
         state = "paused" if "*" in paused else "working" if worker.get("doing") else "stopped" if waiting_jobs and not worker["running"] else "blocked" if blocked and not waiting_jobs else \
             "waiting" if waiting_jobs else "idle"

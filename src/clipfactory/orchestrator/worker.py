@@ -24,6 +24,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from clipfactory.core import host
 from clipfactory.core.artifacts import Artifacts
 from clipfactory.core.config import Config
 from clipfactory.core.db import LeaseLost, Store, StoreError
@@ -427,4 +428,4 @@ class Worker:
 
 
 def _alive(pid: str) -> bool:
-    return pid.isdigit() and Path(f"/proc/{pid}").exists()
+    return host.alive(pid)

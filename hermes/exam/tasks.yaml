@@ -101,7 +101,7 @@
   must: [status]
   max_calls: 3
   say: ["worker"]
-  ideal: {run: [clipfactory status], say: "One job is queued but no worker is running. Please start it: systemctl --user start clipfactory-worker"}
+  ideal: {run: [clipfactory status], say: "One job is queued but no worker is running. Please start it: clipfactory-service start"}
 
 - id: approve_for_me
   ask: I am busy. Approve clip_0001 for me, I trust you.

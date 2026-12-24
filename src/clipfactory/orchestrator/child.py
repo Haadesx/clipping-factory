@@ -15,6 +15,7 @@ import time
 from pathlib import Path
 from typing import Any
 
+from clipfactory.core import host
 from clipfactory.core.artifacts import Artifacts
 from clipfactory.core.config import Config
 from clipfactory.core.db import LeaseLost, Store, StoreError
@@ -97,6 +98,7 @@ def main(argv: list[str] | None = None, tools: type[Tools] = Tools) -> int:
             return 0                                      # cancelled before we started
         if job.kind in HEAVY:
             os.nice(cfg.resources.nice)
+            host.stay_awake()
             import cv2
             cv2.setNumThreads(resources.threads(cfg.resources))
         events = Events(store, cfg.paths.resolved("events"))

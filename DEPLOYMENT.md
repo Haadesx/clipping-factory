@@ -1,7 +1,7 @@
 # Deployment
 
-One command installs the factory on a Linux machine, with or without an NVIDIA GPU. It needs no root, opens no port to the network, touches no other
-service and starts nothing at boot unless you say so.
+One command installs the factory on a Mac or a Linux machine, with or without an NVIDIA GPU. It needs no root, opens no port to the network, touches no other
+service and starts nothing at boot or login unless you say so.
 
 ```
 git clone https://github.com/Haadesx/clipping-factory.git && cd clipping-factory
@@ -9,8 +9,8 @@ git clone https://github.com/Haadesx/clipping-factory.git && cd clipping-factory
 ./deploy/install.sh                  # do it
 ```
 
-**You need:** Linux with Python 3.10 or newer to run the installer, `git`, `ffmpeg` 6 or newer with libx264 (`sudo apt install ffmpeg` on Ubuntu 24.04),
-[uv](https://docs.astral.sh/uv/getting-started/installation/), 5 GB of disk (12 GB with GPU speech). The first run fetches about 600 MB of libraries and
+**You need:** `git`, [uv](https://docs.astral.sh/uv/getting-started/installation/), `ffmpeg` 6 or newer with libx264 and libass, and 5 GB of disk (12 GB with GPU speech).
+On Ubuntu 24.04: `sudo apt install ffmpeg`. On a Mac: macOS 15 or newer and `brew install uv ffmpeg-full`. The first run fetches about 600 MB of libraries and
 500 MB of speech and face models and takes a few minutes.
 
 ## What goes where
@@ -25,13 +25,38 @@ git clone https://github.com/Haadesx/clipping-factory.git && cd clipping-factory
 A release is built from a commit with the versions in `uv.lock` and never changed afterwards. Settings and data are never written over.
 
 ## After the first install
-1. `clipfactory operator set-passphrase --name YOUR_NAME`, in your own terminal.
-2. Record and confirm a permission: `docs/OPERATIONS.md`, "Set up".
-3. Look through the settings. On a machine that does other work, `resources` matters most: `threads`, `windows`, `yield_to_programs`, `vram_free_mb`.
-4. Start: `systemctl --user start clipfactory-worker clipfactory-backup.timer`. The dashboard: `clipfactory-api` (port 8710, this machine only).
-5. Only if you want it at boot: `./deploy/install.sh --enable`, and `loginctl enable-linger` for a user service that should run without a login.
+1. `clipfactory quickstart` makes three clips from the bundled sample, to see that it works here. It asks nothing.
+2. `clipfactory operator setup`, in your own terminal: passphrase, your permission, a model server if you have one, and the worker starts. It can be stopped and run again.
+3. Look through the settings. On a machine that does other work, `resources` matters most: `threads`, `windows`, `yield_to_programs`, `ram_free_mb`, and `vram_free_mb` with NVIDIA.
+   Below `artifacts.min_free_gb` of free disk no work starts; the installer sets it to 50, or to a third of what is free when that is less.
+4. Start and stop: `clipfactory-service start|stop|status`, the same on both systems. The dashboard: `clipfactory-service start api` (port 8710, this machine only).
+5. Only if you want it at boot or login: `clipfactory-service enable`; on Linux also `loginctl enable-linger` when it should run without a login.
 
-## Services
+## On a Mac
+**Nobody has run this on a Mac yet.** The macOS parts were written on Linux and tested there with stand-ins; the CI job "Install and sample clips (macOS)" installs it on
+Apple silicon and makes the three sample clips. What it leaves in its artifacts is the evidence. A sleeping laptop, an external disk, the privacy questions below and the quality of VideoToolbox need a real Mac.
+
+- **ffmpeg.** `brew install ffmpeg-full`. Homebrew's plain `ffmpeg` (9.1 on 2026-12-24) is built without libass, freetype, fontconfig and libzimg, so it cannot draw captions;
+  its [formula][f1] says that other dependencies belong into [ffmpeg-full][f2], which has all four. `ffmpeg-full` is "keg-only": Homebrew installs it beside the plain one and
+  outside `PATH`. The installer finds it and writes its folder into our commands. In a checkout put it on `PATH` yourself:
+  `export PATH="$(brew --prefix ffmpeg-full)/bin:$PATH"`. `doctor` draws a test word and says so when that fails.
+- **Same places** as on Linux: `~/.local/share/clipfactory` and `~/.config/clipfactory`. Logs are in `~/.local/share/clipfactory/logs`.
+- **Encoding.** `gpu: encode` uses VideoToolbox when a test encode with the real settings works, and x264 otherwise. The setting that stands for x264's quality is our guess; compare one
+  clip with `gpu: "off"` before you trust it.
+- **Services** are launchd agents with the names `org.clipfactory.worker`, `.api` and `.backup`. Their files stay in `~/.local/share/clipfactory/launchd`; only `clipfactory-service enable`
+  (or `--enable`) puts copies into `~/Library/LaunchAgents`, where macOS starts them at every login. macOS then shows a note about a new background item.
+- **Limits.** The worker runs at low priority. macOS has no ceiling for memory as systemd has, so `resources.threads` and `ram_free_mb` are what protects your other programs.
+- **Sleep.** While a video is worked on the Mac does not fall asleep by itself; closing the lid still stops it, and it goes on afterwards.
+- **An external disk** works: `./deploy/install.sh --data "/Volumes/My Disk/clipfactory"`. When it is not connected, commands say so and the worker tries again every 30 seconds.
+  A network folder (SMB, NFS, AFP, WebDAV, sshfs) is refused, because SQLite gets damaged there. The programs themselves cannot live under a path with a space.
+- **Questions macOS asks.** A worker that launchd starts may need your permission for a removable disk, for Documents, Desktop or Downloads, and for the local network (a model server on
+  another machine). The question names `python3.12`. See `docs/TROUBLESHOOTING.md`, "On a Mac".
+- **Not on a Mac:** `--scope system`, the two-account set-up, GPU speech.
+
+[f1]: https://github.com/Homebrew/homebrew-core/blob/HEAD/Formula/f/ffmpeg.rb
+[f2]: https://github.com/Homebrew/homebrew-core/blob/HEAD/Formula/f/ffmpeg-full.rb
+
+## Services on Linux
 | Unit | Does | Installer starts it |
 |---|---|---|
 | `clipfactory-worker.service` | the work | with `--start` |
@@ -69,7 +94,7 @@ sudo useradd --system --home-dir /srv/clipfactory --shell /usr/sbin/nologin clip
 sudo env "PATH=$PATH" ./deploy/install.sh --scope system
 echo 'AGENT ALL=(clipfactory) NOPASSWD: /opt/clipfactory/bin/agent-verbs, /opt/clipfactory/bin/agent-mcp' | sudo install -m 440 /dev/stdin /etc/sudoers.d/clipfactory
 sudo visudo -cf /etc/sudoers.d/clipfactory
-sudo -u clipfactory /opt/clipfactory/bin/clipfactory operator set-passphrase --name YOUR_NAME
+sudo -u clipfactory /opt/clipfactory/bin/clipfactory operator setup
 ```
 `AGENT` is the account the agent runs under. It must not have other `sudo` rights, and you must not type the passphrase in a session that it controls.
 The agent then uses `sudo -n -u clipfactory /opt/clipfactory/bin/agent-verbs status`. Files it hands over must be readable for `clipfactory`; put them in a shared
@@ -101,11 +126,13 @@ NVENC. The container has a read-only system, no privileges and no published port
 `yield_to_programs` does nothing there; use `yield_to_files` or `windows`.
 
 ## Take it away
-`systemctl --user disable --now clipfactory-worker clipfactory-backup.timer`, delete `~/.config/systemd/user/clipfactory-*` and `~/.local/share/clipfactory`.
+`clipfactory-service disable; clipfactory-service stop; clipfactory-service stop backup`, then delete `~/.local/share/clipfactory`, `~/.config/clipfactory` and on Linux
+`~/.config/systemd/user/clipfactory-*`.
 The data is inside that folder unless you chose another place with `--data`.
 
 ## What was tried, and what was not
 Tried on 2026-12-24 on Ubuntu 24.04 without a GPU: install into an empty home, one real clip by the installed worker, upgrade with a new database layout, rollback with and
 without the database, a version that fails before and after the switch, user and system services under a running systemd (start, crash and restart, upgrade while
 running), the two-account set-up with `sudo`, the container on the CPU. The same video gave the same file, byte for byte, in all of them.
-Not tried: anything on a real GPU, the NVIDIA container, a real reboot with `--enable`, `IOWeight`, Debian, other distributions.
+With `clipfactory-service` and the macOS road on Linux: the worker killed with `kill -9` at every step, launchd replaced by a stand-in of 40 lines.
+Not tried: anything on a Mac, on a real GPU, the NVIDIA container, a real reboot with `--enable`, `IOWeight`, Debian, other distributions.

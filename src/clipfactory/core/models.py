@@ -161,6 +161,7 @@ class RightsGrant(Stored):
     campaign_id: str | None = None
     territory: list[str] = Field(default_factory=lambda: ["*"])
     third_party_content: str | None = None               # music, gameplay, guests, reacts
+    files: list[str] = Field(default_factory=list)       # sha256 of the only files it covers; empty = whatever is added under it
     restrictions: list[str] = Field(default_factory=list)
     evidence: list[Evidence] = Field(default_factory=list)
     valid_from: date | None = None

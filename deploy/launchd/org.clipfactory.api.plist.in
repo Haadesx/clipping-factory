@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Written by deploy/install.py; changes are lost at the next install. Dashboard and HTTP API, on 127.0.0.1 only. -->
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>org.clipfactory.api</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>@PREFIX@/bin/clipfactory-supervised</string>
+    <string>@PREFIX@/bin/clipfactory-api</string>
+  </array>
+  <key>RunAtLoad</key><true/>
+  <key>KeepAlive</key><dict><key>SuccessfulExit</key><false/></dict>
+  <key>ThrottleInterval</key><integer>10</integer>
+  <key>ExitTimeOut</key><integer>15</integer>
+  <key>ProcessType</key><string>Standard</string>
+  <key>EnvironmentVariables</key><dict><key>LANG</key><string>en_US.UTF-8</string></dict>
+  <key>WorkingDirectory</key><string>@PREFIX@</string>
+  <key>StandardOutPath</key><string>@PREFIX@/logs/api.log</string>
+  <key>StandardErrorPath</key><string>@PREFIX@/logs/api.log</string>
+</dict>
+</plist>

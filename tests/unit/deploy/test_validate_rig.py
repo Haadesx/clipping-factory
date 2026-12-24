@@ -10,6 +10,7 @@ from pathlib import Path
 
 import pytest
 
+pytestmark = pytest.mark.skipif(sys.platform == "darwin", reason="the checks are for a machine with an NVIDIA GPU, and no Mac has one")
 REPO = Path(__file__).resolve().parents[3]
 REAL = subprocess.run(["which", "ffmpeg"], capture_output=True, text=True).stdout.strip()
 

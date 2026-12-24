@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Written by deploy/install.py; changes are lost at the next install. Once a day: check today's copy of the database, keep a weekly one. -->
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>org.clipfactory.backup</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>@PREFIX@/bin/clipfactory-maintain</string>
+  </array>
+  <key>RunAtLoad</key><false/>
+  <!-- A Mac that sleeps at that time does it when it wakes. -->
+  <key>StartCalendarInterval</key><dict><key>Hour</key><integer>5</integer><key>Minute</key><integer>20</integer></dict>
+  <key>ProcessType</key><string>Background</string>
+  <key>LowPriorityIO</key><true/>
+  <key>EnvironmentVariables</key><dict><key>LANG</key><string>en_US.UTF-8</string></dict>
+  <key>WorkingDirectory</key><string>@PREFIX@</string>
+  <key>StandardOutPath</key><string>@PREFIX@/logs/backup.log</string>
+  <key>StandardErrorPath</key><string>@PREFIX@/logs/backup.log</string>
+</dict>
+</plist>

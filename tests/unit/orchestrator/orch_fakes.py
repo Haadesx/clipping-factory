@@ -130,7 +130,7 @@ def misbehave(stage: str) -> None:
         if sys.argv[1] == clips.read_text().strip():
             ctypes.string_at(0)                          # a real segmentation fault
     if how == "hang" and what == stage and not mark.exists():
-        helper = subprocess.Popen(["sleep", "600"], start_new_session=True)
+        helper = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(600)"], start_new_session=True)
         mark.write_text(str(helper.pid))
         time.sleep(600)
     if how == "spin":

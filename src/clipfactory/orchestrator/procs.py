@@ -6,19 +6,21 @@ also members that made a session of their own, and never touches a process that 
 from __future__ import annotations
 
 import contextlib
-import ctypes
 import hashlib
 import os
 import signal
 import time
 from pathlib import Path
 
+from clipfactory.core import host
+from clipfactory.core.host import cpu_seconds, memory_mb
+
 TAG = "CLIPFACTORY_JOB"
-_TICK = os.sysconf("SC_CLK_TCK")
+__all__ = ["TAG", "cpu_seconds", "die_with_parent", "family", "home_id", "kill_family", "memory_mb", "tag"]
 
 
 def home_id(data_dir: Path) -> str:
-    return hashlib.sha256(str(data_dir.resolve()).encode()).hexdigest()[:12]
+    return hashlib.sha256(str(host.true_path(data_dir)).encode()).hexdigest()[:12]
 
 
 def tag(data_dir: Path, job_id: str) -> str:
@@ -27,35 +29,7 @@ def tag(data_dir: Path, job_id: str) -> str:
 
 def family(prefix: str) -> list[int]:
     """Pids whose environment carries a tag that starts with ``prefix``. This process is left out."""
-    want, found = f"{TAG}={prefix}".encode(), []
-    for p in Path("/proc").glob("[0-9]*/environ"):
-        pid = int(p.parent.name)
-        if pid == os.getpid():
-            continue
-        try:
-            if any(v.startswith(want) for v in p.read_bytes().split(b"\0")):
-                found.append(pid)
-        except OSError:
-            continue
-    return found
-
-
-def cpu_seconds(pids: list[int]) -> float:
-    total = 0
-    for pid in pids:
-        with contextlib.suppress(OSError, ValueError, IndexError):
-            f = Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()
-            total += sum(int(x) for x in f[11:15])       # own time and that of children it has waited for
-    return total / _TICK
-
-
-def memory_mb(pids: list[int]) -> int:
-    """Memory in use, with pages that several of them share counted once (PSS)."""
-    total = 0
-    for pid in pids:
-        with contextlib.suppress(OSError, ValueError, IndexError):
-            total += next(int(x.split()[1]) for x in Path(f"/proc/{pid}/smaps_rollup").read_text().splitlines() if x.startswith("Pss:"))
-    return round(total / 1024)
+    return host.tagged(f"{TAG}={prefix}")
 
 
 def kill_family(prefix: str, grace_s: float = 0.0) -> int:
@@ -67,7 +41,7 @@ def kill_family(prefix: str, grace_s: float = 0.0) -> int:
         while time.monotonic() < end and family(prefix):
             time.sleep(0.05)
     for _ in range(40):                                  # again until nobody is left: one may have been starting
-        left = [p for p in family(prefix) if not _zombie(p)]
+        left = [p for p in family(prefix) if not host.zombie(p)]
         if not left:
             break
         _send(left, signal.SIGKILL)
@@ -81,16 +55,7 @@ def _send(pids: list[int], sig: signal.Signals) -> None:
             os.kill(pid, sig)
 
 
-def _zombie(pid: int) -> bool:
-    try:
-        return Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()[0] == "Z"
-    except (OSError, IndexError):
-        return True
-
-
 def die_with_parent(parent: int) -> None:
-    """Ask Linux to kill this process when the worker dies, however it dies."""
-    with contextlib.suppress(OSError, AttributeError):
-        ctypes.CDLL(None, use_errno=True).prctl(1, signal.SIGKILL)   # PR_SET_PDEATHSIG
-    if os.getppid() != parent:                           # it died before we asked
-        os._exit(1)
+    """This process ends when the worker dies, however it dies. Where that is not the kernel's work, its helpers go first."""
+    mine = os.environ.get(TAG)
+    host.die_with_parent(parent, lambda: kill_family(mine) if mine else None)

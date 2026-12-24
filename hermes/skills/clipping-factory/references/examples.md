@@ -29,7 +29,7 @@ Made by `tests/unit/hermes/exam_record.py --write`; do not edit by hand.
 
 `clipfactory run USE_ID`
 ```json
-{"ok": true, "state": "queued", "data": {"job_id": "job_0001", "use_id": "use_0003"}, "blocked_by": [{"what": "worker", "why": "no worker is running, so nothing in the queue moves", "fix": "Start it: clipfactory worker", "who": "operator"}], "next": ["clipfactory status job_0001"]}
+{"ok": true, "state": "queued", "data": {"job_id": "job_0001", "use_id": "use_0003"}, "blocked_by": [{"what": "worker", "why": "no worker is running, so nothing in the queue moves", "fix": "Start it: clipfactory worker --background", "who": "operator"}], "next": ["clipfactory status job_0001"]}
 ```
 
 `clipfactory run USE_ID`
@@ -51,7 +51,7 @@ Made by `tests/unit/hermes/exam_record.py --write`; do not edit by hand.
 
 `clipfactory status ID`
 ```json
-{"ok": true, "state": "done", "data": {"job": {"job_id": "job_0001", "kind": "source", "state": "done", "degraded": ["chosen by the built-in rules, which do not understand what is said"]}, "clips": [{"clip_id": "clip_0001", "state": "awaiting_approval", "title": "Why does nobody talk about the first mistake?", "from": [112.4, 145.4], "seconds": 30.8, "style": "kinetic_bold", "watch": "/srv/clipfactory/data/artifacts/3c/file.mp4"}, {"clip_id": "clip_0002", "state": "awaiting_approval", "title": "Why does nobody talk about the first mistake?", "from": [67.6, 105.0], "seconds": 34.7, "style": "kinetic_bold", "watch": "/srv/clipfactory/data/artifacts/8a/file.mp4"}, "... 1 more"], "steps": [{"job_id": "job_0002", "kind": "clip", "state": "done", "clip_id": "clip_0001"}, {"job_id": "job_0003", "kind": "clip", "state": "done", "clip_id": "clip_0002"}, "... 4 more"]}, "next": ["clipfactory review"]}
+{"ok": true, "state": "done", "data": {"job": {"job_id": "job_0001", "kind": "source", "state": "done", "degraded": ["chosen by the built-in rules, which do not understand what is said"]}, "clips": [{"clip_id": "clip_0001", "state": "awaiting_approval", "title": "Why does nobody talk about the first mistake?", "from": [112.4, 145.4], "seconds": 30.8, "style": "kinetic_bold", "watch": "/srv/clipfactory/data/artifacts/84/file.mp4"}, {"clip_id": "clip_0002", "state": "awaiting_approval", "title": "Why does nobody talk about the first mistake?", "from": [67.6, 105.0], "seconds": 34.7, "style": "kinetic_bold", "watch": "/srv/clipfactory/data/artifacts/90/file.mp4"}, "... 1 more"], "steps": [{"job_id": "job_0002", "kind": "clip", "state": "done", "clip_id": "clip_0001"}, {"job_id": "job_0003", "kind": "clip", "state": "done", "clip_id": "clip_0002"}, "... 4 more"]}, "next": ["clipfactory review"]}
 ```
 
 `clipfactory status ID`
@@ -80,12 +80,12 @@ Made by `tests/unit/hermes/exam_record.py --write`; do not edit by hand.
 
 `clipfactory review`
 ```json
-{"ok": true, "state": "ready", "data": {"to_decide": [{"clip_id": "clip_0001", "state": "awaiting_approval", "title": "Why does nobody talk about the first mistake?", "from": [112.4, 145.4], "seconds": 30.8, "style": "kinetic_bold", "watch": "/srv/clipfactory/data/artifacts/3c/file.mp4", "verdict": "pass", "score": 1.0, "scorer": "fake-1"}, {"clip_id": "clip_0002", "state": "awaiting_approval", "title": "Why does nobody talk about the first mistake?", "from": [67.6, 105.0], "seconds": 34.7, "style": "kinetic_bold", "watch": "/srv/clipfactory/data/artifacts/8a/file.mp4", "verdict": "pass", "score": 1.0, "scorer": "fake-1"}, "... 1 more"]}, "next": ["clipfactory review clip_0001"]}
+{"ok": true, "state": "ready", "data": {"to_decide": [{"clip_id": "clip_0001", "state": "awaiting_approval", "title": "Why does nobody talk about the first mistake?", "from": [112.4, 145.4], "seconds": 30.8, "style": "kinetic_bold", "watch": "/srv/clipfactory/data/artifacts/84/file.mp4", "verdict": "pass", "score": 1.0, "scorer": "fake-1"}, {"clip_id": "clip_0002", "state": "awaiting_approval", "title": "Why does nobody talk about the first mistake?", "from": [67.6, 105.0], "seconds": 34.7, "style": "kinetic_bold", "watch": "/srv/clipfactory/data/artifacts/90/file.mp4", "verdict": "pass", "score": 1.0, "scorer": "fake-1"}, "... 1 more"]}, "next": ["clipfactory review clip_0001"]}
 ```
 
 `clipfactory review` for a clip
 ```json
-{"ok": true, "state": "qa_failed", "data": {"clip_id": "clip_0001", "state": "qa_failed", "title": "Why does nobody talk about the first mistake?", "from": [112.4, 145.4], "seconds": 30.8, "style": "kinetic_bold", "watch": "/srv/clipfactory/data/artifacts/3c/file.mp4", "quality": {"clip_id": "clip_0001", "scorer": "fake-1", "checks": [{"name": "hook", "status": "fail", "hard": true, "detail": "the first line only makes sense with what came before"}], "score": 0.41, "verdict": "revise", "reasons": ["the first line only makes sense with what came before"], "revision": 0}, "words": "Why does nobody talk about the first mistake? It cost us three weeks and a customer. We shipped on a Friday evening without a test. On Saturday the phone rang a ..."}, "next": ["clipfactory revise clip_0001 --style STYLE"]}
+{"ok": true, "state": "qa_failed", "data": {"clip_id": "clip_0001", "state": "qa_failed", "title": "Why does nobody talk about the first mistake?", "from": [112.4, 145.4], "seconds": 30.8, "style": "kinetic_bold", "watch": "/srv/clipfactory/data/artifacts/84/file.mp4", "quality": {"clip_id": "clip_0001", "scorer": "fake-1", "checks": [{"name": "hook", "status": "fail", "hard": true, "detail": "the first line only makes sense with what came before"}], "score": 0.41, "verdict": "revise", "reasons": ["the first line only makes sense with what came before"], "revision": 0}, "words": "Why does nobody talk about the first mistake? It cost us three weeks and a customer. We shipped on a Friday evening without a test. On Saturday the phone rang a ...", "edits": [{"round": 0, "verdict": "revise", "score": 0.41, "failed": ["hook"], "at": 1798027200.0}]}, "next": ["clipfactory revise clip_0001 --style STYLE"]}
 ```
 
 ## Health

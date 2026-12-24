@@ -10,6 +10,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
+from clipfactory.core import host
 from clipfactory.core.models import (
     Campaign,
     Candidate,
@@ -30,6 +31,10 @@ if TYPE_CHECKING:
     from clipfactory.service import Factory
 
 
+INSTALL_FFMPEG = ("brew install ffmpeg-full, then ./deploy/install.sh once more, which finds it (Homebrew's plain ffmpeg has no libass)" if host.MAC
+                  else "Install ffmpeg 6 or newer with libx264, libass and libzimg: sudo apt install ffmpeg")
+
+
 # -------------------------------------------------------------- doctor
 def doctor(f: Factory) -> list[dict[str, str]]:
     """Each line: what, status (good | note | bad), why, and one fix when there is something to fix."""
@@ -42,10 +47,14 @@ def doctor(f: Factory) -> list[dict[str, str]]:
         out.append({"what": what, "status": "good" if ok else "bad" if bad else "note", "why": why} | ({"fix": fix} if not ok else {}))
 
     tools = [t for t in ("ffmpeg", "ffprobe") if not (os.environ.get(f"CLIPFACTORY_{t.upper()}") or shutil.which(t))]
-    say("ffmpeg", not tools, "ffmpeg and ffprobe are installed" if not tools else f"{' and '.join(tools)} not found", "Install ffmpeg 6 or newer.")
+    say("ffmpeg", not tools, "ffmpeg and ffprobe are installed" if not tools else f"{' and '.join(tools)} not found", INSTALL_FFMPEG)
     if not tools:
         x264 = encoders.works("libx264")
-        say("video encoder", x264, "x264 works" if x264 else "ffmpeg cannot encode with x264", "Install an ffmpeg that has libx264.")
+        say("video encoder", x264, "x264 works" if x264 else "ffmpeg cannot encode with x264", INSTALL_FFMPEG)
+        mute = encoders.captions_problem(root() / "assets/fonts/anton/Anton-Regular.ttf", "Anton")
+        say("captions", not mute, mute or "ffmpeg draws captions in our own fonts", INSTALL_FFMPEG)
+        if "zscale" not in encoders.filters():
+            say("HDR video", False, "this ffmpeg cannot convert HDR footage, which phones often record", INSTALL_FFMPEG, bad=False)
         name, why = resources.pick_encoder(f.cfg.resources)
         say("gpu", True, f"clips are encoded with {name}: {why}")
     lock = json.loads((root() / "config" / "models.lock.json").read_text(encoding="utf-8"))["models"]
@@ -64,10 +73,10 @@ def doctor(f: Factory) -> list[dict[str, str]]:
     broken = Provenance(f.store).chain.verify()
     say("provenance", not broken, "every clip can be traced to its source" if not broken else broken[0], "Restore the newest backup; someone changed the record.")
     running = is_running(f.cfg)
-    say("worker", running, "a worker is running" if running else "no worker is running", "Start it: clipfactory worker", bad=False)
+    say("worker", running, "a worker is running" if running else "no worker is running", "Start it: clipfactory worker --background", bad=False)
     weak = f.authority.weaknesses()
     say("approval", not weak, "the approval file is out of this account's reach" if not weak else "; ".join(weak),
-        "At a terminal: clipfactory operator set-passphrase --name YOUR_NAME" if not f.authority.is_set else "Use separate accounts: docs/OPERATIONS.md, 'Who can approve'.", bad=False)
+        "At a terminal: clipfactory operator setup" if not f.authority.is_set else "Use separate accounts: docs/OPERATIONS.md, 'Who can approve'.", bad=False)
     open_grants = [g.id for g in f.gate.registry.needs_confirmation()]
     say("permissions", not open_grants, "every permission was read by a person" if not open_grants else f"nobody has confirmed: {', '.join(open_grants[:8])}",
         f"Read the proof, then: clipfactory operator confirm {' '.join(open_grants[:8])}", bad=False)
@@ -80,7 +89,7 @@ def doctor(f: Factory) -> list[dict[str, str]]:
         f"{lacking[0]['alias']}: {lacking[0]['why']}" if lacking else "", bad=False)
     copies = sorted(f.cfg.paths.resolved("backups").glob("clipfactory-*.db"))
     say("backup", bool(copies) or not f.store.schema_version, f"the newest copy of the database is {copies[-1].name}" if copies else "there is no copy of the database yet",
-        "The worker makes one a day: clipfactory worker", bad=False)
+        "The worker makes one a day: clipfactory worker --background", bad=False)
     say("publishing", True, "publishing is " + ("on in the config; it still needs an approved clip" if f.cfg.publishing.enabled else "off"))
     return out
 

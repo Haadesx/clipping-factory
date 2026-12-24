@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Any
 
 from clipfactory.analytics.metrics import latest
+from clipfactory.core import host
 from clipfactory.core.artifacts import ArtifactError
 from clipfactory.core.models import (
     Campaign,
@@ -80,7 +81,7 @@ def worker_signs(f: Factory) -> dict[str, Any]:
         age = max(0.0, time.time() - seen["at"])
     except (OSError, ValueError, KeyError):
         return {"running": False, "doing": [], "waiting": None}
-    if age > 30 or not Path(f"/proc/{seen.get('pid')}").exists():
+    if age > 30 or not host.alive(seen.get('pid')):
         return {"running": False, "doing": [], "waiting": None}
     return {"running": True, "doing": seen["doing"], "waiting": seen.get("waiting"), "fix": seen.get("fix"), "age_s": round(age)}
 

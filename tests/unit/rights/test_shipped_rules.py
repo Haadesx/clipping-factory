@@ -15,6 +15,8 @@ CASES = [
     ("rights.grant.missing", "ingest", "block", dict(grant=None)),
     ("rights.grant.wrong_source", "ingest", "block", dict(source=source(creator_id="other"))),
     ("rights.grant.wrong_source", "render", "block", dict(use=use(grant_id="g2"))),
+    ("rights.grant.other_file", "ingest", "block", dict(grant=grant(files=["b" * 64]))),
+    ("rights.grant.other_file", "publish", "block", dict(grant=grant(files=["b" * 64]))),
     ("rights.use.wrong_campaign", "render", "block", dict(use=use(campaign_id="k2"))),
     ("rights.use.wrong_campaign", "publish", "block", dict(use=use(campaign_id=None))),
     ("rights.use.wrong_campaign", "publish", "block", dict(use=use(), campaign=None)),
@@ -110,6 +112,10 @@ def test_each_rule_fires(engine, rule, action, outcome, change):
     d = engine.decide(action, good(**change))
     assert rule in ids(d), d
     assert d.outcome == outcome, d
+
+
+def test_a_permission_for_one_file_covers_that_file(engine):
+    assert engine.decide("render", good(grant=grant(files=["a" * 64]))).outcome == "allow"
 
 
 def test_every_shipped_rule_has_a_case(engine):

@@ -20,6 +20,7 @@ import time
 from datetime import UTC, datetime
 from pathlib import Path
 
+from clipfactory.core import host
 from clipfactory.core.config import Config, ConfigError
 from clipfactory.core.db import Store
 from clipfactory.orchestrator.worker import lock
@@ -85,6 +86,15 @@ def care(cfg: Config, *, days: int = 14, weeks: int = 8, zip_after: int = 7, dro
             os.replace(tmp, f"{f}.gz")
             f.unlink()
             said.append(f"packed {f.name}")
+    for f in Path(os.environ["CLIPFACTORY_LOGS"]).glob("*.log") if os.environ.get("CLIPFACTORY_LOGS") else ():
+        if f.stat().st_size > 20_000_000:                # nobody else limits these; journald does it for its own
+            with f.open("r+b") as log:
+                log.seek(-1_000_000, os.SEEK_END)
+                end = log.read()
+                log.seek(0)
+                log.write(end)
+                log.truncate()
+            said.append(f"shortened {f.name}")
     return said
 
 
@@ -95,13 +105,13 @@ def restore(cfg: Config, copy: Path) -> list[str]:
     db = cfg.paths.resolved("db")
     fd = lock(cfg)
     if fd is None:
-        raise SystemExit("Stopped: a worker is running. Stop it first: systemctl --user stop clipfactory-worker")
+        raise SystemExit("Stopped: a worker is running. Stop it first: clipfactory-service stop")
     try:
         said = []
         new = db.with_name(f".{db.name}.new")
         shutil.copyfile(copy, new)
         with new.open("rb") as f:
-            os.fsync(f.fileno())
+            host.fsync(f.fileno())
         if db.is_file():
             aside = db.with_name(f"{db.name}.before-restore-{time.strftime('%Y%m%dT%H%M%S')}")
             for end in ("", "-wal", "-shm"):

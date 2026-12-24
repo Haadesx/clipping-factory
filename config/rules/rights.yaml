@@ -15,6 +15,7 @@ labels:
   grant.allows_editing: whether the permission lets us edit the footage
   grant.third_party_content: whether the footage contains other people's music, video or guests
   grant.campaign_id: which campaign the permission belongs to
+  grant.files: which exact files the permission covers
   derived.commercial: whether money is attached to this clip
 
 rules:
@@ -80,6 +81,18 @@ rules:
     when: "known(grant) and known(source) and (source.creator_id != grant.creator_id or (known(use) and (use.source_id != source.id or (known(use.grant_id) and use.grant_id != grant.id))))"
     reason: "Permission {grant.id} was given for a different creator or file than this one."
     fix: "Attach the permission that covers this exact creator and file."
+    fix_by: operator
+    basis: house_rule
+    effective_from: 2026-12-23
+
+  - id: rights.grant.other_file
+    title: Permission is for one exact file
+    scope: rights
+    effect: block
+    actions: *all
+    when: "known(grant) and len(grant.files) > 0 and known(source) and not (source.sha256 in grant.files)"
+    reason: "Permission {grant.id} covers one exact file, and this is a different one."
+    fix: "Use the permission that covers this file."
     fix_by: operator
     basis: house_rule
     effective_from: 2026-12-23

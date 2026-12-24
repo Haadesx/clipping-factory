@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Any
 
 from ..core.db import Store, fsync_dir
+from ..core.host import fsync
 from ..core.ids import sha256_file
 from ..core.models import Clip, PublishPackage
 from .gate import Blocker, Passed
@@ -55,7 +56,7 @@ def write_bundle(store: Store, passed: Passed, package: PublishPackage, spec: Pl
         (tmp / "CHECKLIST.md").write_text(checklist(package, spec, questions or [], missing), encoding="utf-8")
         for f in tmp.iterdir():
             fd = os.open(f, os.O_RDONLY)
-            os.fsync(fd)
+            fsync(fd)
             os.close(fd)
         old = final.with_name(f".{spec.id}.{secrets.token_hex(4)}.old")
         if final.exists():

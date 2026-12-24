@@ -269,7 +269,7 @@ def test_encoder_probe_falls_back(monkeypatch):
     e = encoders.choose("hevc_nvenc")
     assert e.name == "libx264" and "fell back" in e.note
     monkeypatch.setattr(encoders, "works", lambda n, f="ffmpeg": True)
-    assert encoders.choose("auto").name == "h264_nvenc"
+    assert encoders.choose("auto").name == encoders.HARDWARE
     for n in encoders.KNOWN:
         a = encoders.args(n, fps=30, max_kbps=12000)
         assert a[a.index("-maxrate") + 1] == "12000k" and a[a.index("-g") + 1] == "60"

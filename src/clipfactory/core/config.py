@@ -265,7 +265,7 @@ class ResourcesConfig(C):
     threads: int = Field(0, ge=0, le=256, description="most threads one job may use; 0 = half of the cores")
     light_jobs: int = Field(2, ge=1, le=16, description="small jobs beside the one heavy job")
     nice: int = Field(10, ge=0, le=19)
-    gpu: Literal["off", "encode", "all"] = Field("encode", description="off; encode: NVENC only, when it works and there is room; all: speech and vision too")
+    gpu: Literal["off", "encode", "all"] = Field("encode", description="off; encode: NVENC, on a Mac VideoToolbox, when it works and there is room; all: speech and vision too (NVIDIA)")
     vram_free_mb: int = Field(1500, ge=0, description="leave the GPU alone when less than this is free")
     gpu_max_busy: int = Field(80, ge=0, le=100, description="leave the GPU alone when others keep it busier than this, in percent")
     ram_free_mb: int = Field(2000, ge=0, description="start no heavy job with less memory available")

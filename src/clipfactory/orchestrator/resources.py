@@ -1,21 +1,21 @@
 """What the machine can spare right now.
 
-Everything here only looks: /proc, nvidia-smi, a file or a program name. Nothing is stopped, started or swapped.
+Everything here only looks: at the system, nvidia-smi, a file or a program name. Nothing is stopped, started or swapped.
 """
 from __future__ import annotations
 
-import os
 import shutil
 import subprocess
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
-from pathlib import Path
 
+from clipfactory.core import host
 from clipfactory.core.config import Config, ResourcesConfig
 
 MB, GB = 1_000_000, 1_000_000_000
+ram_free_mb = host.ram_free_mb
 
 
 @dataclass(frozen=True)
@@ -39,7 +39,7 @@ class Verdict:
 
 
 def threads(cfg: ResourcesConfig) -> int:
-    cores = len(os.sched_getaffinity(0))
+    cores = host.cores()
     return min(cfg.threads, cores) if cfg.threads else max(1, cores // 2)
 
 
@@ -72,10 +72,15 @@ def gpu_room(cfg: ResourcesConfig, look: Callable[[], list[Gpu]] = gpus) -> tupl
     return True, "there is room on the GPU"
 
 
-def pick_encoder(cfg: ResourcesConfig, *, look: Callable[[], list[Gpu]] = gpus, works: Callable[[str], bool] | None = None) -> tuple[str, str]:
-    """(encoder, why). NVENC only when it is allowed, there is room, and a real test encode succeeds."""
+def pick_encoder(cfg: ResourcesConfig, *, look: Callable[[], list[Gpu]] = gpus, works: Callable[[str], bool] | None = None, mac: bool = host.MAC) -> tuple[str, str]:
+    """(encoder, why). NVENC only when it is allowed, there is room, and a real test encode succeeds. On a Mac VideoToolbox by
+    the same rules; its memory is the machine's, so there is no room to ask about."""
     if cfg.gpu == "off":
         return "libx264", "the GPU is switched off for this factory"
+    if mac:
+        if works is None:
+            from clipfactory.media.encoders import works
+        return ("h264_videotoolbox", "Apple's video hardware passed a test encode") if works("h264_videotoolbox") else ("libx264", "the VideoToolbox test encode failed")
     room, why = gpu_room(cfg, look)
     if not room:
         return "libx264", why
@@ -96,42 +101,14 @@ def in_window(windows: list[str], now: datetime) -> bool:
     return False
 
 
-def ram_free_mb() -> int | None:
-    try:
-        for line in Path("/proc/meminfo").read_text().splitlines():
-            if line.startswith("MemAvailable:"):
-                return int(line.split()[1]) // 1000
-    except OSError:
-        pass
-    return None
-
-
-def _ticks() -> tuple[int, int] | None:
-    try:
-        n = [int(x) for x in Path("/proc/stat").read_text().split("\n", 1)[0].split()[1:9]]
-    except (OSError, ValueError):
-        return None
-    return sum(n), n[3] + n[4]
-
-
 def cpu_busy(seconds: float = 0.5) -> int | None:
     """Percent busy over a short look."""
-    a = _ticks()
+    a = host.cpu_ticks()
     time.sleep(seconds)
-    b = _ticks()
+    b = host.cpu_ticks()
     if not a or not b or b[0] == a[0]:
         return None
     return round(100 * (1 - (b[1] - a[1]) / (b[0] - a[0])))
-
-
-def programs() -> set[str]:
-    names = set()
-    for p in Path("/proc").glob("[0-9]*/comm"):
-        try:
-            names.add(p.read_text().strip())
-        except OSError:
-            continue
-    return names
 
 
 def disk_need(source_bytes: int, duration_s: float) -> int:
@@ -153,7 +130,7 @@ class Policy:
     """May a heavy job start now? Asked before each one, while none of ours is running."""
 
     def __init__(self, cfg: Config, *, local_now: Callable[[], datetime] = lambda: datetime.now().astimezone(), monotonic: Callable[[], float] = time.monotonic,
-                 busy: Callable[[], int | None] = cpu_busy, ram: Callable[[], int | None] = ram_free_mb, running: Callable[[], set[str]] = programs) -> None:
+                 busy: Callable[[], int | None] = cpu_busy, ram: Callable[[], int | None] = ram_free_mb, running: Callable[[], set[str]] = host.programs) -> None:
         self.cfg, self.r = cfg, cfg.resources
         self.local_now, self.monotonic, self.busy, self.ram, self.running = local_now, monotonic, busy, ram, running
         self._waiting_since: float | None = None
