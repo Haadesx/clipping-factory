@@ -1,0 +1,16 @@
+{
+ "request": {
+  "task": "select_moments",
+  "model": "dev-strong-baseline",
+  "about": "game_lantern_run, window 4: lines 143-202"
+ },
+ "result": {
+  "text": "{\"picks\": [{\"hook_sid\": 159, \"payoff_sid\": 169, \"end_sid\": 173, \"needs_context\": \"no\", \"kind\": \"win_or_fail\", \"strength\": 5, \"flags\": [], \"title\": \"One flame left against the big moth\", \"why\": \"One hit from losing, three from winning, and it is won inside the clip.\"}, {\"hook_sid\": 183, \"payoff_sid\": 193, \"end_sid\": 194, \"needs_context\": \"no\", \"kind\": \"disagreement\", \"strength\": 3, \"flags\": [], \"title\": \"That win doesn't count\", \"why\": \"A friend objects with a fair point and it is settled by changing the title.\"}]}",
+  "reasoning": "",
+  "reported_model": "dev-strong-baseline",
+  "prompt_tokens": null,
+  "cached_tokens": 0,
+  "completion_tokens": null,
+  "finish_reason": null
+ }
+}

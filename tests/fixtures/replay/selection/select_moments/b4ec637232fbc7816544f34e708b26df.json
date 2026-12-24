@@ -1,0 +1,16 @@
+{
+ "request": {
+  "task": "select_moments",
+  "model": "dev-strong-baseline",
+  "about": "talk_numbers, window 0: lines 0-59"
+ },
+ "result": {
+  "text": "{\"picks\": [{\"hook_sid\": 24, \"payoff_sid\": 32, \"end_sid\": 32, \"needs_context\": \"no\", \"kind\": \"surprise\", \"strength\": 4, \"flags\": [], \"title\": \"A computer cannot add 0.1 and 0.2\", \"why\": \"A simple sum goes wrong on screen and the reason is clear in one comparison.\"}, {\"hook_sid\": 40, \"payoff_sid\": 42, \"end_sid\": 43, \"needs_context\": \"no\", \"kind\": \"surprise\", \"strength\": 3, \"flags\": [], \"title\": \"Is floating point broken?\", \"why\": \"States the common complaint, then takes it apart. The turn has to stay in.\"}]}",
+  "reasoning": "",
+  "reported_model": "dev-strong-baseline",
+  "prompt_tokens": null,
+  "cached_tokens": 0,
+  "completion_tokens": null,
+  "finish_reason": null
+ }
+}

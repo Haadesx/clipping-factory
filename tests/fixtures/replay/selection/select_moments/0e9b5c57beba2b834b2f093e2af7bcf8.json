@@ -1,0 +1,16 @@
+{
+ "request": {
+  "task": "select_moments",
+  "model": "dev-strong-baseline",
+  "about": "talk_calendar, window 1: lines 43-102"
+ },
+ "result": {
+  "text": "{\"picks\": [{\"hook_sid\": 81, \"payoff_sid\": 91, \"end_sid\": 93, \"needs_context\": \"no\", \"kind\": \"surprise\", \"strength\": 4, \"flags\": [], \"title\": \"Why January is cold (not the distance)\", \"why\": \"Asks the room, breaks the usual answer with Australia on the beach, and gives the real one in one image.\"}, {\"hook_sid\": 60, \"payoff_sid\": 66, \"end_sid\": 68, \"needs_context\": \"no\", \"kind\": \"surprise\", \"strength\": 4, \"flags\": [], \"title\": \"The riot over eleven missing days\", \"why\": \"Tells the famous riot and then that it never happened. Only fair with the second half in.\"}]}",
+  "reasoning": "",
+  "reported_model": "dev-strong-baseline",
+  "prompt_tokens": null,
+  "cached_tokens": 0,
+  "completion_tokens": null,
+  "finish_reason": null
+ }
+}

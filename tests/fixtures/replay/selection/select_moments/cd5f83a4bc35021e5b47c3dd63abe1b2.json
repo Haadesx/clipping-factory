@@ -1,0 +1,16 @@
+{
+ "request": {
+  "task": "select_moments",
+  "model": "dev-strong-baseline",
+  "about": "game_lantern_run, window 5: lines 174-207"
+ },
+ "result": {
+  "text": "{\"picks\": [{\"hook_sid\": 183, \"payoff_sid\": 193, \"end_sid\": 194, \"needs_context\": \"no\", \"kind\": \"disagreement\", \"strength\": 3, \"flags\": [], \"title\": \"That win doesn't count\", \"why\": \"The objection is explained in the clip and the title change settles it.\"}]}",
+  "reasoning": "",
+  "reported_model": "dev-strong-baseline",
+  "prompt_tokens": null,
+  "cached_tokens": 0,
+  "completion_tokens": null,
+  "finish_reason": null
+ }
+}

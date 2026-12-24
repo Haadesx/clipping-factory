@@ -1,0 +1,16 @@
+{
+ "request": {
+  "task": "select_moments",
+  "model": "dev-strong-baseline",
+  "about": "game_orbit_salvage, window 0: lines 0-59"
+ },
+ "result": {
+  "text": "{\"picks\": [{\"hook_sid\": 20, \"payoff_sid\": 24, \"end_sid\": 28, \"needs_context\": \"no\", \"kind\": \"humor\", \"strength\": 4, \"flags\": [], \"title\": \"Recognised in public for the first time\", \"why\": \"A clear set-up, a deflating line from a twelve-year-old, and a second joke that tops it.\"}, {\"hook_sid\": 51, \"payoff_sid\": 56, \"end_sid\": 58, \"needs_context\": \"no\", \"kind\": \"useful\", \"strength\": 4, \"flags\": [], \"title\": \"I got better when I stopped shooting\", \"why\": \"A claim that sounds wrong, shown on screen, and closed with a rule in four words.\"}]}",
+  "reasoning": "",
+  "reported_model": "dev-strong-baseline",
+  "prompt_tokens": null,
+  "cached_tokens": 0,
+  "completion_tokens": null,
+  "finish_reason": null
+ }
+}

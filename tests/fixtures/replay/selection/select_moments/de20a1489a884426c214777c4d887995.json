@@ -1,0 +1,16 @@
+{
+ "request": {
+  "task": "select_moments",
+  "model": "dev-strong-baseline",
+  "about": "pod_side_door, window 0: lines 0-59"
+ },
+ "result": {
+  "text": "{\"picks\": [{\"hook_sid\": 40, \"payoff_sid\": 48, \"end_sid\": 51, \"needs_context\": \"no\", \"kind\": \"surprise\", \"strength\": 5, \"flags\": [], \"title\": \"The most dangerous thing in your living room\", \"why\": \"A claim nobody expects, then the number that explains it: 18 tons of pull inside a piano.\"}]}",
+  "reasoning": "",
+  "reported_model": "dev-strong-baseline",
+  "prompt_tokens": null,
+  "cached_tokens": 0,
+  "completion_tokens": null,
+  "finish_reason": null
+ }
+}

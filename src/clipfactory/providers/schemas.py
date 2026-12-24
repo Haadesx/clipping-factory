@@ -50,6 +50,55 @@ class Moments(Out):
     moments: list[Moment] = Field(description="best first; empty when nothing is worth watching")
 
 
+class SelectIn(In):
+    source_title: str
+    niche: str | None = None
+    lines: str = Field(description="'[number] m:ss speaker: text {what a sound detector guessed}', one sentence a line")
+    sentence_ids: list[int]
+    min_s: float
+    max_s: float
+    max_items: int = 4
+
+
+class Pick(Out):
+    """Only pointers, closed choices and short text: the code owns every time."""
+    hook_sid: int = Field(description="number of the line the clip opens on")
+    payoff_sid: int = Field(description="number of the line that delivers what the opening promised")
+    end_sid: int = Field(description="number of the last line of the clip: the payoff, or a short reaction right after it")
+    needs_context: Literal["no", "earlier", "later"] = Field(
+        description="no: a stranger follows it. earlier: it rests on something said before hook_sid. later: a line after end_sid corrects it or changes its meaning")
+    kind: Literal["surprise", "humor", "emotion", "useful", "disagreement", "win_or_fail", "other"]
+    strength: int = Field(ge=1, le=5, description="5: people would send it to a friend. 3: fine. 1: filler")
+    flags: list[Literal["advert", "accuses_private_person", "medical_claim", "financial_claim", "private_details", "minor", "sexual", "hate",
+                        "self_harm"]] = Field(default_factory=list)
+    title: str = Field(max_length=90)
+    why: str = Field(max_length=240)
+
+
+class Picks(Out):
+    picks: list[Pick] = Field(description="best first; [] when no line in the text earns a clip")
+
+
+class CompareIn(In):
+    niche: str | None = None
+    before_a: str = ""
+    clip_a: str
+    after_a: str = ""
+    before_b: str = ""
+    clip_b: str
+    after_b: str = ""
+
+
+ClipProblem = Literal["none", "needs_earlier", "misleading_alone", "no_payoff", "advert", "accuses_private_person"]
+
+
+class Comparison(Out):
+    problem_a: ClipProblem
+    problem_b: ClipProblem
+    winner: Literal["A", "B", "tie"]
+    why: str = Field(max_length=200)
+
+
 class JudgeIn(In):
     transcript: str
     context_before: str = ""

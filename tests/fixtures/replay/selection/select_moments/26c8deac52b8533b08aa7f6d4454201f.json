@@ -1,0 +1,16 @@
+{
+ "request": {
+  "task": "select_moments",
+  "model": "dev-strong-baseline",
+  "about": "game_lantern_run, window 0: lines 0-59"
+ },
+ "result": {
+  "text": "{\"picks\": [{\"hook_sid\": 38, \"payoff_sid\": 45, \"end_sid\": 50, \"needs_context\": \"no\", \"kind\": \"useful\", \"strength\": 4, \"flags\": [], \"title\": \"You're looking at the wrong thing\", \"why\": \"Names a common mistake, gives the fix in one line, shows it working and closes on a joke.\"}]}",
+  "reasoning": "",
+  "reported_model": "dev-strong-baseline",
+  "prompt_tokens": null,
+  "cached_tokens": 0,
+  "completion_tokens": null,
+  "finish_reason": null
+ }
+}

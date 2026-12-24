@@ -1,0 +1,16 @@
+{
+ "request": {
+  "task": "select_moments",
+  "model": "dev-strong-baseline",
+  "about": "talk_calendar, window 0: lines 0-59"
+ },
+ "result": {
+  "text": "{\"picks\": [{\"hook_sid\": 37, \"payoff_sid\": 44, \"end_sid\": 44, \"needs_context\": \"no\", \"kind\": \"surprise\", \"strength\": 5, \"flags\": [], \"title\": \"They went to bed on the 4th and woke up on the 15th\", \"why\": \"Ten days that do not exist, and the reason: it was easier to delete days than to move the sky.\"}]}",
+  "reasoning": "",
+  "reported_model": "dev-strong-baseline",
+  "prompt_tokens": null,
+  "cached_tokens": 0,
+  "completion_tokens": null,
+  "finish_reason": null
+ }
+}

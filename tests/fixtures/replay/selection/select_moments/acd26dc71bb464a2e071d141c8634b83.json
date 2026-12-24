@@ -1,0 +1,16 @@
+{
+ "request": {
+  "task": "select_moments",
+  "model": "dev-strong-baseline",
+  "about": "pod_late_checkout, window 1: lines 40-99"
+ },
+ "result": {
+  "text": "{\"picks\": [{\"hook_sid\": 74, \"payoff_sid\": 83, \"end_sid\": 88, \"needs_context\": \"no\", \"kind\": \"humor\", \"strength\": 5, \"flags\": [], \"title\": \"I baked a wooden spoon into a loaf\", \"why\": \"A silly fact, a calm customer, and a perfect line: that's four pounds extra.\"}]}",
+  "reasoning": "",
+  "reported_model": "dev-strong-baseline",
+  "prompt_tokens": null,
+  "cached_tokens": 0,
+  "completion_tokens": null,
+  "finish_reason": null
+ }
+}

@@ -1,0 +1,16 @@
+{
+ "request": {
+  "task": "select_moments",
+  "model": "dev-strong-baseline",
+  "about": "pod_side_door, window 4: lines 156-206"
+ },
+ "result": {
+  "text": "{\"picks\": [{\"hook_sid\": 171, \"payoff_sid\": 183, \"end_sid\": 184, \"needs_context\": \"no\", \"kind\": \"disagreement\", \"strength\": 4, \"flags\": [], \"title\": \"Should kids be made to finish?\", \"why\": \"Two sides, a question that catches her out, and a closing line that settles it.\"}, {\"hook_sid\": 162, \"payoff_sid\": 168, \"end_sid\": 170, \"needs_context\": \"no\", \"kind\": \"surprise\", \"strength\": 3, \"flags\": [], \"title\": \"Quit the teacher, not the piano\", \"why\": \"Shocks, then corrects itself inside the clip.\"}]}",
+  "reasoning": "",
+  "reported_model": "dev-strong-baseline",
+  "prompt_tokens": null,
+  "cached_tokens": 0,
+  "completion_tokens": null,
+  "finish_reason": null
+ }
+}

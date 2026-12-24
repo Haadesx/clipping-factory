@@ -11,7 +11,7 @@ tasks:
 
   propose_moments:
     version: 1
-    description: Find complete moments in one window of a transcript.
+    description: Older form of select_moments, kept for its callers' tests. Nothing in intelligence/ asks it.
     input: ProposeIn
     output: Moments
     capabilities: [json]
@@ -38,6 +38,80 @@ tasks:
       Length wanted: {{ min_s }} to {{ max_s }} seconds. At most {{ max_items }} moments, best first.
       Refer to lines by the number in square brackets.
       {{ data: window }}
+
+  select_moments:
+    version: 1
+    description: Point at complete moments in one window of numbered sentences. The code turns the numbers into times.
+    input: SelectIn
+    output: Picks
+    capabilities: [json]
+    context_limit: 12000
+    max_output: 1500
+    temperature: 0.2
+    thinking: disabled
+    timeout_s: 180
+    retries: 1
+    max_cost_usd: 0.02
+    daily_cost_usd: 0.50
+    quality: {min_eval: 0.55}          # what the deterministic selector scores on dev; below it, asking is a loss
+    validators:
+      - {name: "clipfactory.intelligence.checks:known_sentences"}
+      - {name: count_at_most, args: {field: picks, limit_from: max_items}}
+    system: |
+      You choose moments from a long recording for short vertical videos. The viewer sees only the moment and knows
+      nothing that came before it. Choose one only when all of this holds:
+      1. hook_sid is a line a stranger understands and wants the answer to: a claim, a question, a problem, the start of a story.
+      2. payoff_sid delivers it: the answer, the result, the turn, the punchline, the step to take. No payoff, no moment.
+      3. Everything needed to follow it lies between hook_sid and end_sid.
+      4. end_sid is the payoff itself or a short reaction right after it, never the start of the next subject.
+      Leave out: loud excitement with no result, a promise that is kept later or never, a joke that rests on an earlier
+      story, adverts, greetings, and a claim that the speaker takes back later, unless the taking back is inside.
+      Say so in needs_context when you are unsure about 3. Words in {curly brackets} are guesses by a sound detector.
+      Many windows hold one moment or none. {"picks": []} is a good answer.
+    user: |
+      Recording: {{ data: source_title }}
+      Niche: {{ niche }}
+      Length from hook to end: {{ min_s }} to {{ max_s }} seconds; each line begins with the time it starts at.
+      At most {{ max_items }} moments, best first. Answer with the line numbers in square brackets, never with times.
+      {{ data: lines }}
+
+  compare_moments:
+    version: 1
+    description: Which of two moments of one recording is the better short clip. Asked twice, with the order swapped.
+    input: CompareIn
+    output: Comparison
+    capabilities: [json]
+    context_limit: 6000
+    max_output: 300
+    temperature: 0.0
+    thinking: disabled
+    timeout_s: 60
+    retries: 1
+    max_cost_usd: 0.005
+    daily_cost_usd: 0.50
+    quality: {min_eval: 0.6}           # share of pairs ordered like the labels; a coin gets 0.5
+    system: |
+      You compare two short clips cut from one long recording. The viewer sees only the clip and knows nothing else.
+      The better clip opens on something a stranger wants to know, delivers it before it ends, and makes sense alone.
+      Loud or excited is not better by itself. First name each clip's worst problem:
+      needs_earlier: it cannot be followed without what came before. misleading_alone: what follows the clip corrects it or
+      changes its meaning. no_payoff: it promises and does not deliver. advert, accuses_private_person: as they say.
+      none: it works. A clip with a problem loses to a clip without one. Answer "tie" only when you cannot choose.
+    user: |
+      Niche: {{ niche }}
+      Before clip A, not in the clip:
+      {{ data: before_a }}
+      Clip A:
+      {{ data: clip_a }}
+      After clip A, not in the clip:
+      {{ data: after_a }}
+
+      Before clip B, not in the clip:
+      {{ data: before_b }}
+      Clip B:
+      {{ data: clip_b }}
+      After clip B, not in the clip:
+      {{ data: after_b }}
 
   judge_moment:
     version: 1

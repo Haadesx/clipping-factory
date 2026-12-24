@@ -1,0 +1,16 @@
+{
+ "request": {
+  "task": "select_moments",
+  "model": "dev-strong-baseline",
+  "about": "game_orbit_salvage, window 2: lines 79-138"
+ },
+ "result": {
+  "text": "{\"picks\": [{\"hook_sid\": 113, \"payoff_sid\": 120, \"end_sid\": 122, \"needs_context\": \"no\", \"kind\": \"win_or_fail\", \"strength\": 5, \"flags\": [], \"title\": \"This is where I always die\", \"why\": \"No shield, one ship, one tiny gap, and he gets through to the wave he has never seen.\"}, {\"hook_sid\": 84, \"payoff_sid\": 91, \"end_sid\": 92, \"needs_context\": \"no\", \"kind\": \"emotion\", \"strength\": 5, \"flags\": [], \"title\": \"The one viewer was a night nurse\", \"why\": \"Lonely start, a message out of nowhere, and a line worth keeping.\"}, {\"hook_sid\": 131, \"payoff_sid\": 138, \"end_sid\": 138, \"needs_context\": \"no\", \"kind\": \"disagreement\", \"strength\": 3, \"flags\": [], \"title\": \"Easy mode is playing the game\", \"why\": \"Answers a sneer with a good example and ends on a joke.\"}, {\"hook_sid\": 101, \"payoff_sid\": 103, \"end_sid\": 104, \"needs_context\": \"no\", \"kind\": \"surprise\", \"strength\": 3, \"flags\": [], \"title\": \"The explosion is a bag of crisps\", \"why\": \"A small fact about a sound that you cannot unhear.\"}]}",
+  "reasoning": "",
+  "reported_model": "dev-strong-baseline",
+  "prompt_tokens": null,
+  "cached_tokens": 0,
+  "completion_tokens": null,
+  "finish_reason": null
+ }
+}

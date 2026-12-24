@@ -1,0 +1,16 @@
+{
+ "request": {
+  "task": "select_moments",
+  "model": "dev-strong-baseline",
+  "about": "pod_late_checkout, window 4: lines 150-209"
+ },
+ "result": {
+  "text": "{\"picks\": [{\"hook_sid\": 171, \"payoff_sid\": 181, \"end_sid\": 182, \"needs_context\": \"no\", \"kind\": \"disagreement\", \"strength\": 4, \"flags\": [], \"title\": \"Should you only do it if you love it?\", \"why\": \"Two real positions, and one question that wins the argument.\"}]}",
+  "reasoning": "",
+  "reported_model": "dev-strong-baseline",
+  "prompt_tokens": null,
+  "cached_tokens": 0,
+  "completion_tokens": null,
+  "finish_reason": null
+ }
+}

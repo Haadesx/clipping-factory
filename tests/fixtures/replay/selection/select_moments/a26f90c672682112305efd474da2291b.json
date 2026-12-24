@@ -1,0 +1,16 @@
+{
+ "request": {
+  "task": "select_moments",
+  "model": "dev-strong-baseline",
+  "about": "game_orbit_salvage, window 1: lines 38-97"
+ },
+ "result": {
+  "text": "{\"picks\": [{\"hook_sid\": 84, \"payoff_sid\": 91, \"end_sid\": 92, \"needs_context\": \"no\", \"kind\": \"emotion\", \"strength\": 5, \"flags\": [], \"title\": \"One viewer for ten months\", \"why\": \"He thought the one viewer was himself. It was a night nurse who never wanted to interrupt.\"}, {\"hook_sid\": 51, \"payoff_sid\": 56, \"end_sid\": 58, \"needs_context\": \"no\", \"kind\": \"useful\", \"strength\": 4, \"flags\": [], \"title\": \"Move first, shoot second\", \"why\": \"A strange claim, a demonstration and a short rule.\"}, {\"hook_sid\": 78, \"payoff_sid\": 82, \"end_sid\": 83, \"needs_context\": \"no\", \"kind\": \"humor\", \"strength\": 3, \"flags\": [], \"title\": \"We found the secret boss\", \"why\": \"Big excitement that turns out to be the pause menu. The joke lands inside the clip.\"}]}",
+  "reasoning": "",
+  "reported_model": "dev-strong-baseline",
+  "prompt_tokens": null,
+  "cached_tokens": 0,
+  "completion_tokens": null,
+  "finish_reason": null
+ }
+}

@@ -1,0 +1,16 @@
+{
+ "request": {
+  "task": "select_moments",
+  "model": "dev-strong-baseline",
+  "about": "game_lantern_run, window 2: lines 66-125"
+ },
+ "result": {
+  "text": "{\"picks\": [{\"hook_sid\": 82, \"payoff_sid\": 94, \"end_sid\": 97, \"needs_context\": \"no\", \"kind\": \"humor\", \"strength\": 4, \"flags\": [], \"title\": \"The secret door after 40 hours\", \"why\": \"Expectation of treasure, then a hole, then the friend's line about 40 hours.\"}]}",
+  "reasoning": "",
+  "reported_model": "dev-strong-baseline",
+  "prompt_tokens": null,
+  "cached_tokens": 0,
+  "completion_tokens": null,
+  "finish_reason": null
+ }
+}
