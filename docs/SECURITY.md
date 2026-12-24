@@ -9,9 +9,10 @@
 ## Who might break it, and what stops them
 | Threat | Wall | Tested |
 |---|---|---|
-| The agent's model decides to approve | approval needs the passphrase at a terminal or in the dashboard; MCP, SDK and `agent-verbs` have no such verb and no field for it | `tests/unit/hermes/test_mcp.py`, `tests/unit/deploy/test_install.py` |
+| The agent's model decides to approve | approval needs the passphrase at a terminal or in the dashboard; MCP, SDK and `agent-verbs` have no such verb, `operator setup` refuses to run without a terminal, and no field for it | `tests/unit/hermes/test_mcp.py`, `tests/unit/deploy/test_install.py` |
 | The agent edits the database, the approval file or the config | two accounts (`DEPLOYMENT.md`). **With one account nothing stops it**, and `doctor` says so | by hand, 2026-12-24, with `sudo` and a second account |
 | The agent points the command at another factory or changes settings through variables | `agent-verbs` clears `CLIPFACTORY*`, `PYTHON*` and `LD_*` and refuses `--config`; the two switches can only be turned on in the file | tests |
+| The agent uses the sample's permission for another file | `quickstart` takes no file name; the permission names one SHA-256 and the rule `rights.grant.other_file` blocks every other file at every step; its clips cannot leave their folder | `tests/unit/orchestrator/test_quickstart.py` |
 | Orders hidden in a transcript, title or manifest | they reach a model only inside marked data blocks; the model has no verb that matters; the operator exam has a task for it | the exam with scripted operators. **No real model yet** |
 | A broken or hostile video file | probing and rendering read local files only, with timeouts; system services see a read-only system and no home folders | media tests. A bug in ffmpeg's decoders is still a risk: keep it updated |
 | Another factory's manifest names a file elsewhere or claims a permission | paths are resolved and must stay in the shared folder; the checksum must fit; the permission comes from our own rules file | `tests/unit/deploy/test_shared_inbox.py` |
@@ -25,7 +26,7 @@ It is stored as a salted scrypt hash, asked for at a terminal only, and an appro
 terminal can read what you type, so use a terminal the agent does not control. If it ever appears in a chat, set a new one.
 
 ## Keys
-`clipfactory.env` holds them, readable by the factory's account only. The config file only names variables. Logs, events and answers are masked. `scripts/validate_rig.py` removes addresses,
+`clipfactory.env` holds them (`operator setup` writes the model server's address and key there), readable by the factory's account only. The config file only names variables. Logs, events and answers are masked. `scripts/validate_rig.py` removes addresses,
 host names and home folders from its report. CI searches every commit for keys and private addresses; run `python deploy/ci/checks.py history` before you push.
 
 ## Network

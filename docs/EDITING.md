@@ -97,7 +97,7 @@ The FTC page also advises saying it aloud as well as showing it. The renderer on
 - ffmpeg decodes and encodes; `compose.py` makes the picture in between with OpenCV, in 4:2:0 planes. Holds rest on whole source pixels and cost
   one resize. A move enlarges the area it travels through once and samples that at sub-pixel positions.
 - Loudness is measured after the limiter and corrected, up to four rounds.
-- `h264_nvenc` is chosen only when a trial encode works; otherwise x264. A named encoder that fails falls back.
+- `h264_nvenc`, on a Mac `h264_videotoolbox`, is chosen only when a trial encode works; otherwise x264. VideoToolbox's quality 65 for crf 18 is a guess until somebody measures it. A named encoder that fails falls back.
 - The mp4 keeps the edit list ffmpeg writes for AAC priming, because removing it would shift the sound.
 
 ## Camera smoothness, measured

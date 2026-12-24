@@ -41,6 +41,10 @@
 ## After `retry`
 `queued` (it runs again), `nothing_to_do` (nothing failed), or a state from `add` for a quarantined file.
 
+## After `quickstart`
+`running` (it goes on by itself; ask again in a few minutes), `finished` (three `watch` paths), `failed` or `stopped` (report `why`;
+the same command starts it again and keeps what was finished).
+
 ## Anywhere
 | state | means | you |
 |---|---|---|

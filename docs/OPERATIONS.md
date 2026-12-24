@@ -1,15 +1,17 @@
 # Operations
 
 One worker service does the work. Every command answers at once with one JSON object (short text at a terminal).
-Try it first: `clipfactory demo` makes a video of its own, cuts clips from it and needs no network, GPU or language model. For a voice it needs the test voice
-(`python scripts/fetch_models.py` and `python scripts/fetch_models.py --group test`); without it the voice is a row of tones and the quality check holds the clips.
+Try it first: `clipfactory quickstart` makes three clips from the sample video that comes with the factory. It needs no permission, passphrase, network, GPU or language model and leaves the
+clips in `<data_dir>/quickstart`. At a terminal it shows what it does; for an agent it answers at once, and the same command asks how far it is.
+(`clipfactory demo` does the same with a video it draws itself, or with one of yours; its clips stay unconfirmed.)
 
 ## Set up
 1. Install ffmpeg 6 or newer and this package; run `python scripts/fetch_models.py` for speech, voices and faces.
 2. Copy `config/clipfactory.example.yaml` to `config/clipfactory.local.yaml`, set `paths.data_dir`, and point `CLIPFACTORY_CONFIG` at the file.
 3. `clipfactory config check`, then `clipfactory doctor`. Each line that is not `ok` has one fix.
-4. At a terminal: `clipfactory operator set-passphrase --name YOUR_NAME`.
-5. Record who allows what, read the proof, confirm it:
+4. At a terminal: `clipfactory operator setup`. It asks for a passphrase, records "my own footage" and confirms it with your yes, offers the sample's permission, takes the address of a model
+   server (into the env file, never into the config) and starts the worker. Ctrl-C at any question is fine; run it again and it goes on. For most people this is all.
+5. For footage of others, record who allows what, read the proof, confirm it (`"files": [SHA-256, ...]` limits a permission to exact files):
    ```
    clipfactory operator import rights.json
    clipfactory operator confirm own-footage --note "we filmed it ourselves"
@@ -19,7 +21,7 @@ Try it first: `clipfactory demo` makes a video of its own, cuts clips from it an
     "grants": [{"id": "own-footage", "creator_id": "self", "permission": "owned", "third_party_content": "none"}]}
    ```
    Several permissions can be confirmed in one step. An import never confirms anything, whatever the file says.
-6. Start the worker (below).
+6. Start the worker, if step 4 did not: `clipfactory-service start`, or from a checkout `clipfactory worker --background`.
 
 ## Every day
 | Command | What it does |
@@ -33,7 +35,7 @@ Try it first: `clipfactory demo` makes a video of its own, cuts clips from it an
 
 More: `decide`, `revise`, `export`, `posted`, `approve-text`, `import-metrics`, `prefer`, `pause`, `resume`, `cancel`,
 `report quality|costs|throughput|rights|money|models|learning`, `operator received`, `operator reconcile`, `opportunities`, `worker`, `demo`,
-`config check`, `operator ...`. Options everywhere: `--json`, `--text`, `--config FILE`.
+`config check`, `quickstart`, `operator ...`. Options everywhere: `--json`, `--text`, `--config FILE`.
 
 Answers: `{ok, state, data, blocked_by: [{what, why, fix, who}], next: [command]}`. `blocked_by` can be filled while `ok` is true: the work was
 accepted and something still stands in its way, such as no worker.
@@ -55,7 +57,8 @@ A statement format names the columns: `{"provider": "acme", "payout_id": "ID", "
 | 6 | `--wait` gave up; the work goes on |
 
 ## The worker
-`clipfactory worker` runs until SIGTERM. One per data directory; a second one refuses to start. Under systemd:
+`clipfactory worker` runs until SIGTERM. One per data directory; a second one refuses to start. The installer writes services for systemd and launchd (`DEPLOYMENT.md`);
+`clipfactory-service start|stop|status` works with both. By hand under systemd:
 ```ini
 [Service]
 User=clipfactory
@@ -78,7 +81,7 @@ TimeoutStopSec=30
 | Setting | Meaning |
 |---|---|
 | `threads` | most threads for one job; 0 = half of the cores |
-| `gpu` | `off`; `encode` (default): NVENC when nvidia-smi shows room and a test encode works, else x264; `all`: speech and vision may use it too |
+| `gpu` | `off`; `encode` (default): NVENC when nvidia-smi shows room and a test encode works, on a Mac VideoToolbox when its test encode works, else x264; `all`: speech and vision may use NVIDIA too |
 | `vram_free_mb`, `gpu_max_busy` | below this free memory, or above this load, the GPU is left alone |
 | `windows` | local times when heavy work may start, `["22:00-07:00"]` |
 | `yield_to_files`, `yield_to_programs` | start nothing heavy while this file exists or this program runs |

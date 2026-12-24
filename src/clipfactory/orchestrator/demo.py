@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Any
 
 from clipfactory.core.config import Config
-from clipfactory.core.models import Creator, PermissionClass, RightsGrant
+from clipfactory.core.models import Creator, PermissionClass, RenderResult, RightsGrant
 
 SCRIPT = [
     ("Why keep a list?", "Why does a clip factory start with a list of permissions? Because a good clip of the wrong video is worth nothing. The file may be perfect and the owner can still say no. "
@@ -193,24 +193,31 @@ def demo(out: Path, *, video: Path | None = None, clips: int = 3, say: Callable[
             return queued
         say("Making the clips; this takes a few minutes ...")
         Worker(cfg, store=f.store).run(until_idle=True)
-        done = f.status(queued["data"]["job_id"])
-        judged = {c["clip_id"]: f.review(c["clip_id"])["data"] for c in done["data"]["clips"]}
-        files = []
-        for i, c in enumerate(done["data"]["clips"], 1):
-            for kind, suffix in (("watch", ".mp4"), ("sheet", ".jpg")):
-                if c.get(kind):
-                    target = out / f"clip-{i}{suffix}"
-                    target.unlink(missing_ok=True)
-                    shutil.copyfile(c[kind], target)
-                    files.append(str(target))
-        speed = f.report("throughput")["data"]["stages"]
-        made = sum(x.endswith(".mp4") for x in files)
-        asked = {i: sorted(c["name"] for c in (d.get("quality") or {}).get("checks", []) if c["status"] in ("fail", "skip") and c["hard"]) for i, d in judged.items()}
-        good = sum(bool(judged[i].get("quality")) and names in ([], ["integrity.rights"]) for i, names in asked.items())
-        return done | {"ok": made == clips and done["ok"], "state": "finished" if made == clips else done["state"], "next": [f"Watch {x}" for x in files if x.endswith(".mp4")],
-                       "blocked_by": [] if made == clips else done["blocked_by"],
-                       "data": {"files": files, "clips_with_nothing_wrong": good,
-                                "still_open": "integrity.rights: a person has to confirm the permission before a clip may leave, and a demo cannot do that for you", "clips": [c | {"verdict": (q := judged[c["clip_id"]].get("quality") or {}).get("verdict"), "score": q.get("score"),
-                                                                                             "edits": len(judged[c["clip_id"]].get("edits", [])), "open": asked[c["clip_id"]]} for c in done["data"]["clips"]], "seconds": round(time.monotonic() - t0), "stages": speed,
+        done = finish(f, queued["data"]["job_id"], out, clips)
+        asked, data = {c["clip_id"]: c["open"] for c in done["data"]["clips"]}, done["data"]
+        good = sum(bool(c["verdict"]) and asked[c["clip_id"]] in ([], ["integrity.rights"]) for c in data["clips"])
+        return done | {"data": {"files": data["files"], "clips_with_nothing_wrong": good,
+                                "still_open": "integrity.rights: a person has to confirm the permission before a clip may leave, and a demo cannot do that for you", "clips": data["clips"],
+                                "seconds": round(time.monotonic() - t0), "stages": f.report("throughput")["data"]["stages"],
                                 "note": "Research mode: these clips stay here. " + ("The voice is a row of tones, so the quality check, which listens for the words, holds these clips; that is right."
                                                                                      if "asr" in settings else "Watch them before you judge anything.")}}
+
+
+def finish(f: Any, job_id: str, out: Path, clips: int) -> dict[str, Any]:
+    """The clips of one run as ``clip-1.mp4`` and a contact sheet each, with what the quality check said."""
+    done, files, rows = f.status(job_id), [], []
+    for i, c in enumerate(done["data"].get("clips", []), 1):
+        seen = f.review(c["clip_id"])["data"]
+        q = seen.get("quality") or {}
+        for kind, suffix in (("watch", ".mp4"), ("sheet", ".jpg")):
+            if c.get(kind):
+                target = out / f"clip-{i}{suffix}"
+                target.unlink(missing_ok=True)
+                shutil.copyfile(c[kind], target)
+                files.append(str(target))
+        made_with = f.store.list(RenderResult, sha256=seen["render_sha256"]) if seen.get("render_sha256") else []
+        rows.append(c | {"encoder": made_with[0].encoder if made_with else None, "verdict": q.get("verdict"), "score": q.get("score"), "edits": len(seen.get("edits", [])),
+                         "open": sorted(x["name"] for x in q.get("checks", []) if x["status"] in ("fail", "skip") and x["hard"])})
+    made = sum(x.endswith(".mp4") for x in files)
+    return done | {"ok": made == clips and done["ok"], "state": "finished" if made == clips else done["state"], "next": [f"Watch {x}" for x in files if x.endswith(".mp4")],
+                   "blocked_by": [] if made == clips else done["blocked_by"], "data": {"files": files, "clips": rows}}

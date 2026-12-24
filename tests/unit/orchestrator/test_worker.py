@@ -9,6 +9,7 @@ import orch_fakes as fk
 import pytest
 from orch_fakes import until
 
+from clipfactory.core import host
 from clipfactory.core.models import Clip, ClipState, Source
 from clipfactory.orchestrator import resources
 from clipfactory.orchestrator.worker import AlreadyRunning, Worker, is_running
@@ -49,7 +50,7 @@ def test_watchdog_kills_a_job_that_stands_still_with_all_its_helpers(rig, talk):
     assert r.finish("hang:render") == 0, r.logs()[-3000:]
     assert time.monotonic() - t0 < 60
     helper = int(r.mark.read_text())
-    assert not fk.Path(f"/proc/{helper}").exists()       # it had a session of its own
+    assert not host.alive(helper)       # it had a session of its own
     died = events(r, "job.died")
     assert len(died) == 1 and "watchdog in stage render" in died[0]["why"] and "stood still" in died[0]["why"]
     assert r.f.store.list(Clip, use_id=use_id)[0].state is ClipState.AWAITING_APPROVAL
@@ -96,9 +97,9 @@ def test_cancel_reaches_a_running_job(rig, talk):
     use_id, job_id = r.start(talk, clips=1)
     w = r.worker("hang:render", "--forever")
     until(r.mark.exists, 60)
-    helper = fk.Path(f"/proc/{r.mark.read_text()}")
+    helper = int(r.mark.read_text())
     assert r.f.cancel(use_id)["state"] == "cancelled"
-    until(lambda: not helper.exists(), 15, "the end of the helper")
+    until(lambda: not host.alive(helper), 15, "the end of the helper")
     assert r.f.store.jobs(kind="clip")[0].state == "cancelled"
     w.terminate()
     w.wait(20)

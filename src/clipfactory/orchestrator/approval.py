@@ -17,6 +17,7 @@ import secrets
 import stat
 from pathlib import Path
 
+from clipfactory.core import host
 from clipfactory.core.config import Config
 from clipfactory.core.db import Store
 from clipfactory.core.models import Actor
@@ -66,14 +67,14 @@ class Authority:
         with os.fdopen(fd, "w") as f:
             json.dump(data, f)
             f.flush()
-            os.fsync(f.fileno())
+            host.fsync(f.fileno())
         os.replace(tmp, self.path)
         return self.path
 
     def _read(self) -> dict:
         if not self.is_set:
             raise NotAuthorised("no approval passphrase has been set, so nobody can approve yet",
-                                "At a terminal, run: clipfactory operator set-passphrase --name YOUR_NAME")
+                                "At a terminal, run: clipfactory operator setup")
         try:
             return json.loads(self.path.read_text())
         except PermissionError:

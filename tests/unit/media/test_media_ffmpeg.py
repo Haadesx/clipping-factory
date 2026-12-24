@@ -3,7 +3,6 @@ import stat
 import subprocess
 import threading
 import time
-from pathlib import Path
 
 import pytest
 
@@ -11,13 +10,7 @@ from clipfactory.media import ffmpeg as ff
 
 
 def alive(marker: str) -> bool:
-    for p in Path("/proc").glob("[0-9]*/cmdline"):
-        try:
-            if marker in p.read_bytes().decode("utf-8", "replace"):
-                return True
-        except OSError:
-            continue
-    return False
+    return marker in subprocess.run(["ps", "-axww", "-o", "command"], capture_output=True, text=True, errors="replace").stdout
 
 
 def test_progress_parsing_reads_microseconds_and_speed():

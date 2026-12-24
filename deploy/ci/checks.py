@@ -3,6 +3,7 @@
 
     python deploy/ci/checks.py licences     # no AGPL code, no weights without commercial use: data/components.json is the list
     python deploy/ci/checks.py history      # no key and no private address in any commit, also in lines that were removed later
+    python deploy/ci/checks.py clips FILE   # the answer of ``quickstart``: three real clips that passed the quality check
     python deploy/ci/checks.py names DIR    # empty files named like the speech and face models, for a test that only looks whether they are there
 """
 from __future__ import annotations
@@ -88,6 +89,31 @@ def history(root: Path = ROOT) -> list[str]:
     return sorted(found)
 
 
+def clips(answer: Path) -> list[str]:
+    """Looks at the files themselves; the answer only says where they are."""
+    reply = json.loads(answer.read_text())
+    if not reply["ok"] or reply["state"] != "finished":
+        return [f"quickstart says {reply['state']}: {'; '.join(b['why'] for b in reply['blocked_by']) or 'no reason given'}"]
+    problems, rows = [], reply["data"]["clips"]
+    if len(rows) != 3:
+        problems.append(f"{len(rows)} clips instead of 3")
+    for c in rows:
+        p = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "stream=codec_type,codec_name,width,height,duration", "-of", "json", c["watch"]], capture_output=True, text=True)
+        s = {x["codec_type"]: x for x in json.loads(p.stdout or "{}").get("streams", [])}
+        v, a = s.get("video", {}), s.get("audio", {})
+        print(f"{Path(c['watch']).name}: {c['title']!r}, {c['seconds']:.1f} s, {v.get('codec_name')} {v.get('width')}x{v.get('height')}, {a.get('codec_name')}, {c['verdict']}, {c['score']} points")
+        if (v.get("codec_name"), v.get("width"), v.get("height"), a.get("codec_name")) != ("h264", 1080, 1920, "aac"):
+            problems.append(f"{c['watch']} is not a vertical H.264 clip with sound: {p.stderr[-300:]}")
+        elif abs(float(v["duration"]) - c["seconds"]) > 0.2 or abs(float(v["duration"]) - float(a["duration"])) > 0.05:
+            problems.append(f"{c['watch']}: picture, sound and plan differ in length")
+        if c["verdict"] != "pass":
+            problems.append(f"{c['watch']} did not pass the quality check: {c['verdict']}")
+        if not Path(c["sheet"]).is_file():
+            problems.append(f"{c['sheet']} is missing")
+    print(f"encoded with {', '.join(reply['data']['encoder'])} in {reply['data']['minutes']} minutes")
+    return problems
+
+
 def names(folder: Path) -> None:
     for m in json.loads((ROOT / "config" / "models.lock.json").read_text())["models"]:
         for name in m["files"]:
@@ -99,6 +125,10 @@ def main(argv: list[str]) -> int:
     if len(argv) == 2 and argv[0] == "names":
         names(Path(argv[1]))
         return 0
+    if len(argv) == 2 and argv[0] == "clips":
+        problems = clips(Path(argv[1]))
+        print("\n".join(problems) or "clips: good")
+        return 1 if problems else 0
     checks = {"licences": licences, "history": history}
     if len(argv) != 1 or argv[0] not in checks:
         print(__doc__, file=sys.stderr)

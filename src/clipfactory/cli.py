@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import getpass
 import json
+import os
 import sys
 import time
 from collections.abc import Callable
@@ -284,10 +285,15 @@ def opportunities() -> None:
 
 
 @cli.command(rich_help_panel=MORE)
-def worker(until_idle: Annotated[bool, typer.Option("--until-idle", help="stop when nothing is left to do")] = False) -> None:
+def worker(until_idle: Annotated[bool, typer.Option("--until-idle", help="stop when nothing is left to do")] = False,
+           background: Annotated[bool, typer.Option("--background", help="start it and come back; it goes on when the terminal closes")] = False) -> None:
     """Do the work. Runs until it is told to stop (SIGTERM or Ctrl-C)."""
     from clipfactory.orchestrator.worker import AlreadyRunning, Worker
     from clipfactory.service import answer, refuse
+    if background:
+        from clipfactory.orchestrator.background import start
+        ok, how = start(Config.load(_Out.config), _Out.config)
+        emit(answer(True, "running", {"worker": how}) if ok else refuse("worker", how, "See: clipfactory doctor", state="failed"), _flat)
     try:
         Worker(Config.load(_Out.config)).run(until_idle=until_idle)
     except AlreadyRunning as e:
@@ -300,6 +306,25 @@ def demo(video: Annotated[Path | None, typer.Option(help="your own video; left o
     """Make clips from one self-made video with no network, GPU or language model."""
     from clipfactory.orchestrator.demo import demo as go
     emit(go(out, video=video, clips=clips, say=lambda s: print(s, file=sys.stderr)), _flat)
+
+
+def _made(d: dict[str, Any]) -> list[str]:
+    if "clips" not in d:
+        return [d["why"]] if d.get("why") else []
+    return [x for c in d["clips"] for x in (f"{c['title']}  ({c['seconds']:.0f} s, {c['verdict']}, {c['score']:.0f} points)", f"  watch: {c['watch']}")] + [
+        f"{d['minutes']} minutes, encoded with {', '.join(d['encoder'])}", d["note"]]
+
+
+@cli.command(rich_help_panel=MORE)
+def quickstart(again: Annotated[bool, typer.Option("--again", help="throw the last ones away and make them once more")] = False,
+               wait: Annotated[bool, typer.Option("--wait", help="stay until it is finished; at a terminal that is what happens anyway")] = False) -> None:
+    """Make three clips from the sample video that comes with the factory. Needs no model, no permission and no passphrase."""
+    from clipfactory.orchestrator import quickstart as q
+    cfg = Config.load(_Out.config)
+    if wait or _at_terminal():
+        t0 = time.monotonic()
+        emit(q.quickstart(cfg, again=again, say=lambda s: print(f"  {int(time.monotonic() - t0) // 60:3d}:{int(time.monotonic() - t0) % 60:02d}  {s}", file=sys.stderr, flush=True)), _made)
+    emit(q.ask(cfg, config_file=_Out.config, again=again), _made)
 
 
 @config.command("check")
@@ -337,6 +362,39 @@ def set_passphrase(name: Annotated[str, typer.Option(help="your name, as it goes
         except NotAuthorised as e:
             emit(refuse("passphrase", e.why, e.fix, state="needs_person"))
         emit(answer(True, "set", {"file": str(path), "note": f.authority.weaknesses()}, next=["clipfactory doctor"]), _flat)
+
+
+@operator.command()
+def setup() -> None:
+    """Everything a person does once: passphrase, permissions, model server, worker. Can be stopped and run again."""
+    from clipfactory.orchestrator.approval import NotAuthorised
+    from clipfactory.orchestrator.setup import Person, Setup
+    from clipfactory.service import answer, refuse
+    if not _at_terminal():
+        emit(refuse("terminal", "the set-up asks a person, and there is no terminal here", "Run this yourself in a terminal.", state="needs_person"))
+    file = _Out.config or os.environ.get("CLIPFACTORY_CONFIG")
+    env = os.environ.get("CLIPFACTORY_ENV_FILE")
+
+    def say(text: str) -> None:
+        print(text, file=sys.stderr)
+
+    def ask(question: str) -> str:
+        print(question, end="", file=sys.stderr, flush=True)
+        return input()
+
+    try:
+        with factory() as f:
+            out = Setup(f, Person(say, ask, lambda q: getpass.getpass(q, stream=sys.stderr)), config_file=Path(file).expanduser().resolve() if file else None, env_file=Path(env) if env else None).run()
+            bad = [c for c in f.doctor()["data"]["checks"] if c["status"] == "bad"]
+    except NotAuthorised as e:
+        emit(refuse("passphrase", e.why, e.fix, state="needs_person"))
+    except (KeyboardInterrupt, EOFError):
+        print("\nStopped. What was finished is kept. Go on with: clipfactory operator setup", file=sys.stderr)
+        raise Done(130) from None
+    for c in bad:
+        say(f"\nStill in the way: {c['what']}: {c['why']}\n  {c['fix']}")
+    say(f"\nTell Hermes this:\n\n  {out['tell_hermes']}\n\nOr go on by hand: clipfactory add YOUR_VIDEO.mp4 --creator self --grant own-footage\n")
+    emit(answer(not bad, "ready" if not bad else "unhealthy", out), lambda d: [])
 
 
 @operator.command("import")

@@ -30,8 +30,9 @@ from typing import Any, TypeVar
 
 from pydantic import BaseModel
 
+from . import host
 from . import models as m
-from .config import Config
+from .config import Config, ConfigError
 from .ids import content_hash, new_id
 from .models import Approval, Clip, Job, MetricsSnapshot, Permit, StageRun, load
 
@@ -142,6 +143,8 @@ class Store:
     @classmethod
     def open(cls, cfg: Config, **kw: Any) -> Store:
         q = cfg.queue
+        if why := host.disk_problem(cfg.paths.resolved("db")):
+            raise ConfigError(f"{why}. Put paths.data_dir on a disk of this machine: {cfg.paths.data_dir}")
         return cls(cfg.paths.resolved("db"), busy_timeout_s=cfg.db.busy_timeout_s, lease_s=q.lease_s,
                    max_attempts=q.max_attempts, backoff_base_s=q.backoff_base_s, backoff_max_s=q.backoff_max_s, **kw)
 
@@ -163,6 +166,9 @@ class Store:
         with self._locked(loc.lock_fd):
             conn.execute("PRAGMA journal_mode=WAL").fetchone()
             conn.execute("PRAGMA synchronous=FULL")
+            if host.MAC:                                 # past the disk's own cache; plain fsync stops there on a Mac
+                conn.execute("PRAGMA fullfsync=ON")
+                conn.execute("PRAGMA checkpoint_fullfsync=ON")
             conn.execute("PRAGMA foreign_keys=ON")
             conn.execute("PRAGMA recursive_triggers=ON")
         loc.conn = conn
@@ -314,7 +320,7 @@ class Store:
                     raise StoreError(f"backup failed its integrity check: {state}")
             fd = os.open(tmp, os.O_RDONLY)
             try:
-                os.fsync(fd)
+                host.fsync(fd)
             finally:
                 os.close(fd)
             os.replace(tmp, dest)
@@ -879,7 +885,7 @@ def _stage(row: sqlite3.Row) -> StageRun:
 def fsync_dir(path: Path) -> None:
     fd = os.open(path, os.O_RDONLY | os.O_DIRECTORY)
     try:
-        os.fsync(fd)
+        host.fsync(fd)
     finally:
         os.close(fd)
 

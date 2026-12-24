@@ -36,7 +36,7 @@ llm:
     # workers agree on one model at a time and take turns. Other programs using the router are outside that agreement.
     rig:
       kind: openai_compat
-      base_url_env: CLIPFACTORY_RIG_URL          # e.g. http://<rig>:<port>/v1
+      base_url_env: CLIPFACTORY_RIG_URL          # e.g. http://<rig>:<port>/v1; `clipfactory operator setup` asks for it
       api_key_env: CLIPFACTORY_RIG_KEY           # or: api_key_cmd: [path-to-a-command-that-prints-the-key]
       structured: auto                           # not verified on this engine; auto finds out what it accepts
       reasoning_control: chat_template_kwargs    # as vLLM and llama.cpp take it; check that this engine does too

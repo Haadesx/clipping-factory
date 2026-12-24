@@ -54,25 +54,124 @@ jobs:
           python3 deploy/install.py --help > /dev/null
 
   tests:
-    name: Unit tests
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    name: Unit tests (${{ matrix.system }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {system: Linux, os: ubuntu-24.04, minutes: 20}
+          - {system: macOS, os: macos-latest, minutes: 45}      # Apple silicon
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: ${{ matrix.minutes }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with: {persist-credentials: false}
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with: {python-version: "3.12"}
-      - name: ffmpeg
+      - name: ffmpeg (Linux)
+        if: runner.os == 'Linux'
         run: sudo apt-get update -q && sudo apt-get install -yq --no-install-recommends ffmpeg
+      - name: ffmpeg-full (macOS; the plain one has no libass)
+        if: runner.os == 'macOS'
+        env: {HOMEBREW_NO_INSTALL_CLEANUP: "1", HOMEBREW_NO_ANALYTICS: "1"}
+        run: |
+          brew install --quiet ffmpeg-full
+          echo "$(brew --prefix ffmpeg-full)/bin" >> "$GITHUB_PATH"
+      - name: What this machine is
+        run: |
+          uname -a; if command -v sw_vers; then sw_vers; sysctl hw.ncpu hw.memsize; fi
+          command -v ffmpeg; ffmpeg -hide_banner -version | head -3; ffmpeg -hide_banner -filters | grep -E ' (ass|zscale) '
       - run: pip install "uv==$UV_VERSION"
       - name: Install the locked versions
         run: uv sync --locked $EXTRAS
       - name: Unit tests
-        run: uv run --no-sync pytest -q -n auto -m "not slow and not gpu and not network" tests/unit --deselect "$NEEDS_NAMES"
+        run: uv run --no-sync pytest -q -ra --durations=10 -n auto -m "not slow and not gpu and not network" tests/unit --deselect "$NEEDS_NAMES"
       - name: The one test that wants to see model files; empty ones do, and 500 MB stay where they are
         run: |
           python deploy/ci/checks.py names "$RUNNER_TEMP/models"
           CLIPFACTORY_MODELS="$RUNNER_TEMP/models" uv run --no-sync pytest -q "$NEEDS_NAMES"
+      - name: The road macOS takes, on Linux
+        if: runner.os == 'Linux'
+        env: {CLIPFACTORY_HOST: portable}
+        run: uv run --no-sync pytest -q -n auto tests/unit/orchestrator/test_kills.py tests/unit/orchestrator/test_worker.py
+
+  sample:
+    name: Install and sample clips (${{ matrix.system }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {system: Linux, os: ubuntu-24.04, threads: 4}
+          - {system: macOS, os: macos-latest, threads: 3}       # Apple silicon
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 75
+    env:
+      CLIPFACTORY__RESOURCES__THREADS: ${{ matrix.threads }}
+      CLIPFACTORY__ARTIFACTS__MIN_FREE_GB: "2"                  # a runner has little disk, and nobody else needs it
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with: {python-version: "3.12"}
+      - name: ffmpeg (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update -q && sudo apt-get install -yq --no-install-recommends ffmpeg
+      - name: ffmpeg-full (macOS), beside PATH as Homebrew leaves it
+        if: runner.os == 'macOS'
+        env: {HOMEBREW_NO_INSTALL_CLEANUP: "1", HOMEBREW_NO_ANALYTICS: "1"}
+        run: brew install --quiet ffmpeg-full
+      - run: pip install "uv==$UV_VERSION"
+      - name: A home with nothing in it
+        run: |
+          mkdir -p "$RUNNER_TEMP/home" "$RUNNER_TEMP/evidence"
+          { echo "HOME=$RUNNER_TEMP/home"; echo "BIN=$RUNNER_TEMP/home/.local/share/clipfactory/bin"; echo "EVIDENCE=$RUNNER_TEMP/evidence"; } >> "$GITHUB_ENV"
+      - name: What the installer would do
+        run: ./deploy/install.sh --dry-run
+      - name: Install (programs and services; the models come next)
+        run: ./deploy/install.sh --models skip 2>&1 | tee "$EVIDENCE/install.txt"
+        shell: bash                                             # with pipefail, so tee hides no failure
+      - name: Speech, voice and face models, 500 MB
+        run: |
+          root="$HOME/.local/share/clipfactory"
+          "$root/current/.venv/bin/python" "$root/current/scripts/fetch_models.py" --dest "$root/models"
+      - name: Apple's video encoder in ffmpeg's own words (it may fail in a virtual Mac; then x264 does the work)
+        if: runner.os == 'macOS'
+        run: |
+          "$(brew --prefix ffmpeg-full)/bin/ffmpeg" -hide_banner -f lavfi -i color=black:s=640x360:r=30:d=0.2 -c:v h264_videotoolbox -q:v 65 -maxrate 8000k -bufsize 16000k -g 60 -bf 2 -profile:v high -pix_fmt yuv420p -f null - 2>&1 | tee "$EVIDENCE/videotoolbox.txt" || true
+      - name: Doctor
+        run: '"$BIN/clipfactory" doctor --text 2>&1 | tee "$EVIDENCE/doctor.txt"'
+        shell: bash                                             # with pipefail, so tee hides no failure
+      - name: Quickstart
+        timeout-minutes: 50
+        run: '"$BIN/clipfactory" quickstart --wait --json > "$EVIDENCE/quickstart.json"'
+      - name: Three clips that passed
+        run: python deploy/ci/checks.py clips "$EVIDENCE/quickstart.json" | tee "$EVIDENCE/clips.txt"
+        shell: bash                                             # with pipefail, so tee hides no failure
+      - name: An agent gets the same answer
+        run: |
+          "$BIN/agent-verbs" quickstart | tee "$EVIDENCE/agent.json" | grep '"state": "finished"'
+      - name: The worker as a service (launchd or systemd where there is a session, a plain process where not)
+        if: ${{ !cancelled() }}
+        run: |
+          "$BIN/clipfactory-service" start
+          for i in $(seq 30); do "$BIN/agent-verbs" status | grep -q '"running": true' && break; sleep 1; done
+          "$BIN/clipfactory-service" status 2>&1 | tee "$EVIDENCE/service.txt"
+          "$BIN/agent-verbs" status | tee -a "$EVIDENCE/service.txt" | grep -q '"running": true'
+          "$BIN/clipfactory-service" stop
+          if "$BIN/agent-verbs" status | grep -q '"running": true'; then echo "it still runs"; exit 1; fi
+      - name: Gather what there is to look at
+        if: always()
+        run: |
+          root="$HOME/.local/share/clipfactory"
+          cp "$root"/data/quickstart/clip-* "$root"/data/quickstart/log.txt "$EVIDENCE/" 2>/dev/null || true
+          mkdir -p "$EVIDENCE/logs"; cp "$root"/logs/*.log "$root"/data/quickstart/data/run/logs/*.log "$EVIDENCE/logs/" 2>/dev/null || true
+          for f in "$EVIDENCE"/logs/*.log; do if [ -s "$f" ]; then echo "== $f"; tail -n 15 "$f"; fi; done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: always()
+        with:
+          name: sample-clips-${{ matrix.system }}
+          path: ${{ runner.temp }}/evidence
+          retention-days: 14
 
   slow:
     name: Tests that render video

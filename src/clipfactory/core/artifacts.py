@@ -24,6 +24,7 @@ from typing import BinaryIO
 
 from .config import Config
 from .db import Store, fsync_dir
+from .host import fsync
 
 GB = 1_000_000_000
 _SHA = re.compile(r"^[0-9a-f]{64}$")
@@ -73,7 +74,7 @@ def atomic_writer(path: str | Path, mode: int = 0o644) -> Iterator[BinaryIO]:
         with open(tmp, "xb") as f:
             yield f
             f.flush()
-            os.fsync(f.fileno())
+            fsync(f.fileno())
         os.chmod(tmp, mode)
         os.replace(tmp, path)
         fsync_dir(path.parent)
@@ -147,7 +148,7 @@ class Artifacts:
                 while block := f.read(1 << 20):
                     digest.update(block)
                     size += len(block)
-                os.fsync(f.fileno())
+                fsync(f.fileno())
             return digest.hexdigest(), size
         with open(tmp, "xb") as out:
             if data is not None:
@@ -159,7 +160,7 @@ class Artifacts:
                         digest.update(block)
                         size += out.write(block)
             out.flush()
-            os.fsync(out.fileno())
+            fsync(out.fileno())
         return digest.hexdigest(), size
 
     def _place(self, tmp: Path, sha: str, size: int, ext: str, kind: str, owner: str | None, role: str) -> ArtifactRef:

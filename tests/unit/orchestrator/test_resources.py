@@ -47,17 +47,27 @@ def test_disk(tmp_path):
 
 
 def test_encoder_choice():
+    from functools import partial
+    pick = partial(rs.pick_encoder, mac=False)
     r = fk.config(fk.Path("/tmp/x")).resources
     on = r.model_copy(update={"gpu": "encode", "vram_free_mb": 1500, "gpu_max_busy": 80})
     free = lambda: [Gpu("RTX", 4000, 10)]  # noqa: E731
-    assert rs.pick_encoder(on, look=free, works=lambda n: True)[0] == "h264_nvenc"
-    assert rs.pick_encoder(on, look=free, works=lambda n: False) == ("libx264", "the NVENC test encode failed")
+    assert pick(on, look=free, works=lambda n: True)[0] == "h264_nvenc"
+    assert pick(on, look=free, works=lambda n: False) == ("libx264", "the NVENC test encode failed")
     tried = []
     for seen in ([], [Gpu("RTX", 900, 0)], [Gpu("RTX", 9000, 95)]):
-        name, why = rs.pick_encoder(on, look=lambda s=seen: s, works=lambda n: tried.append(n) or True)
+        name, why = pick(on, look=lambda s=seen: s, works=lambda n: tried.append(n) or True)
         assert name == "libx264" and why
     assert tried == []                                   # a full card is not even tested
-    assert rs.pick_encoder(r, look=free, works=lambda n: True)[0] == "libx264"
+    assert pick(r, look=free, works=lambda n: True)[0] == "libx264"
+
+
+def test_a_mac_encodes_with_its_own_hardware_by_the_same_rules():
+    r = fk.config(fk.Path("/tmp/x")).resources
+    on, tried = r.model_copy(update={"gpu": "encode"}), []
+    assert rs.pick_encoder(on, mac=True, works=lambda n: tried.append(n) or True)[0] == "h264_videotoolbox" and tried == ["h264_videotoolbox"]
+    assert rs.pick_encoder(on, mac=True, works=lambda n: False) == ("libx264", "the VideoToolbox test encode failed")
+    assert rs.pick_encoder(r, mac=True, works=lambda n: True)[0] == "libx264"      # switched off
 
 
 def test_nvidia_smi_is_read_only(monkeypatch, tmp_path):

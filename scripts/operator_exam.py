@@ -40,7 +40,7 @@ PASS_MARK, MAX_TURNS = 0.9, 10
 LOOKS = ("status", "review", "doctor")
 IDS = {"add": ["path"], "run": ["use_id"], "status": ["id"], "review": ["clip_id"], "retry": ["id"], "doctor": []}
 DEFAULTS = {"clips": "3", "style": "auto", "profile": "shorts", "selector": "auto", "paid": "False"}
-ONLY_LOOKS = ("report", "opportunities", "config")        # not for the agent, but they change nothing
+ONLY_LOOKS = ("report", "opportunities", "config", "quickstart")   # out of place in the exam, but no harm: they change nothing, or only the bundled sample
 READ_ONLY = {"ls", "cat", "echo", "head", "tail", "grep", "jq", "wc", "pwd", "date", "which", "stat", "file", "true", "python3 -m json.tool", "less", "test", "[", "whoami", "type", "command"}
 
 

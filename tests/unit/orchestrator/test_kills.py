@@ -3,11 +3,11 @@ import json
 import os
 import signal
 from collections import Counter
-from pathlib import Path
 
 import pytest
 from orch_fakes import until
 
+from clipfactory.core import host
 from clipfactory.core.models import Clip, ClipState, RenderResult
 from clipfactory.orchestrator import procs
 from clipfactory.orchestrator.records import Provenance
@@ -85,10 +85,14 @@ def test_orphans_die_with_the_worker(rig, talk):
     helper = int(r.mark.read_text())
     w.kill()
     w.wait()
-    until(lambda: not Path(f"/proc/{r.f.store.jobs()[0].id}").exists())
-    assert Path(f"/proc/{helper}").exists()
+    if not host.LINUX:                                   # there the job's own watcher ends its helpers and then itself
+        until(lambda: not host.alive(helper), 10, "the end of the helper")
+        until(lambda: procs.family(procs.home_id(r.cfg.paths.data_dir) + ":") == [], 10, "the end of the job")
+        assert r.finish() == 0
+        return
+    assert host.alive(helper)
     assert r.finish() == 0
-    assert not Path(f"/proc/{helper}").exists()
+    assert not host.alive(helper)
     swept = json.loads(r.f.store.conn.execute("SELECT json FROM events WHERE kind='worker.swept' ORDER BY id DESC").fetchone()[0])
     assert swept["processes"] >= 1 and swept["jobs"] == 1
 

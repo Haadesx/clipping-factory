@@ -37,6 +37,8 @@ NOW = max(int(f.name[:4]) for f in (REPO / "src/clipfactory/core/migrations").gl
 def site(tmp_path, monkeypatch, capsys):
     """``go(...)`` runs the installer. A build becomes a folder with our code; ``mood`` makes a version misbehave."""
     prefix = tmp_path / "cf"
+    monkeypatch.setattr(inst, "MAC", False)              # Linux here, wherever the tests run; macOS has its own below
+    monkeypatch.setattr(inst, "LINUX", True)
     monkeypatch.setattr(inst, "ffmpeg_problem", lambda: None)
     monkeypatch.setattr(inst, "has_systemd", lambda p: False)
     monkeypatch.setattr(inst, "gpu_name", lambda: None)
@@ -74,8 +76,22 @@ def site(tmp_path, monkeypatch, capsys):
     go.prefix, go.version, go.state, go.data = prefix, version, state, prefix / "data"
     go.now = lambda: (prefix / "current").resolve().name
     go.cfg = lambda: Config.load(prefix / "etc/config.yaml")
-    go.settle = lambda: (prefix / "etc/config.yaml").write_text((prefix / "etc/config.yaml").read_text().replace("min_free_gb: 50", "min_free_gb: 0"))
+    go.settle = lambda: (prefix / "etc/config.yaml").write_text((prefix / "etc/config.yaml").read_text().replace(f"min_free_gb: {site_free(go)}", "min_free_gb: 0"))
     return go
+
+
+def site_free(go):
+    return int(go.cfg().artifacts.min_free_gb)
+
+
+def test_a_small_disk_still_gets_to_work(site, monkeypatch):
+    p = inst.place(inst.argparse.Namespace(scope="user", prefix=site.prefix, etc=None, data=None, account=None))
+    usage = lambda gb: lambda _: type("U", (), {"free": gb * 1e9})()  # noqa: E731
+    for free, keep in ((1000, 50), (150, 50), (42, 14), (8, 5)):
+        monkeypatch.setattr(inst.shutil, "disk_usage", usage(free))
+        assert inst.keep_free_gb(p) == keep
+    monkeypatch.setattr(inst.shutil, "disk_usage", usage(42))
+    assert "  min_free_gb: 14 " in inst.first_config(p, gpu=False, release=REPO)
 
 
 ONE, TWO, THREE, FOUR = (f"0.{i}.0-{c * 12}" for i, c in enumerate("abcd", 1))
@@ -98,6 +114,14 @@ def test_install_twice_is_harmless(site):
     text = site()
     assert "use the finished build" in text and site.state["builds"] == [ONE] and (site.prefix / "etc/config.yaml").read_text() == mine
     assert not list((site.data / "backups").glob(".rehearsal*"))
+
+
+def test_the_last_words_know_the_keys(site):
+    """The set-up wrote the model server's address; the next upgrade must not say that it is missing."""
+    site.version(ONE)
+    assert "CLIPFACTORY_RIG_URL" in site()
+    (site.prefix / "etc/clipfactory.env").write_text("CLIPFACTORY_RIG_URL='http://127.0.0.1:9/v1'\nCLIPFACTORY_RIG_KEY='none'\n")
+    assert "CLIPFACTORY_RIG_URL" not in site()
 
 
 def test_upgrade_and_rollback_keep_the_data(site):
@@ -187,13 +211,15 @@ def test_refusals(site, tmp_path, capsys, monkeypatch):
     monkeypatch.setattr(inst.os, "getuid", lambda: 0)
     assert inst.main(["--scope", "system", "--dry-run", "--prefix", str(tmp_path / "s"), "--account", "nobody-such"]) == 1 and "useradd" in capsys.readouterr().err
     monkeypatch.undo()
+    monkeypatch.setattr(inst.platform, "mac_ver", lambda: ("26.7.3", ("", "", ""), "arm64"))
     monkeypatch.setattr(inst.shutil, "which", lambda x: None)
     assert inst.main(["--dry-run", "--prefix", str(tmp_path / "s")]) == 1 and "uv is not installed" in capsys.readouterr().err
 
 
 # ------------------------------------------------------------------ the agent's door
-@pytest.fixture
-def door(tmp_path):
+@pytest.fixture(params=["linux", "mac"])
+def door(tmp_path, request, monkeypatch):
+    monkeypatch.setattr(inst, "MAC", request.param == "mac")
     p = inst.Place("user", tmp_path / "cf", tmp_path / "cf/etc", tmp_path / "cf/data", "me")
     home = p.releases / "r1/.venv/bin"
     home.mkdir(parents=True)
@@ -211,7 +237,7 @@ def door(tmp_path):
 
 
 @pytest.mark.parametrize("args", [["decide", "c", "approve"], ["operator", "confirm", "g"], ["worker"], ["revise", "c"], ["--config", "/x", "status"], ["status", "--config", "/x"], ["status", "--config=/x"],
-                                  ["run", "u", "--wait"], [], [""], ["status;decide"], ["pause"], ["demo"]])
+                                  ["run", "u", "--wait"], [], [""], ["status;decide"], ["pause"], ["demo"], ["start"], ["quickstart", "/x.mp4"], ["quickstart", "--again", "/x.mp4"], ["quickstart", "--wait"]])
 def test_agent_verbs_lets_nothing_else_through(door, args):
     r = door(*args)
     assert r.returncode == 2 and "ARGS" not in r.stdout and json.loads(r.stdout)["ok"] is False
@@ -223,6 +249,16 @@ def test_agent_verbs_ignores_the_callers_environment(door):
     assert r.returncode == 0 and "ARGS status --json" in r.stdout and "KEY=from-the-file" in r.stdout
     seen = [x for x in r.stdout.splitlines() if x.startswith(("CLIPFACTORY", "PYTHON", "LD_"))]
     assert not any("/evil" in x for x in seen) and f"CLIPFACTORY_CONFIG={door.p.config}" in seen
+
+
+def test_an_agent_may_make_the_sample(door):
+    assert "ARGS quickstart --json" in door("quickstart").stdout and "ARGS quickstart --again --json" in door("quickstart", "--again").stdout
+
+
+def test_a_strange_byte_in_the_environment_does_not_stop_the_cleaning(door):
+    """BSD sed gives up at a byte that is no letter in the locale; then nothing would be cleaned."""
+    r = subprocess.run([str(door.p.prefix / "bin/agent-verbs"), "status"], capture_output=True, env={b"PATH": os.environb[b"PATH"], b"LANG": b"en_US.UTF-8", b"ODD": b"\xff\xfe", b"CLIPFACTORY_ROOT": b"/evil"})
+    assert r.returncode == 0 and b"CLIPFACTORY_ROOT" not in r.stdout and b"ARGS status" in r.stdout
 
 
 def test_the_persons_command_may_name_a_config(door):
