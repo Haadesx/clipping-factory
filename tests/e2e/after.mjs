@@ -29,6 +29,14 @@ await quiet();
 await until(() => !button("Approve").disabled);
 button("Approve").click();
 await toastSays("Approved");
+button("Undo").click();                              // at once, before the page has gone on
+await toastSays("taken back");
+await wait(1200);
+assert.match(text(".judge .state"), /2 clips wait/);
+assert.ok(!button("Approve").disabled, "a clip that waits again can be answered again");
+await quiet();
+button("Approve").click();
+await toastSays("Approved");
 await until(() => /1 clip waits/.test(text(".judge .state")));
 say("on a phone the first screen judges one clip after the other");
 

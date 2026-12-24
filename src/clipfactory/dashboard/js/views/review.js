@@ -84,9 +84,17 @@ async function answer(clip, outcome, extra = {}) {
   player()?.pause();
   view.answer = outcome;
   redraw();
-  if (outcome === "approve") toast(`Approved “${clip.title || clip.clip_id}”.`, { undo: () => act(`/api/clips/${clip.clip_id}/decide`, { outcome: "revoke", render_sha256: clip.render_sha256 }, "The approval is taken back. The clip waits again.") });
+  let undone = false;
+  const undo = () => {
+    undone = true;
+    if (view.id === clip.clip_id) Object.assign(view, { id: null, answer: null });      // the same clip waits again, so its buttons have to work again
+    return act(`/api/clips/${clip.clip_id}/decide`, { outcome: "revoke", render_sha256: clip.render_sha256 }, "The approval is taken back. The clip waits again.");
+  };
+  if (outcome === "approve") toast(`Approved “${clip.title || clip.clip_id}”.`, { undo });
   else toast(`Rejected “${clip.title || clip.clip_id}”.`);
   setTimeout(() => {
+    if (undone) return dispatchEvent(new Event("refresh"));
+    if (view.id === clip.clip_id) view.id = null;      // done with it; if it ever comes back it starts afresh
     view.auto = true;                                  // he pressed a button, so the next clip may start by itself
     onTo(next);
   }, quiet ? 250 : 750);
