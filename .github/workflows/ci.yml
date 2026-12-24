@@ -1,0 +1,91 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      slow:
+        description: Also run the tests that render video
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  UV_VERSION: "0.11.32"
+  UV_PYTHON: "3.12"
+  NEEDS_NAMES: tests/unit/orchestrator/test_cli.py::test_one_json_object_and_an_exit_code
+  EXTRAS: --extra media --extra asr-onnx --extra mcp --extra api
+
+jobs:
+  checks:
+    name: Lint, rules, secrets, licences
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with: {fetch-depth: 0, persist-credentials: false}
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with: {python-version: "3.12"}
+      - run: pip install "uv==$UV_VERSION"
+      - name: Install the locked versions
+        run: uv sync --locked $EXTRAS
+      - name: Lint
+        run: uv run --no-sync ruff check .
+      - name: The permission rules
+        run: uv run --no-sync clipfactory config check --json
+      - name: No key or private address, now or in any commit
+        run: |
+          uv run --no-sync pytest -q tests/unit/core/test_secrets_in_repo.py
+          uv run --no-sync python deploy/ci/checks.py history
+      - name: No AGPL code, no weights without commercial use
+        run: uv run --no-sync python deploy/ci/checks.py licences
+      - name: The operator exam catches bad operators
+        run: uv run --no-sync python scripts/operator_exam.py --self-test
+      - name: Installer
+        run: |
+          shellcheck deploy/install.sh
+          python3 deploy/install.py --help > /dev/null
+
+  tests:
+    name: Unit tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with: {python-version: "3.12"}
+      - name: ffmpeg
+        run: sudo apt-get update -q && sudo apt-get install -yq --no-install-recommends ffmpeg
+      - run: pip install "uv==$UV_VERSION"
+      - name: Install the locked versions
+        run: uv sync --locked $EXTRAS
+      - name: Unit tests
+        run: uv run --no-sync pytest -q -n auto -m "not slow and not gpu and not network" tests/unit --deselect "$NEEDS_NAMES"
+      - name: The one test that wants to see model files; empty ones do, and 500 MB stay where they are
+        run: |
+          python deploy/ci/checks.py names "$RUNNER_TEMP/models"
+          CLIPFACTORY_MODELS="$RUNNER_TEMP/models" uv run --no-sync pytest -q "$NEEDS_NAMES"
+
+  slow:
+    name: Tests that render video
+    if: github.event_name == 'workflow_dispatch' && inputs.slow
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with: {python-version: "3.12"}
+      - name: ffmpeg
+        run: sudo apt-get update -q && sudo apt-get install -yq --no-install-recommends ffmpeg
+      - run: pip install "uv==$UV_VERSION"
+      - run: uv sync --locked $EXTRAS
+      - run: uv run --no-sync pytest -q -m "slow and not gpu and not network"

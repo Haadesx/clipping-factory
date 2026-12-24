@@ -1,0 +1,11 @@
+# Written by deploy/install.py.
+[Unit]
+Description=Clip factory: daily backup
+
+[Timer]
+OnCalendar=*-*-* 05:20:00
+RandomizedDelaySec=10min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

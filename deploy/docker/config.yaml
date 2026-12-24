@@ -1,0 +1,9 @@
+# Settings for the container. Copy to deploy/docker/config.local.yaml (ignored by git) and change it there.
+# All options: config/clipfactory.example.yaml. Paths are the ones inside the container.
+paths: {data_dir: /data}
+artifacts: {quota_gb: 200, min_free_gb: 20}
+publishing: {enabled: false}
+operator: {commercial_activation: false}
+# off: x264. encode: NVENC when it works and there is room, else x264. compose.nvidia.yaml is needed as well.
+resources: {gpu: "off"}
+llm: {tasks_file: /app/config/tasks.yaml}

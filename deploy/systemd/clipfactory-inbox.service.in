@@ -1,0 +1,14 @@
+# Written by deploy/install.py. Reads the folder that another factory drops finished videos into. docs/SHARED_MEDIA.md
+[Unit]
+Description=Clip factory: look into the shared inbox
+ConditionPathExists=@ETC@/inbox.yaml
+
+[Service]
+Type=oneshot
+@ACCOUNT@
+ExecStart=@PREFIX@/bin/clipfactory-inbox --rules @ETC@/inbox.yaml
+Nice=15
+IOSchedulingClass=idle
+MemoryMax=2G
+TimeoutStartSec=3600
+@HARDENING@

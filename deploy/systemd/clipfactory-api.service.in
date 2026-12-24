@@ -1,0 +1,26 @@
+# Written by deploy/install.py. Your changes go into a drop-in: systemctl edit clipfactory-api
+[Unit]
+Description=Clip factory: dashboard and HTTP API on this machine only
+Documentation=file:@PREFIX@/current/DEPLOYMENT.md
+StartLimitIntervalSec=600
+StartLimitBurst=5
+
+[Service]
+Type=exec
+@ACCOUNT@
+ExecStart=@PREFIX@/bin/clipfactory-api
+Restart=on-failure
+RestartSec=5
+RestartPreventExitStatus=2
+TimeoutStopSec=15
+CPUQuota=100%
+MemoryMax=2G
+TasksMax=256
+OOMScoreAdjust=300
+# Counts for system services: nothing outside this machine can reach it, whatever the config says.
+IPAddressDeny=any
+IPAddressAllow=localhost
+@HARDENING@
+
+[Install]
+WantedBy=@TARGET@

@@ -1,0 +1,13 @@
+# With an NVIDIA GPU: docker compose -f deploy/docker/compose.yaml -f deploy/docker/compose.nvidia.yaml up -d worker
+# Needs the NVIDIA Container Toolkit. "video" is what makes NVENC and NVDEC work inside; without it only CUDA does.
+# Set resources.gpu to "encode" in your config file.
+services:
+  worker:
+    image: clipfactory:nvidia
+    build:
+      args: {EXTRAS: "media asr-onnx asr asr-cuda mcp api"}
+    environment: {NVIDIA_DRIVER_CAPABILITIES: "compute,utility,video"}
+    deploy:
+      resources:
+        reservations:
+          devices: [{driver: nvidia, count: 1, capabilities: [gpu, compute, utility, video]}]
