@@ -1,0 +1,24 @@
+id: tiktok
+name: TikTok
+one_text: true
+count: utf16
+title_max: {value: 90, note: "house rule: TikTok has one caption; a longer first line is cut off in the feed"}
+text_max:
+  value: 2200
+  source_url: https://developers.tiktok.com/docs/en/content-posting-api-reference-direct-post
+  verified_on: 2026-12-23
+  quote: "The maximum length is 2200 in UTF-16 runes."
+hashtags_max: {value: null, note: "No limit found on an official page."}
+mentions_max: {value: null, note: "No limit found."}
+paid_switch: "Turn on Disclose commercial content, then Branded content"
+ai_switch: "Turn on the AI-generated content label when the answer is yes"
+thumbnail: "Choose the cover frame before posting"
+privacy_words: {private: Only you, unlisted: Friends, public: Everyone}
+schedule:
+  basis: "House rule for spacing posts. No official or controlled evidence for a best hour was found."
+posting:
+  adapter: null
+  why: >-
+    TikTok lists a tool that uploads to accounts you or your team manage as not acceptable, and unaudited apps can only
+    post privately. A person posts by hand.
+  source_url: https://developers.tiktok.com/docs/en/content-sharing-guidelines

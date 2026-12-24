@@ -1,0 +1,18 @@
+id: facebook
+name: Facebook Reels
+one_text: true
+count: utf16
+title_max: {value: 90, note: "house rule: a longer first line is cut off"}
+text_max: {value: 2200, note: "house rule: no official limit found; the Instagram limit is used so one text fits both"}
+hashtags_max: {value: 30, note: "house rule: no official limit found; the Instagram limit is used"}
+mentions_max: {value: null, note: "No limit found."}
+paid_switch: "Turn on the Paid partnership label"
+ai_switch: "Turn on the AI label when the answer is yes"
+thumbnail: "Choose the cover frame before posting"
+privacy_words: {private: Only me, unlisted: Only me, public: Public}
+schedule:
+  basis: "House rule for spacing posts. No official or controlled evidence for a best hour was found."
+posting:
+  adapter: null
+  why: "Not built. The Reels API posts to Pages only, and templated or automated output can lose eligibility for pay."
+  source_url: https://developers.facebook.com/documentation/video-api/guides/reels-publishing

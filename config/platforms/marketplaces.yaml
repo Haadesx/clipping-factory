@@ -1,0 +1,11 @@
+# What a marketplace asks after posting. Campaign terms themselves live in the campaign record.
+marketplaces:
+  content rewards:
+    submit_within_minutes:
+      value: 30
+      source_url: https://contentrewards.com/terms
+      verified_on: 2026-12-23
+      quote: "You must submit a post within 30 minutes of publishing it."
+    notes:
+      - "One campaign per post. A rejected clip cannot be submitted again."
+      - "There is no automatic approval. After 7 days pending the marketplace may look at it, and promises nothing."

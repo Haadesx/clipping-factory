@@ -1,0 +1,24 @@
+id: x
+name: X
+one_text: true
+count: x_weighted                                # links count 23; most non-Latin characters and emoji count 2
+title_max: {value: 90, note: "house rule: leaves room for the disclosure, the credit and the tags"}
+text_max:
+  value: 280
+  source_url: https://docs.x.com/fundamentals/counting-characters
+  verified_on: 2026-12-23
+  quote: "Posts on X can contain up to 280 characters."
+hashtags_max: {value: 2, note: "house rule: the text is short"}
+mentions_max: {value: null, note: "No limit found."}
+paid_switch: "Turn on the Paid Partnership disclosure"
+ai_switch: "Turn on Made with AI when the answer is yes"
+thumbnail: "X picks the frame"
+privacy_words: {private: "Save as a draft (X posts are not private)", unlisted: "Save as a draft", public: Post}
+schedule:
+  basis: "House rule for spacing posts. No official or controlled evidence for a best hour was found."
+posting:
+  adapter: null
+  why: >-
+    X's rewards programme lists content that was created or posted using automated means as ineligible, and does not say
+    whether posting through the API counts. A person posts by hand.
+  source_url: https://help.x.com/en/using-x/original-content-rewards

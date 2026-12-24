@@ -1,0 +1,47 @@
+# Post text limits and labels. Clip length, daily volume and label duties live in config/rules/platforms.yaml.
+# value: null means "looked, not found on an official page". Numbers without a source are marked "house rule".
+id: youtube
+name: YouTube Shorts
+one_text: false                                  # title and description are separate boxes
+count: utf16
+forbidden: "<>"
+title_max:
+  value: 100
+  source_url: https://developers.google.com/youtube/data/reference/rest/v3/videos
+  verified_on: 2026-12-23
+  quote: "The value has a maximum length of 100 characters and can contain any valid UTF-8 characters except < and >."
+text_max:
+  value: 5000
+  source_url: https://developers.google.com/youtube/data/reference/rest/v3/videos
+  verified_on: 2026-12-23
+  quote: "The value has a maximum length of 5,000 characters and can contain any valid UTF-8 characters except < and >."
+hashtags_max:
+  value: 60
+  source_url: https://support.google.com/youtube/answer/6390658?hl=en
+  verified_on: 2026-12-23
+  quote: "If a video or playlist has more than 60 hashtags, we'll ignore each hashtag on that content."
+mentions_max: {value: null, note: "No limit found."}
+paid_switch: "In the video details, tick the box that says the video contains paid promotion"
+ai_switch: "In the video details, answer Yes or No to altered or synthetic content"
+thumbnail: "Pick the frame while uploading from the phone, or add the picture afterwards in Studio"
+privacy_words: {private: Private, unlisted: Unlisted, public: Public}
+schedule:
+  basis: >-
+    House rule for spacing posts, not a claim about reach. YouTube says publish time is not known to impact a video's
+    long-term performance.
+  source_url: https://support.google.com/youtube/answer/141805?hl=en
+posting:
+  adapter: youtube
+  why: "The Data API allows uploads to your own channel. The adapter is off until the operator turns it on."
+  source_url: https://developers.google.com/youtube/v3/docs/videos/insert
+api:
+  uploads_per_day:
+    value: 100
+    source_url: https://developers.google.com/youtube/data/determine_quota_cost
+    verified_on: 2026-12-23
+    note: "videos.insert has its own bucket per project; it resets at midnight Pacific Time."
+  file_bytes_max:
+    value: 274877906944
+    source_url: https://developers.google.com/youtube/v3/docs/videos/insert
+    verified_on: 2026-12-23
+    quote: "Maximum file size: 256 GiB"
