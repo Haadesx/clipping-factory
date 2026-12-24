@@ -12,10 +12,11 @@ import { library } from "./views/library.js";
 import { money } from "./views/money.js";
 import { opportunities } from "./views/opportunities.js";
 import { engine } from "./views/engine.js";
+import { compare } from "./views/compare.js";
 import { door } from "./views/door.js";
 
-const PAGES = { now, review, queue, sources, library, money, opportunities, engine };
-const NAMES = { now: "Now", review: "Review", queue: "Queue", sources: "Sources", library: "Library", money: "Money", opportunities: "Opportunities", engine: "Engine" };
+const PAGES = { now, review, queue, sources, library, compare, money, opportunities, engine };
+const NAMES = { now: "Now", review: "Review", queue: "At work", sources: "Videos", library: "Approved", compare: "Compare", money: "Money", opportunities: "Campaigns", engine: "Machine" };
 const LINE = { live: "Live", connecting: "Connecting", reconnecting: "Reconnecting", stale: "No sign of life", offline: "Offline" };
 const FOOT = ["now", "review", "queue", "library"];
 
@@ -62,6 +63,7 @@ function draw() {
   if (!me.role) return;
   const page = PAGES[state.page];
   document.body.dataset.page = state.page;
+  document.body.toggleAttribute("data-judge", Boolean(page.judging?.(state.data)));
   frame();
   let body;
   if (state.data) body = page.draw(state.data, { pulse: state.pulse, rest: state.rest, redraw: draw, line: state.line });
@@ -108,6 +110,7 @@ function out() {
   PAGES[state.page]?.leave?.();
   Object.assign(state, { page: null, data: null });
   document.body.dataset.page = "door";
+  document.body.removeAttribute("data-judge");
   for (const id of ["top", "foot", "notice"]) patch($(id));
   patch($("view"), door(me.passphrase_set, async (phrase) => { await signIn(phrase); start(); }));
   document.querySelector("#view input")?.focus();

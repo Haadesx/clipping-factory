@@ -34,7 +34,7 @@ def test_an_approval_gives_everything_that_posting_by_hand_needs(person, approve
     assert (kit["name"], kit["title"], kit["post"]) == ("YouTube Shorts", "A title", None) and "Text" in kit["text"]
     assert kit["folder"].startswith(f"export/{c.id}-") and (f.cfg.paths.data_dir / kit["folder"] / "clip.mp4").is_file()
     assert kit["text_approved"] and kit["clip_approved"] and not kit["stale"]
-    assert {s["part"] for s in kit["checklist"]} == {"Before", "Post", "After"} and any("Upload clip.mp4" in s["text"] for s in kit["checklist"])
+    assert {s["part"] for s in kit["checklist"]} == {"Before", "Post", "After"} and any(s["text"] == "Upload the video."  for s in kit["checklist"])
     assert str(tmp_path) not in json.dumps(d)
 
 
@@ -123,7 +123,7 @@ def test_two_clips_without_a_word_about_how_they_were_made(person, made):
     f, clips = made
     d = person.get("/api/view/compare").json()
     assert {x["clip_id"] for x in d["pair"]} == {c.id for c in clips} and d["blind"] and d["left"] == 1
-    assert set(d["pair"][0]) == {"clip_id", "watch", "seconds"} and d["pair"] == person.get("/api/view/compare").json()["pair"]
+    assert set(d["pair"][0]) == {"clip_id", "watch", "seconds", "thumbnail"} and d["pair"] == person.get("/api/view/compare").json()["pair"]
     assert person.get(f"/api/view/compare?skip={d['id']}").json()["pair"] is None
     a, b = (x["clip_id"] for x in d["pair"])
     assert person.post("/api/prefer", {"winner": a, "loser": b}).json()["data"]["blind"] is True
@@ -193,4 +193,4 @@ def test_a_refused_file_is_shown_with_its_way_out(person, factory, talk, tmp_pat
 
 def test_the_checklist_is_read_step_by_step():
     text = "# Post\n\n## Before\n\n- [ ] Watch `clip.mp4` once.\n\n## Post\n\n- [ ] Set it to: **private**.\n      Nobody has chosen public.\n"
-    assert checklist(text) == [{"part": "Before", "text": "Watch clip.mp4 once."}, {"part": "Post", "text": "Set it to: private. Nobody has chosen public."}]
+    assert checklist(text) == [{"part": "Before", "text": "Watch the video once."}, {"part": "Post", "text": "Set it to: private. Nobody has chosen public."}]

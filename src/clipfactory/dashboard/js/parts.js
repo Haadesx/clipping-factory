@@ -89,20 +89,29 @@ export function remedy(step) {
   const a = step.act;
   if (!a) return null;
   if (a.do === "command") return h("div", { class: "command" }, h("code", null, a.line), h("button", { class: "plain small", onclick: () => copy(a.line) }, "Copy"));
-  if (a.do === "retry") return h("button", { class: "plain", onclick: () => act("/api/retry", { id: a.id }, "Back in the queue.") }, "Try again");
+  const off = () => h("button", { class: "quiet", onclick: () => act("/api/dismiss", { id: a.id }, "Taken off the list. The file itself is untouched.") }, "Forget it");
+  if (a.do === "dismiss") return off();
+  if (a.do === "retry") return h("span", { class: "pairs" }, h("button", { class: "plain", onclick: () => act("/api/retry", { id: a.id }, "It is trying again.") }, "Try again"), a.dismiss && off());
   if (a.do === "confirm") return h("button", { class: "plain", onclick: () => confirmPermissions(a.ids) }, "Confirm the permission");
   if (a.do === "terms") return h("button", { class: "plain", onclick: () => acceptTerms(a.campaign) }, "I accepted the terms");
   if (a.do === "accept") return h("button", { class: "plain", onclick: () => acceptOnce(step) }, "Accept it");
   return null;
 }
 
-async function copy(text) {
+export async function copy(text, what = "") {
   try {
     await navigator.clipboard.writeText(text);
-    toast("Copied.");
+    toast(what ? `${what} copied.` : "Copied.");
   } catch {
-    toast(`Copying is not allowed here. The command is: ${text}`, { bad: true });
+    toast(`This browser does not let a page copy without HTTPS. Select it yourself: ${text}`, { bad: true, stay: 15000 });
   }
+}
+export const copyButton = (text, what) => h("button", { type: "button", class: "plain small", onclick: () => copy(text, what), "aria-label": `Copy the ${what.toLowerCase()}` }, "Copy");
+
+/** The first few of a long list, and a button for the rest. */
+export function first(items, n, open, draw, more) {
+  const rest = items.length - n;
+  return open || rest < 2 ? [items.map(draw), null] : [items.slice(0, n).map(draw), h("button", { class: "plain", onclick: more }, `Show the other ${rest}`)];
 }
 
 export const confirmPermissions = (ids, names = ids) => sheet(ids.length === 1 ? "Confirm this permission" : `Confirm ${ids.length} permissions`, [
@@ -119,7 +128,7 @@ const acceptOnce = (step) => sheet("Accept this", [h("p", null, step.why), h("p"
   ok: "Accept", yes: true, onok: (d) => act("/api/exceptions", { rule: step.act.rule, subject: step.act.subject, reason: d.get("reason") }, "Accepted. The work goes on.", { quiet: true, pass: true }) });
 
 export const problem = (p) => h("li", { class: "problem", key: `${p.title || p.what}|${p.why}` }, mark("stop", { class: "alarm" }),
-  h("div", null, h("h3", null, p.title || cap(p.what)), h("p", null, dot(cap(p.why))), p.fix && (p.act?.do !== "command" || !p.fix.includes("clipfactory ")) ? h("p", { class: "fix" }, dot(cap(p.fix))) : null, p.go && h("p", null, h("a", { href: p.go[0] }, p.go[1])), remedy(p)));
+  h("div", null, h("h3", null, p.title || cap(p.what)), h("p", null, dot(cap(p.why))), p.fix && (p.act?.do !== "command" || !p.fix.includes("clipfactory ")) ? h("p", { class: "fix" }, dot(cap(p.fix))) : null, p.go && h("p", null, h("a", { href: p.go[0] }, p.go[1])), remedy(p), p.also && remedy({ act: p.also })));
 
 // ---- a job as a strip with one frame for each stage
 export function strip(job, live) {

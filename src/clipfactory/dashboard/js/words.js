@@ -37,10 +37,10 @@ export const size = (bytes) => (bytes >= 1e9 ? `${(bytes / 1e9).toFixed(bytes >=
 
 export const STAGE = {
   ingest: "Copying the file in", prepare: "Getting ready", transcribe: "Listening", analyse: "Watching", select: "Choosing moments",
-  plan: "Planning the edit", render: "Making the video", qa: "Checking it", package: "Writing the post text",
+  plan: "Planning the edit", render: "Making the video", qa: "Checking it", package: "Writing the words",
 };
 
-export const JOB = { ingest: "Bringing a file in", source: "Finding clips", clip: "Making a clip", package: "Writing the post text" };
+export const JOB = { ingest: "Bringing a file in", source: "Finding clips", clip: "Making a clip", package: "Writing the words for the post" };
 
 export const PERMISSION = {
   owned: ["Ours", "We made it, so we may use it."],
@@ -106,7 +106,7 @@ const MEANS = {
   "framing.content_cut": (v) => `${pct(v)} of what is on the shared screen is outside the picture`, "framing.face_cut": (v) => `A face is cut off by the edge for ${long(v)}`, "framing.headroom": (v) => `A face sits too high or too low for ${pct(v)} of the time`,
   "framing.jitter": () => "The picture trembles", "framing.speaker_visible": (v) => `For ${pct(v)} of the time you hear someone you cannot see`,
   "technical.av_sync": (v) => `Lips and sound are ${sec(v)} apart`, "technical.black": (v) => `The picture is black for ${long(v)}`, "technical.clipping": () => "Loud places sound harsh", "technical.dropouts": (v) => `The sound is gone for ${long(v)}`,
-  "technical.duration": (v) => `It is ${long(v)} long`, "technical.frozen": (v) => `The picture stands still for ${long(v)}`, "technical.long_silence": (v) => `Nothing is heard for ${long(v)}`, "technical.loudness": (v, d) => (/^-(\d+(\.\d+)?)/.test(d) && parseFloat(d) < -14 ? "It is quieter than other videos in the app" : "It is louder than other videos in the app"),
+  "technical.duration": (v) => `It is ${long(v)} long`, "technical.frozen": (v) => `The picture stands still for ${long(v)}`, "technical.long_silence": (v) => `Nothing is heard for ${long(v)}`, "technical.loudness": (v, d) => `It is ${parseFloat(d) > parseFloat(/target is (-?\d+)/.exec(d)?.[1] ?? -14) ? "louder" : "quieter"} than other videos in the app`,
   "technical.sharpness": () => "Fine detail got lost", "technical.upscale": (v) => `The original is blown up ${Number(v).toFixed(1)} times here, so it looks soft`, "technical.repeated_frames": () => "Movement is not smooth", "technical.bitrate": () => "The file is heavier than it needs to be",
   "technical.file_size": (v) => `The file has ${Math.round(v)} MB, which is too much to post`, "technical.picture_matches": () => "Parts of the picture are not from the original", "technical.audio_matches": () => "Parts of the sound are not from the original",
   "technical.true_peak": () => "The loudest place may crackle on some phones", "technical.stream_lengths": () => "One of sound and picture stops before the other", "technical.decodes": () => "The file does not play to the end",
@@ -155,15 +155,26 @@ const KIND = { "job.failed": "Something failed", "job.died": "Work was cut short
 export const happened = (kind) => KIND[kind] || cap(kind.replaceAll(/[._]/g, " "));
 
 /** The health check speaks to a terminal. These are the lines that need other words, or a page instead of a command, here. */
-const HEALTH = { ffmpeg: "Video tools", "video encoder": "Making videos", gpu: "Graphics card", "speech recognition": "Listening", "model files": "Model files", rules: "Permission rules", disk: "Disk", database: "Database",
+const HEALTH = { backup: "Copies of the records", ffmpeg: "Video tools", "video encoder": "Making videos", gpu: "Graphics card", "speech recognition": "Listening", "model files": "Model files", rules: "Permission rules", disk: "Disk", database: "Database",
   provenance: "Where each clip came from", worker: "Switched on", approval: "Who can approve", permissions: "Permissions to read", "permission checks": "Permissions to read again", "language models": "Writing help", publishing: "Posting" };
-const SAY = { ffmpeg: "The video tools are installed.", "video encoder": "A test picture was made.", gpu: "Videos are made without a graphics card, which is slower." };
+const SAY = { ffmpeg: "They are installed.", "video encoder": "A test picture was made.", "speech recognition": "It can hear what is said and write captions.", "model files": "Everything it needs to listen and look is here.", rules: "They can be read.",
+  database: "Nothing is damaged.", provenance: "Every clip can be traced back to its video.", worker: "The factory is switched on.", approval: "Only you can say yes to a clip.", permissions: "You have read every permission.",
+  "permission checks": "None is too old.", publishing: "Nothing is posted by itself. You post by hand." };
+const NOTE = { worker: "The factory is switched off, so nothing moves.", "model files": "Some files for listening, looking or speaking are missing.", "language models": "None is set up. The built-in rules choose the moments, and the post texts are plain.",
+  approval: "A program on this machine could write your yes by itself, because it uses the same account as the factory. That is fine as long as you trust what runs here.", permissions: "Some permissions on file were never read by a person. They count for nothing until then.", backup: "There is no fresh copy of the records yet. The factory makes one a day while it is on." };
 export function healthLine(c) {
-  const ids = (c.why.split(": ")[1] || "").split(", ").filter(Boolean).length;
-  const out = { title: HEALTH[c.what] || cap(c.what), why: c.why, fix: c.fix || "" };
-  if (c.status === "good" && SAY[c.what] && !/nvenc/.test(c.why)) out.why = SAY[c.what];
-  if (c.what === "worker") return { ...out, why: c.why.startsWith("no ") ? "The factory is switched off, so nothing moves." : "The factory is switched on." };
-  if (c.what === "permissions" && c.status !== "good") return { ...out, why: "Some permissions on file were never read by a person. They count for nothing until then.", fix: "", go: ["#/sources/permissions", "Read them"] };
-  if (c.what === "permission checks" && c.status !== "good") return { ...out, why: `${cap(many(ids, "permission"))} ${ids === 1 ? "was" : "were"} last read too long ago. Clips can be made; posting waits.`, fix: "", go: ["#/sources/permissions", "Read again"] };
+  const ids = (c.why.split(": ")[1] || "").split(", ").filter(Boolean).length, good = c.status === "good";
+  const out = { title: HEALTH[c.what] || cap(c.what), why: (good ? SAY : NOTE)[c.what] || c.why, fix: good ? "" : c.fix || "" };
+  if (!good && (c.what === "approval" && !/this account can replace/.test(c.why) || c.what === "language models" && !/^no /.test(c.why))) out.why = c.why;
+  if (good && c.what === "language models") out.why = "It is set up. The table further down says for what.";
+  const line = !good && /clipfactory [^.]+/.exec(c.fix || "")?.[0];
+  if (line) Object.assign(out, { fix: c.what === "worker" ? "Start it in a terminal on its machine." : "In a terminal on its machine:", act: { do: "command", line } });
+  if (!good && c.what === "worker") out.title = "Switched off";
+  if (!good && c.what === "backup") Object.assign(out, { fix: "", act: null });
+  if (!good && c.what === "approval" && !line) out.fix = "The way to separate them is in docs/OPERATIONS.md, under “Who can approve”.";
+  if (good && c.what === "gpu") out.why = /nvenc/i.test(c.why) ? "It helps to make the videos." : "Videos are made without one, which is slower.";
+  if (good && c.what === "publishing" && / on /.test(c.why)) out.why = "Posting is switched on. It still needs your yes for each clip.";
+  if (c.what === "permissions" && !good) return { ...out, fix: "", act: null, go: ["#/sources/permissions", "Read them"] };
+  if (c.what === "permission checks" && !good) return { ...out, why: `${cap(many(ids, "permission"))} ${ids === 1 ? "was" : "were"} last read too long ago. Clips can be made; posting waits.`, fix: "", act: null, go: ["#/sources/permissions", "Read again"] };
   return out;
 }

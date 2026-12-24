@@ -19,9 +19,10 @@ assert.match(text("#view h1"), /^2 clips wait for your eyes/);
 await until(() => text("#top .line") === "Live");
 say("signs in and shows what waits first");
 
-for (const p of ["queue", "sources", "library", "money", "opportunities", "engine"]) {
+for (const p of ["queue", "sources", "library", "compare", "money", "opportunities", "engine"]) {
   go(`#/${p}`);
   await until(() => document.body.dataset.page === p && $("#view h1"), p);
+  assert.equal(document.querySelectorAll("#view h1").length, 1, `${p} has one heading`);
   assert.ok(!/undefined|NaN|\[object|null/.test(text()), `${p}: ${text().match(/.{30}(undefined|NaN|\[object|null).{30}/)?.[0]}`);
 }
 go("#/money");
@@ -55,7 +56,12 @@ press("r");
 await until(() => $("dialog[open]"));
 submit("dialog form");
 await until(() => text("dialog .wrong").includes("at least one reason"));
+$('dialog input[value="other"]').checked = true;
+submit("dialog form");
+await until(() => text("dialog .wrong").includes("Say in a few words"));
+$('dialog input[value="other"]').checked = false;
 $('dialog input[value="audio"]').checked = true;
+type('dialog input[name="note"]', "a hum all the way");
 submit("dialog form");
 await toastSays("Rejected");
 await until(() => text("#top .pages b") === "1");
@@ -73,7 +79,7 @@ submit("dialog form");
 await toastSays("made again");
 await until(() => $(".empty") && text(".empty").includes("seen them all"));
 go("#/queue");
-await until(() => text().includes("The worker is not running."));
+await until(() => text().includes("The factory is switched off."));
 say("a change goes into the queue, and the queue says why nothing moves");
 
 // ---- pause and go on
@@ -83,7 +89,7 @@ button("Go on").click();
 await until(() => !text(".lead").includes("Paused"));
 go("#/library");
 await until(() => text().includes("Clips you approve are kept here"));
-assert.match(text(".said-no"), /The sound is bad/);
+assert.match(text(".said-no"), /The sound is bad\..*“a hum all the way”/);
 say("pauses and goes on; the library knows the reasons");
 
 // ---- something from outside shows by itself

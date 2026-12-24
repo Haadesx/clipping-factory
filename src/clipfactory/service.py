@@ -128,7 +128,9 @@ class Factory:
     def note_refused(self, path: str | Path, blocked_by: Sequence[Mapping[str, str]], asked: Mapping[str, Any] | None = None) -> str:
         """Keep a refused file where a person will see it. Without ``asked`` it can be read and dismissed, but not tried again."""
         real = str(Path(path).expanduser().resolve())
-        row = {"id": "add_" + content_hash([real, bool(asked), (asked or {}).get("campaign_id")])[:16], "path": real, "blocked_by": [dict(b) for b in blocked_by],
+        row = {"id": "add_" + content_hash([real, bool(asked), (asked or {}).get("campaign_id")])[:16], "path": real,
+               "blocked_by": [{k: v.replace(real, Path(real).name) for k, v in b.items()} for b in blocked_by],     # pages show this, and a path says nothing there
+               
                "asked": dict(asked) if asked else None, "at": round(self.store.clock(), 1)}
         with self.store.tx():
             rows = self.store.get_setting(REFUSED_ADDS, [])

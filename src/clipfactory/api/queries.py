@@ -20,6 +20,7 @@ from clipfactory.analytics.metrics import latest
 from clipfactory.core.artifacts import ArtifactError
 from clipfactory.core.ids import content_hash
 from clipfactory.core.models import (
+    Approval,
     Campaign,
     Candidate,
     Check,
@@ -371,8 +372,9 @@ class Views:
             a, b = min(left, key=lambda x: (x[0].source_id != x[1].source_id, times[x[0].id] + times[x[1].id], pair_id(x[0].id, x[1].id)))
             if int(pair_id(a.id, b.id)[:2], 16) % 2:     # the side says nothing about age or method, and stays the same on a refresh
                 a, b = b, a
-            seconds = {c.id: self.f._clip_row(c).get("seconds") for c in (a, b)}
-            out |= {"pair": [{"clip_id": c.id, "watch": f"/media/{c.render_sha256}", "seconds": seconds[c.id]} for c in (a, b)], "id": pair_id(a.id, b.id), "blind": not {a.id, b.id} & self.answered(name)}
+            seconds, still = {c.id: self.f._clip_row(c).get("seconds") for c in (a, b)}, {c.id: self.f.artifacts.refs(c.id).get("thumbnail") for c in (a, b)}
+            out |= {"pair": [{"clip_id": c.id, "watch": f"/media/{c.render_sha256}", "seconds": seconds[c.id],
+                              "thumbnail": f"/media/{still[c.id].sha256}" if still[c.id] else None} for c in (a, b)], "id": pair_id(a.id, b.id), "blind": not {a.id, b.id} & self.answered(name)}
         return out
 
     def rating_test(self) -> dict[str, Any]:
@@ -435,7 +437,7 @@ class Views:
         no = []
         for card in self.cards(_S.REJECTED, 100):
             last = self.store.approval(card["clip_id"])
-            no.append(card | {"why_not": last.reasons if last else [], "note": last.note if last else None, "rejected_by": last.actor.name if last else None, "rejected_at": last.created_at if last else None})
+            no.append(card | said_no(last) | { "rejected_by": last.actor.name if last else None, "rejected_at": last.created_at if last else None})
         posted = sum(any(p["state"] == "posted" for p in r["posts"]) for r in rows)
         return {"clips": rows, "rejected": no, "posted": posted}
 
@@ -507,12 +509,24 @@ def to_vtt(srt: str) -> str:
     return "WEBVTT\n\n" + body
 
 
+def said_no(last: Approval | None) -> dict[str, Any]:
+    """Why a clip was turned down. Answers from before the reasons had a place of their own kept them in the note."""
+    if last is None:
+        return {"why_not": [], "note": None}
+    parts, known = (last.note or "").split("; "), {r.value for r in Reason}
+    if last.reasons or not any(p in known for p in parts):
+        return {"why_not": last.reasons, "note": last.note}
+    return {"why_not": [p for p in parts if p in known], "note": "; ".join(p for p in parts if p not in known) or None}
+
+
 def pair_id(a: str, b: str) -> str:
     return content_hash(sorted((a, b)))[:12]
 
 
 def checklist(text: str) -> list[dict[str, Any]]:
-    """The checklist of an export folder as steps with a heading each."""
+    """The checklist of an export folder as steps with a heading each. Beside the page's own buttons the files have other names."""
+    for file, here in (("from `post.txt`", "from this page"), ("`thumbnail.jpg` is a finished picture", "“Save the picture” gives you a finished one"), ("`clip.mp4`", "the video")):
+        text = text.replace(file, here)
     out: list[dict[str, Any]] = []
     part = ""
     for line in text.splitlines():
