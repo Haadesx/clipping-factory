@@ -187,8 +187,26 @@ def _record(store: Store, a: Answer, actor: Actor, method: str) -> Decided:
         Events(store).emit(DECISION, clip.id, actor=actor.name, method=method, outcome=a.outcome, render_sha256=a.render_sha256,
                            approval_id=approval.id if approval else None, reasons=[r.value for r in a.reasons], note=a.note,
                            trim=a.trim.model_dump() if a.trim else None, seconds=a.seconds,
-                           texts=seen, moved=_moved(store, clip, changes) if changes else None)
+                           texts=seen, moved=_moved(store, clip, changes) if changes else None, candidate_id=clip.candidate_id)
     return Decided(True, clip.id, a.outcome, state.value, warnings, changes)
+
+
+def codes(reasons: Sequence[str], text: str | None = None) -> tuple[list[Reason], str | None]:
+    """Reasons in anybody's words as the codes we count, with the words themselves kept in the note."""
+    known = {r.value for r in Reason}
+    said = [r.strip() for r in reasons if r.strip()]
+    free = [r for r in said if r.casefold() not in known]
+    out = [Reason(r.casefold()) for r in said if r.casefold() in known] + ([Reason.OTHER] if free else [])
+    return list(dict.fromkeys(out)), "; ".join([*free, *([text] if text else [])]) or None
+
+
+def revised(store: Store, clip: Clip, old: Candidate, new: Candidate, *, actor: Actor, method: str, reasons: Sequence[Reason], note: str | None, seconds: float | None) -> None:
+    """A person asked for another edit and said how, so there is nothing to choose any more. How far the edges moved is what trims teach."""
+    if actor.kind != "human":
+        raise ReviewError("only a person can answer for a clip")
+    moves = [round(new.start - old.start, 3), round(new.end - old.end, 3)]
+    Events(store).emit(DECISION, clip.id, actor=actor.name, method=method, outcome="revise", render_sha256=clip.render_sha256, approval_id=None, reasons=[r.value for r in reasons],
+                       note=note, trim=None, seconds=seconds, texts={}, moved=moves if any(moves) else None, candidate_id=old.id)
 
 
 def approve_text(store: Store, clip_id: str, platform: str, *, text_hash: str, actor: Actor, method: str, seconds: float | None = None) -> None:

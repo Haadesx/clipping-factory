@@ -13,12 +13,14 @@ import logging
 import os
 import shutil
 import signal
+import sqlite3
 import subprocess
 import sys
 import threading
 import time
 from collections.abc import Sequence
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -99,7 +101,7 @@ class Worker:
         self.stop = threading.Event()
         self.running: dict[str, Running] = {}
         self.waiting: resources.Verdict | None = None
-        self._ask_again = self._scan_at = self._status_at = 0.0
+        self._ask_again = self._scan_at = self._status_at = self._backup_at = 0.0
         self._alarm: str | None = None
 
     # -------------------------------------------------------------- life of the worker
@@ -135,6 +137,7 @@ class Worker:
         for r in list(self.running.values()):
             self._look(r)
         self._watch_folders()
+        self._back_up()
         self._start_jobs()
         self._notice_idle()
         self._say()
@@ -377,6 +380,28 @@ class Worker:
             scan(self.cfg, self.store, self.artifacts, self.events)
         except Exception:  # noqa: BLE001 - a folder that went away must not stop the worker
             log.exception("looking through the watch folders failed")
+
+    def _back_up(self) -> None:
+        """A dated copy of the database once a day. Jobs go on meanwhile; a failed copy is an alarm, not the end."""
+        every = self.cfg.pipeline.backup_hours * 3600
+        if not every or time.monotonic() < self._backup_at:
+            return
+        folder, now = self.cfg.paths.resolved("backups"), self.store.clock()
+        old = sorted(folder.glob("clipfactory-*.db"))
+        last = datetime.strptime(old[-1].stem.split("-", 1)[1], "%Y%m%dT%H%M%SZ").replace(tzinfo=UTC).timestamp() if old else 0.0
+        if now - last < every:
+            self._backup_at = time.monotonic() + min(every - (now - last), 3600.0)
+            return
+        self._backup_at = time.monotonic() + 3600.0      # after a failure, try again in an hour
+        try:
+            path = self.store.backup(folder / f"clipfactory-{datetime.fromtimestamp(now, UTC):%Y%m%dT%H%M%SZ}.db")
+        except (OSError, StoreError, sqlite3.Error) as e:
+            log.exception("the daily backup failed")
+            self.events.emit("alarm.backup_failed", level="error", why=str(e)[:300])
+            return
+        for f in sorted(folder.glob("clipfactory-*.db"))[:-self.cfg.pipeline.backups_kept]:
+            f.unlink(missing_ok=True)
+        self.events.emit("worker.backed_up", path.name, mb=round(path.stat().st_size / 1e6, 1))
 
     def _notice_idle(self) -> None:
         """Nothing to do while work is blocked: say so once, and name what is in the way."""

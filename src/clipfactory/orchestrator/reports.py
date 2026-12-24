@@ -10,10 +10,20 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from clipfactory.core.models import Campaign, LedgerKind, QAReport, Source, SourceUse
+from clipfactory.core.models import (
+    Campaign,
+    Candidate,
+    Clip,
+    LedgerKind,
+    Preference,
+    QAReport,
+    Source,
+    SourceUse,
+)
 
 from . import resources
 from .records import Provenance
+from .revise import history
 from .worker import is_running
 
 if TYPE_CHECKING:
@@ -68,6 +78,9 @@ def doctor(f: Factory) -> list[dict[str, str]]:
     lacking = [m for m in ready if not m["ready"]]
     say("language models", not lacking, f"{len(ready)} models are set up" if ready else "no language model is set up; the built-in rules choose the moments",
         f"{lacking[0]['alias']}: {lacking[0]['why']}" if lacking else "", bad=False)
+    copies = sorted(f.cfg.paths.resolved("backups").glob("clipfactory-*.db"))
+    say("backup", bool(copies) or not f.store.schema_version, f"the newest copy of the database is {copies[-1].name}" if copies else "there is no copy of the database yet",
+        "The worker makes one a day: clipfactory worker", bad=False)
     say("publishing", True, "publishing is " + ("on in the config; it still needs an approved clip" if f.cfg.publishing.enabled else "off"))
     return out
 
@@ -75,8 +88,9 @@ def doctor(f: Factory) -> list[dict[str, str]]:
 def _model_status(f: Factory) -> list[dict[str, Any]]:
     if not f.cfg.llm.models:
         return []
+    from clipfactory.intelligence.evals import with_measured
     from clipfactory.providers import LLM
-    with LLM(f.cfg, f.store) as llm:
+    with LLM(with_measured(f.cfg), f.store) as llm:
         return llm.status()
 
 
@@ -98,13 +112,20 @@ def _stage_events(f: Factory) -> list[dict[str, Any]]:
     return [json.loads(r["json"]) | {"at": r["at"], "subject": r["subject"]} for r in f.store.conn.execute("SELECT at, subject, json FROM events WHERE kind='stage.done' ORDER BY id DESC LIMIT 20000")]
 
 
+def _spent(rows: list[dict[str, Any]]) -> dict[str, Any]:
+    s = sorted(r["seconds"] for r in rows)
+    cpu, peak = [r["cpu_s"] for r in rows if "cpu_s" in r], [r["peak_mb"] for r in rows if "peak_mb" in r]
+    return {"times": len(s), "median_s": round(s[len(s) // 2], 1), "longest_s": round(s[-1], 1), "total_s": round(sum(s), 1), "cpu_s": round(sum(cpu), 1) if cpu else None,
+            "peak_mb": max(peak) if peak else None}
+
+
 def throughput(f: Factory) -> dict[str, Any]:
     rows, stages = _stage_events(f), {}
     for r in rows:
-        stages.setdefault(r["stage"], []).append(r["seconds"])
+        stages.setdefault(r["stage"], []).append(r)
     day = f.store.clock() - 86400
     made = f.store.conn.execute("SELECT count(*) FROM renders").fetchone()[0]
-    return {"stages": {k: {"times": len(v), "median_s": round(sorted(v)[len(v) // 2], 1), "longest_s": round(max(v), 1), "total_s": round(sum(v), 1)} for k, v in stages.items()},
+    return {"stages": {k: _spent(v) for k, v in stages.items()},
             "renders": made, "renders_last_24h": f.store.conn.execute("SELECT count(*) FROM renders WHERE created_at>=?", (day,)).fetchone()[0],
             "source_hours": round(sum(s.duration_s for s in f.store.list(Source, limit=100_000)) / 3600, 2), "queue": f.store.queue_counts()}
 
@@ -140,13 +161,52 @@ def money(f: Factory) -> dict[str, Any]:
     return {"micros": totals, "note": "estimated, pending and approved money is not income; only received money is", "has_income": totals[LedgerKind.RECEIVED.value] > 0}
 
 
+def learning(f: Factory) -> dict[str, Any]:
+    """What people's answers teach so far. It changes nothing; a person puts a result into the config."""
+    from dataclasses import asdict
+
+    from clipfactory.distribution import review
+    from clipfactory.intelligence import learning as ml
+    from clipfactory.intelligence.config import SelectConfig
+
+    seen: dict[str, Candidate | None] = {}
+
+    def candidate(clip_id: str, candidate_id: str | None, render: str | None) -> Candidate | None:
+        """The moment as it was when the person looked."""
+        key = candidate_id or next((r["candidate_id"] for r in history(f.store, clip_id) if r.get("render_sha256") == render), None)
+        clip = None if key else f.store.get(Clip, clip_id)
+        key = key or (clip.candidate_id if clip else "")
+        if key not in seen:
+            seen[key] = f.store.get(Candidate, key)
+        return seen[key]
+
+    last: dict[str, dict[str, Any]] = {}
+    trims, answers = [], review.decisions(f.store)
+    for d in answers:
+        if (c := candidate(d["clip_id"], d.get("candidate_id"), d.get("render_sha256"))) is None:
+            continue
+        if d["outcome"] == "revise" and d.get("moved"):
+            trims.append(ml.Review(c, "approved", start_moved=d["moved"][0] or None, end_moved=d["moved"][1] or None))
+        elif d["outcome"] in ("approve", "reject"):
+            last[d["clip_id"]] = {"review": ml.Review(c, "approved" if d["outcome"] == "approve" else "rejected", tuple(d.get("reasons", [])))}
+    prefs = f.store.list(Preference, limit=100_000)
+    clips = {i: c for p in prefs for i in (p.winner, p.loser) if (c := candidate(i, None, None))}
+    cfg = SelectConfig.of(f.cfg)
+    pairs = ml.from_preferences(prefs, clips) + ml.from_reviews([r["review"] for r in last.values()])
+    update = ml.learn(pairs)
+    return {"reviews": review.summary(f.store), "preferences": len(prefs), "pairs": len(pairs), "weights": asdict(update) | {"changes": ml.learned_signals(update)},
+            "edges": asdict(ml.edges_from_trims(trims, cfg.lead_s, cfg.tail_s)), "posts": f.store.conn.execute("SELECT count(*) FROM publications WHERE state='posted'").fetchone()[0],
+            "readings": f.store.conn.execute("SELECT count(*) FROM metrics").fetchone()[0],
+            "note": "To use new weights, put them under stages.select.weights in the config file. Reports about views: docs/LEARNING.md."}
+
+
 def models(f: Factory) -> dict[str, Any]:
     rows = f.store.conn.execute("SELECT task, route, provider, requested_model, reported_model, count(*) calls, sum(ok) ok, sum(mismatch) other_model_answered, sum(cost_micros) cost_micros, "
                                 "round(avg(wall_s), 2) mean_s FROM llm_usage GROUP BY task, route, provider, requested_model, reported_model ORDER BY calls DESC LIMIT 100")
     return {"use": [dict(r) for r in rows], "set_up": _model_status(f)}
 
 
-KINDS: dict[str, Callable[[Factory], dict[str, Any]]] = {"quality": quality, "costs": costs, "throughput": throughput, "rights": rights, "money": money, "models": models}
+KINDS: dict[str, Callable[[Factory], dict[str, Any]]] = {"quality": quality, "costs": costs, "throughput": throughput, "rights": rights, "money": money, "models": models, "learning": learning}
 
 
 # -------------------------------------------------------------- opportunities

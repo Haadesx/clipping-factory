@@ -301,6 +301,8 @@ class PipelineConfig(C):
     model_wait_s: float = Field(1800.0, gt=0, description="the same, for stages that may wait for a language model")
     job_timeout_s: float = Field(6 * 3600.0, gt=0)
     inline_ingest_mb: float = Field(150.0, ge=0, description="bigger files are copied and checked by the worker")
+    backup_hours: float = Field(24.0, ge=0, description="the worker copies the database to paths.backups this often; 0 = never")
+    backups_kept: int = Field(14, ge=1)
     watts: float | None = Field(None, gt=0, description="measured draw of the machine while it works; without it electricity stays unknown")
 
 

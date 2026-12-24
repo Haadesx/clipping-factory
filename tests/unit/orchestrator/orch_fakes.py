@@ -111,7 +111,7 @@ class FakeTools(Tools):
 
     def package(self, clip, candidate, use, campaign, platform, **facts):
         self._note(f"package {clip.id}")
-        return PublishPackage(clip_id=clip.id, platform=platform, title="A title", description="Text"), None
+        return PublishPackage(clip_id=clip.id, platform=platform, title="A title", description="Text", paid_label=campaign is not None), None
 
 
 def once_kill(where: str) -> None:

@@ -11,6 +11,7 @@ import json
 import sys
 import time
 from collections.abc import Callable
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Annotated, Any
 
@@ -105,6 +106,10 @@ def _passphrase(ask: str = "Passphrase: ") -> str | None:
     return getpass.getpass(ask, stream=sys.stderr) if _at_terminal() else None
 
 
+def _utc(t: datetime | None) -> datetime | None:
+    return t.replace(tzinfo=UTC) if t is not None and t.tzinfo is None else t
+
+
 # -------------------------------------------------------------- the six verbs
 @cli.command()
 def add(file: Path, creator: Annotated[str, typer.Option(help="who owns the footage")], grant: Annotated[str, typer.Option(help="the permission that covers it")],
@@ -116,7 +121,8 @@ def add(file: Path, creator: Annotated[str, typer.Option(help="who owns the foot
 
 
 @cli.command()
-def run(use_id: str, clips: int = 3, style: str = "auto", profile: str = "shorts", selector: str = "auto",
+def run(use_id: str, clips: int = 3, style: str = "auto", profile: str = "shorts",
+        selector: Annotated[str, typer.Option(help="auto, deterministic, single_llm, hybrid or windows")] = "auto",
         wait: Annotated[bool, typer.Option("--wait", help="stay until it is finished (for people)")] = False, timeout: Annotated[int, typer.Option(help="minutes to wait")] = 120) -> None:
     """Make clips from a video that was added. Answers at once with a job id."""
     with factory() as f:
@@ -183,13 +189,63 @@ def decide(clip_id: str, outcome: Annotated[str, typer.Argument(help="approve, r
 
 @cli.command(rich_help_panel=MORE)
 def revise(clip_id: str, style: str | None = None, profile: str | None = None, start: float | None = None, end: float | None = None, hook: str | None = None, title: str | None = None,
-           word: Annotated[list[str] | None, typer.Option(help="a caption correction, heard=right")] = None, seed: int | None = None) -> None:
+           word: Annotated[list[str] | None, typer.Option(help="a caption correction, heard=right")] = None, seed: int | None = None,
+           side: Annotated[str | None, typer.Option(help="which side of a wide picture, or which of two people: left or right")] = None,
+           tweak: Annotated[list[str] | None, typer.Option(help="a small correction, name=value: caption_shift_ms, caption_bed, caption_y, calm, loose, quality")] = None,
+           reason: Annotated[list[str] | None, typer.Option(help="why; may be given more than once")] = None, note: str | None = None,
+           sign: Annotated[bool, typer.Option("--sign", help="put it on record as your answer; asks for the passphrase")] = False) -> None:
     """Edit the same moment again with something changed."""
     changes: dict[str, Any] = {k: v for k, v in {"style": style, "profile": profile, "start": start, "end": end, "hook": hook, "title": title, "seed": seed}.items() if v is not None}
     if word:
         changes["words"] = dict(w.split("=", 1) for w in word if "=" in w)
+    if side:
+        changes["crop_side"] = None if side == "auto" else side
+    if tweak:
+        changes["tweaks"] = {k: v == "yes" if v in ("yes", "no") else v for k, v in (x.split("=", 1) for x in tweak if "=" in x)}
     with factory() as f:
-        emit(f.revise(clip_id, changes), _flat)
+        emit(f.revise(clip_id, changes, credential=_passphrase() if sign else None, reasons=reason or [], note=note), _flat)
+
+
+@cli.command(rich_help_panel=MORE)
+def export(clip_id: str, platform: Annotated[str | None, typer.Argument()] = None) -> None:
+    """Write the folder to post an approved clip from by hand."""
+    with factory() as f:
+        emit(f.export(clip_id, platform), _flat)
+
+
+@cli.command(rich_help_panel=MORE)
+def posted(clip_id: str, platform: str, link: Annotated[str, typer.Argument(help="the https link of the post")], account: str = "",
+           at: Annotated[datetime | None, typer.Option(help="when, in UTC; left out, now")] = None, privacy: Annotated[str | None, typer.Option(help="private, unlisted or public")] = None) -> None:
+    """Say that you posted a clip by hand, and where. Asks for the passphrase."""
+    with factory() as f:
+        emit(f.posted(clip_id, platform, link, credential=_passphrase(), account=account, posted_at=_utc(at), privacy=privacy), _flat)
+
+
+@cli.command("approve-text", rich_help_panel=MORE)
+def approve_text(clip_id: str, platform: str) -> None:
+    """Approve post text that was written or changed after you approved the clip. Asks for the passphrase."""
+    with factory() as f:
+        seen = f.review(clip_id)
+        mine = next((p for p in seen["data"].get("packages", []) if p["platform"] == platform), None)
+        if mine and _at_terminal():
+            print(f"{mine['title']}\n\n{mine['description']}\n", file=sys.stderr)
+        emit(f.approve_text(clip_id, platform, credential=_passphrase() if mine else None, text_hash=mine["text_hash"] if mine else None), _flat)
+
+
+@cli.command("import-metrics", rich_help_panel=MORE)
+def import_metrics(file: Path, format: Annotated[Path, typer.Option(help="a JSON file that says which column holds what")],  # noqa: A002
+                   at: Annotated[datetime | None, typer.Option(help="when the numbers were read, in UTC, if the file does not say")] = None) -> None:
+    """Views and likes from a CSV export."""
+    with factory() as f:
+        emit(f.import_metrics(file, format, captured_at=_utc(at)), _flat)
+
+
+@cli.command(rich_help_panel=MORE)
+def prefer(winner: str, loser: str, reason: Annotated[list[str] | None, typer.Option()] = None,
+           blind: Annotated[bool, typer.Option("--blind", help="you could not tell which method made which")] = False) -> None:
+    """Say that one clip is better than another. Asks for the passphrase."""
+    with factory() as f:
+        emit(f.prefer(winner, loser, credential=_passphrase(), reasons=reason or [], blind=blind), _flat)
 
 
 @cli.command(rich_help_panel=MORE)
@@ -214,7 +270,7 @@ def cancel(id: str) -> None:
 
 
 @cli.command(rich_help_panel=MORE)
-def report(kind: Annotated[str, typer.Argument(help="quality, costs, throughput, rights, money or models")]) -> None:
+def report(kind: Annotated[str, typer.Argument(help="quality, costs, throughput, rights, money, models or learning")]) -> None:
     """One report."""
     with factory() as f:
         emit(f.report(kind), _flat)
@@ -309,6 +365,23 @@ def accept_terms(campaign: str) -> None:
     """Say that you accepted a campaign's terms. Asks for the passphrase."""
     with factory() as f:
         emit(f.accept_terms(campaign, credential=_passphrase()), _flat)
+
+
+@operator.command()
+def received(amount: Annotated[str, typer.Argument(help="US dollars, such as 12.50")], evidence: Annotated[str, typer.Option(help="payout id or statement line")],
+             source: Annotated[str, typer.Option(help="who paid")], clip: str | None = None, campaign: str | None = None,
+             on: Annotated[datetime | None, typer.Option(help="when, in UTC")] = None, note: str | None = None) -> None:
+    """Record money that arrived. Asks for the passphrase."""
+    with factory() as f:
+        emit(f.received(amount, evidence=evidence, source=source, credential=_passphrase(), clip_id=clip, campaign_id=campaign, on=_utc(on), note=note), _flat)
+
+
+@operator.command()
+def reconcile(statement: Path, format: Annotated[Path, typer.Option(help="a JSON file that says which column holds what")],  # noqa: A002
+              record: Annotated[bool, typer.Option("--record", help="put the exact matches in the ledger; asks for the passphrase")] = False) -> None:
+    """Compare a payout statement with what is on file."""
+    with factory() as f:
+        emit(f.reconcile(statement, format, credential=_passphrase() if record else None, record=record), lambda d: d["report"].splitlines())
 
 
 # -------------------------------------------------------------- entry

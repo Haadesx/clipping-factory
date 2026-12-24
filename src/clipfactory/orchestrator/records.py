@@ -9,7 +9,8 @@ import json
 from typing import Any
 
 from clipfactory.core.db import Store
-from clipfactory.core.models import Creator, RightsGrant
+from clipfactory.core.models import Creator, LedgerEntry, RightsGrant
+from clipfactory.finance import LedgerError
 from clipfactory.rights import Clearance, ProvenanceChain, ProvenanceError, ProvenanceRecord, RightsEvent
 from clipfactory.rights.provenance import GENESIS
 
@@ -93,6 +94,20 @@ class SqliteProvenanceRepo:
     def _one(self, where: str, *args: str) -> ProvenanceRecord | None:
         row = self.store.conn.execute(f"SELECT json FROM events WHERE {where} ORDER BY id DESC LIMIT 1", args).fetchone()
         return ProvenanceRecord.model_validate_json(row[0]) if row else None
+
+
+class SqliteLedger:
+    """The ledger table behind ``finance.Ledger``. Entries are only ever added."""
+
+    def __init__(self, store: Store) -> None:
+        self.store = store
+
+    def append(self, entry: LedgerEntry) -> None:
+        if not self.store.add_ledger(entry):
+            raise LedgerError(f"entry '{entry.id}' already exists")
+
+    def entries(self) -> list[LedgerEntry]:
+        return self.store.ledger(limit=-1)
 
 
 class Provenance:

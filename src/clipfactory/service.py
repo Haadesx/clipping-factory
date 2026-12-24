@@ -9,6 +9,7 @@ import functools
 import json
 import time
 from collections.abc import Callable, Mapping, Sequence
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Literal
 
@@ -25,25 +26,31 @@ from clipfactory.core.models import (
     ClipState,
     EditPlan,
     Job,
+    LedgerKind,
+    Preference,
     PublishPackage,
     QAReport,
     Source,
     SourceUse,
+    Transcript,
+    load,
 )
 from clipfactory.orchestrator import reports
+from clipfactory.orchestrator import revise as edits
 from clipfactory.orchestrator.approval import Authority, NotAuthorised
 from clipfactory.orchestrator.gate import Blocked, Gate, blocker
 from clipfactory.orchestrator.ingest import Ingest, Quarantined, StillChanging
 from clipfactory.orchestrator.operator import Operator
 from clipfactory.orchestrator.pipeline import DECIDED, KINDS, start
-from clipfactory.orchestrator.tools import SELECTORS
+from clipfactory.orchestrator.records import SqliteLedger
+from clipfactory.orchestrator.tools import OLD_NAMES, SELECTORS
 from clipfactory.orchestrator.worker import is_running, run_dir
 from clipfactory.rights import RightsError
 
 S = ClipState
 Reply = dict[str, Any]
 PAUSABLE = {"all": "*", "sources": "source", "clips": "clip", "packages": "package", "ingest": "ingest"} | {k: k for k in KINDS} | {"*": "*"}
-_CHANGES = {"style", "start", "end", "words", "hook", "title", "profile", "seed"}
+_CHANGES = {"style", "start", "end", "words", "hook", "title", "profile", "seed", "crop_side", "tweaks"}
 _NO_WORKER = blocker("worker", "no worker is running, so nothing in the queue moves", "Start it: clipfactory worker")
 
 
@@ -129,6 +136,7 @@ class Factory:
     @_polite
     def run(self, use_id: str, *, clips: int = 3, style: str = "auto", profile: str = "shorts", selector: str = "auto") -> Reply:
         from clipfactory.editing.styles import names
+        selector = OLD_NAMES.get(selector, selector)
         if not 1 <= clips <= 30:
             return refuse("clips", f"{clips} clips cannot be made in one run", "Ask for 1 to 30.", state="usage")
         for what, value, known in (("style", style, ["auto", *names("styles")]), ("profile", profile, names("profiles")), ("selector", selector, list(SELECTORS))):
@@ -319,11 +327,17 @@ class Factory:
         last = [r for r in rows if r["kind"] == "clip"][-1:]
         if last and last[0]["state"] == "failed" and clip.state in (S.PLANNED, S.RENDERED):
             blocks.append(blocker("clip", last[0].get("why", "it failed"), _way_out(last[0]), "agent"))
-        return answer(True, clip.state.value, self._clip_row(clip) | {"use_id": clip.use_id, "jobs": rows[-8:], "packages": self._packages(clip)}, blocks,
+        return answer(True, clip.state.value, self._clip_row(clip) | {"use_id": clip.use_id, "jobs": rows[-8:], "packages": self._packages(clip), "edits": self._edits(clip)}, blocks,
                       [f"clipfactory review {clip.id}"] if clip.render_sha256 else [])
 
     def _packages(self, clip: Clip) -> list[dict[str, Any]]:
-        return [p.model_dump(mode="json", exclude_none=True, exclude={"schema_version", "clip_id"}) for p in self.store.list(PublishPackage, clip_id=clip.id)]
+        from clipfactory.distribution import package_hash
+        return [p.model_dump(mode="json", exclude_none=True, exclude={"schema_version", "clip_id"}) | {"text_hash": package_hash(p)} for p in self.store.list(PublishPackage, clip_id=clip.id)]
+
+    def _edits(self, clip: Clip) -> list[dict[str, Any]]:
+        """Each edit that was judged, oldest first, and what led to it."""
+        keep = ("round", "render_sha256", "verdict", "score", "failed", "changes", "by", "at")
+        return [{k: r[k] for k in keep if r.get(k) is not None} for r in edits.history(self.store, clip.id)]
 
     # -------------------------------------------------------------- review and decide
     @_polite
@@ -343,6 +357,7 @@ class Factory:
         data = self._clip_row(clip) | {
             "quality": report.model_dump(mode="json", exclude_none=True, exclude={"schema_version"}) if report else None, "packages": self._packages(clip),
             "words": cand.transcript_text[:2000] if cand else None, "why_this_moment": [p.model_dump(mode="json", exclude_none=True) for p in cand.parts] if cand else [],
+            "edits": self._edits(clip), "posts": [p.public() for p in self._posts(clip.id)],
             "decision": {"outcome": last.outcome, "by": last.actor.name, "for_this_render": last.render_sha256 == clip.render_sha256} if last else None}
         steps = {S.AWAITING_APPROVAL: [f"clipfactory decide {clip.id} approve", f"clipfactory decide {clip.id} reject --reason WHY"],
                  S.QA_FAILED: [f"clipfactory revise {clip.id} --style STYLE"]}.get(clip.state, [])
@@ -358,8 +373,11 @@ class Factory:
 
     @_polite
     def decide(self, clip_id: str, outcome: str, *, actor: Actor | None = None, reasons: Sequence[str] = (), note: str | None = None, credential: str | None = None,
-               render_sha256: str | None = None) -> Reply:
-        """A person's answer about one exact render.
+               render_sha256: str | None = None, seconds: float | None = None) -> Reply:
+        """A person's answer about one exact render. An approval covers the post text that is there, and puts the files a
+        person needs to post by hand in the export folder.
+
+        ``reasons`` are codes (``distribution.Reason``) or free words; ``seconds`` is how long the person looked.
 
         ``credential`` is what proves the person: the passphrase, or a token from ``authority.token``. ``actor`` alone proves
         nothing and may only name the same person. ``render_sha256`` is the file that was watched; when it is left out the
@@ -384,17 +402,165 @@ class Factory:
             self.artifacts.get(clip.render_sha256, verify=True)
         except ArtifactError:
             return refuse("file", "the video file is missing or was changed after it was made", f"Make it again: clipfactory retry {clip_id}", state="changed")
-        text = "; ".join([*reasons, *([note] if note else [])]) or None
-        clip = self.store.approve(clip_id, actor=person, method=how, render_sha256=watched, outcome=outcome, note=text)
-        self.events.emit(f"clip.{outcome}", clip_id, by=person.name, method=how, render=watched, reasons=list(reasons))
+        from clipfactory.distribution import review
+        said, note = review.codes(reasons, note)
+        warnings: list[str] = []
+        if outcome == "revoked":
+            clip = self.store.approve(clip_id, actor=person, method=how, render_sha256=watched, outcome=outcome, note="; ".join([*said, *([note] if note else [])]) or None, seconds=seconds)
+        else:
+            if outcome == "approved" and said:
+                note, said = "; ".join([*said, *([note] if note else [])]), []
+            elif outcome == "rejected" and not said:
+                said = [review.Reason.OTHER]
+            done = review.decide(self.store, clip_id, "approve" if outcome == "approved" else "reject", actor=person, method=how, render_sha256=watched, reasons=said, note=note, seconds=seconds)
+            clip, warnings = self.store.get(Clip, clip_id) or clip, done.warnings
+        self.events.emit(f"clip.{outcome}", clip_id, by=person.name, method=how, render=watched, reasons=[str(r) for r in said])
         for job in self._jobs_of("clip_id", clip_id) if outcome == "rejected" else []:
             self.store.cancel_job(job.id)
-        return answer(True, clip.state.value, {"clip_id": clip_id, "by": person.name, "render_sha256": watched}, next=["clipfactory review"])
+        data: dict[str, Any] = {"clip_id": clip_id, "by": person.name, "render_sha256": watched, "warnings": warnings}
+        steps = ["clipfactory review"]
+        if outcome == "approved":
+            data["exports"] = self._exports(clip_id)
+            steps = [f"clipfactory posted {clip_id} {x['platform']} LINK" for x in data["exports"] if x["ok"]] + steps
+        return answer(True, clip.state.value, data, next=steps)
+
+    # -------------------------------------------------------------- after the approval
+    def _posts(self, clip_id: str) -> list[Any]:
+        from clipfactory.distribution import publications
+        return publications.everything(self.store, clip_id=clip_id)
+
+    def _exports(self, clip_id: str, platform: str | None = None) -> list[dict[str, Any]]:
+        """The hand-over folder for each platform that has post text, or what stops it."""
+        from clipfactory.distribution import ManualExport, publish
+        from clipfactory.distribution.export import ExportError
+        out: list[dict[str, Any]] = []
+        for p in self.store.list(PublishPackage, clip_id=clip_id):
+            if platform not in (None, p.platform):
+                continue
+            try:
+                got = publish(self.store, self.gate.engine, self.cfg, ManualExport(self.cfg.paths.data_dir / "export"), clip_id, p.platform,
+                              clearances=self.gate.registry.repo.list_clearances()).as_dict()
+            except (ConfigError, ExportError, OSError) as e:      # the approval stands; the folder can be made again
+                out.append({"platform": p.platform, "ok": False, "state": "failed", "folder": None, "message": str(e),
+                            "blocked_by": [blocker("export", str(e), f"Correct that, then: clipfactory export {clip_id}")]})
+            else:
+                out.append({"platform": p.platform, "ok": got["ok"], "state": got["state"], "folder": got["data"].get("folder"), "message": got["data"]["message"], "blocked_by": got["blocked_by"]})
+        return out
+
+    @_polite
+    def export(self, clip_id: str, platform: str | None = None) -> Reply:
+        """Write the folder a person posts from. Safe to repeat."""
+        if self.store.get(Clip, clip_id) is None:
+            return self._unknown(clip_id)
+        rows = self._exports(clip_id, platform)
+        if not rows:
+            return refuse("text", f"there is no post text{f' for {platform}' if platform else ''} yet", f"See: clipfactory status {clip_id}")
+        blocks = _unique(b for r in rows for b in r["blocked_by"])
+        good = [r for r in rows if r["ok"]]
+        return answer(bool(good), "exported" if good else "blocked", {"clip_id": clip_id, "exports": rows}, blocks, [f"clipfactory posted {clip_id} {r['platform']} LINK" for r in good])
+
+    @_polite
+    def approve_text(self, clip_id: str, platform: str, *, credential: str | None, text_hash: str | None = None, seconds: float | None = None) -> Reply:
+        """For post text written or changed after the clip was approved. ``text_hash`` is the one ``review`` shows; left out, the present text is meant."""
+        from clipfactory.distribution import package_hash, review
+        package = self.store.get(PublishPackage, clip_id, platform)
+        if package is None:
+            return refuse("text", f"clip {clip_id} has no text for {platform}", f"See: clipfactory review {clip_id}", state="not_found")
+        person, how = self.authority.person(credential)
+        try:
+            review.approve_text(self.store, clip_id, platform, text_hash=text_hash or package_hash(package), actor=person, method=how, seconds=seconds)
+        except review.ReviewError as e:
+            return refuse("text", str(e), f"See: clipfactory review {clip_id}", state="changed")
+        return answer(True, "approved", {"clip_id": clip_id, "platform": platform, "exports": self._exports(clip_id, platform)}, next=[f"clipfactory export {clip_id}"])
+
+    @_polite
+    def posted(self, clip_id: str, platform: str, url: str, *, credential: str | None, account: str = "", posted_at: datetime | None = None,
+               privacy: Literal["private", "unlisted", "public"] | None = None) -> Reply:
+        """A person posted this clip by hand and says where. Views and money are matched by this link."""
+        from clipfactory.distribution import record_post
+        person, _ = self.authority.person(credential)
+        try:
+            done = record_post(self.store, clip_id, platform, url, actor=person, account=account, posted_at=posted_at, privacy=privacy)
+        except ValueError as e:
+            return refuse("post", str(e), "Give the clip, the platform and the https link of the post itself.", state="usage")
+        return answer(done.ok, done.state, {"clip_id": clip_id, "message": done.message, "warnings": done.warnings, **done.data}, next=["clipfactory import-metrics FILE --format FORMAT"])
+
+    # -------------------------------------------------------------- what came of it
+    @_polite
+    def import_metrics(self, path: str | Path, format: str | Path | Mapping[str, Any], *, captured_at: datetime | None = None) -> Reply:  # noqa: A002
+        """Views and likes from an export of the platform or campaign. ``format`` says which column holds what (docs/LEARNING.md)."""
+        from clipfactory.analytics.metrics import CsvFormat, import_batch, read_csv
+        try:
+            fmt = CsvFormat.model_validate(dict(format) if isinstance(format, Mapping) else json.loads(Path(format).read_text(encoding="utf-8")))
+            done = import_batch(self.store, read_csv(Path(path), fmt, captured_at=captured_at))
+        except (OSError, ValueError) as e:
+            return refuse("file", f"the file cannot be used: {str(e)[:500]}", "docs/LEARNING.md shows the format file.", state="usage")
+        data = done.model_dump(mode="json")
+        return answer(not done.problems, "imported" if not done.problems else "partly_imported", data, [blocker(f"row {p.row}", p.message, "Correct it and import again; rows already in are skipped.") for p in done.problems[:20]],
+                      ["clipfactory report learning"])
+
+    @_polite
+    def received(self, amount_usd: str, *, evidence: str, source: str, credential: str | None, clip_id: str | None = None, campaign_id: str | None = None,
+                 earning_id: str | None = None, on: datetime | None = None, note: str | None = None) -> Reply:
+        """Money that arrived, with what proves it (a payout id, a statement line). Nothing else ever counts as income."""
+        from clipfactory.finance import Ledger
+        from clipfactory.finance.money import parse_usd
+        self.authority.person(credential)
+        clip = self.store.get(Clip, clip_id) if clip_id else None
+        if clip_id and clip is None:
+            return self._unknown(clip_id)
+        campaign_id = campaign_id or (clip.campaign_id if clip else None)
+        ledger, earning = Ledger(SqliteLedger(self.store)), earning_id or f"{source}:{clip_id or campaign_id or evidence}"
+        try:
+            micros = parse_usd(amount_usd)
+            with self.store.tx():
+                if ledger.position(earning) is None:
+                    ledger.claim(earning, micros, source, kind=LedgerKind.APPROVED, clip_id=clip_id, campaign_id=campaign_id, at=on, memo=note)
+                entry = ledger.receive(earning, micros, evidence, at=on, memo=note)
+        except ValueError as e:                          # LedgerError is one
+            return refuse("money", str(e), "Give an amount such as 12.50 and what proves it.", state="usage")
+        self.events.emit("money.received", clip_id or campaign_id or earning, earning=earning, micros=micros, evidence=evidence)
+        return answer(True, "recorded", {"earning_id": earning, "entry": entry.model_dump(mode="json"), "received_micros": self.store.ledger_totals()["received"]}, next=["clipfactory report money"])
+
+    @_polite
+    def reconcile(self, path: str | Path, format: str | Path | Mapping[str, Any], *, credential: str | None = None, record: bool = False) -> Reply:  # noqa: A002
+        """Compare a payout statement with what is on file. ``record`` puts the exact matches in the ledger, and needs a person."""
+        from clipfactory import finance as rec
+        if record:
+            self.authority.person(credential)
+        try:
+            fmt = rec.StatementFormat.model_validate(dict(format) if isinstance(format, Mapping) else json.loads(Path(format).read_text(encoding="utf-8")))
+            ledger = rec.Ledger(SqliteLedger(self.store))
+            with self.store.tx():
+                result = rec.reconcile(ledger, rec.read_statement(Path(path), fmt), on=datetime.fromtimestamp(self.store.clock(), UTC))
+                posted = rec.post(ledger, result) if record else []
+        except (OSError, ValueError) as e:              # LedgerError is a ValueError
+            return refuse("file", f"the statement cannot be used: {str(e)[:500]}", "docs/OPERATIONS.md shows the format file.", state="usage")
+        return answer(result.clean, "clean" if result.clean else "needs_attention", {"recorded": posted, "report": rec.report_markdown(result), "matches": [m.model_dump(mode="json") for m in result.matches]},
+                      next=["clipfactory report money"])
+
+    @_polite
+    def prefer(self, winner: str, loser: str, *, credential: str | None, reasons: Sequence[str] = (), blind: bool = False) -> Reply:
+        """A person likes one clip better than another. ``blind`` only when they could not tell which method made which."""
+        person, _ = self.authority.person(credential)
+        for c in (winner, loser):
+            if self.store.get(Clip, c) is None:
+                return self._unknown(c)
+        if winner == loser:
+            return refuse("clips", "a preference needs two different clips", "Name two clips.", state="usage")
+        at = datetime.fromtimestamp(self.store.clock(), UTC)
+        kept = self.store.put(Preference(id="pref_" + content_hash([winner, loser, person.name, at.isoformat()])[:16], winner=winner, loser=loser, rater=person, reasons=list(reasons), blind=blind, created_at=at))
+        return answer(True, "recorded", {"preference_id": kept.id, "winner": winner, "loser": loser, "blind": blind}, next=["clipfactory report learning"])
 
     # -------------------------------------------------------------- revise
     @_polite
-    def revise(self, clip_id: str, changes: Mapping[str, Any]) -> Reply:
-        """The same moment, edited anew. ``changes``: style, profile, start, end, words ({"heard": "right"}), hook, title, seed."""
+    def revise(self, clip_id: str, changes: Mapping[str, Any], *, credential: str | None = None, reasons: Sequence[str] = (), note: str | None = None,
+               seconds: float | None = None) -> Reply:
+        """The same moment, edited anew. ``changes``: style, profile, start, end, words ({"heard": "right"}), hook, title, seed,
+        crop_side (left, right or None) and tweaks (``editing.tweaks.Tweaks``).
+
+        Anybody may ask. With a ``credential`` it goes on record as a person's answer, and moved edges teach the selector.
+        """
         from clipfactory.editing.styles import names
         clip = self.store.get(Clip, clip_id)
         if clip is None:
@@ -406,50 +572,49 @@ class Factory:
             return refuse("style", f"there is no style called {changes['style']}", f"Use one of: {', '.join(names('styles'))}.", state="usage")
         if "profile" in changes and changes["profile"] not in names("profiles"):
             return refuse("profile", f"there is no profile called {changes['profile']}", f"Use one of: {', '.join(names('profiles'))}.", state="usage")
+        if changes.get("crop_side") not in (None, "left", "right"):
+            return refuse("crop_side", f"there is no side called {changes['crop_side']}", "Use left or right.", state="usage")
+        from clipfactory.distribution import review
+        person = self.authority.person(credential) if credential else None
+        said, note = review.codes(reasons, note)
         if clip.state in (S.PUBLISHED, S.SUBMITTED, S.RETIRED):
             return refuse("clip", f"this clip is {clip.state.value}, so it stays as it is", "Start a new one from the source: clipfactory run")
         use, old = self.store.get(SourceUse, clip.use_id or ""), self.store.get(Candidate, clip.candidate_id)
         assert old is not None and use is not None
         try:
-            new = self._moved(old, changes)
+            if "tweaks" in changes:
+                edits.Tweaks.model_validate(changes["tweaks"])
+            source = self.store.get(Source, old.source_id)
+            new = edits.moved(old, changes, source.duration_s if source else None, self._transcript(old.source_id))
         except ValueError as e:
-            return refuse("changes", str(e), "Give a start before the end, both inside the video, and keep the opening line inside.", state="usage")
-        from clipfactory.orchestrator.records import Provenance
+            return refuse("changes", str(e)[:500], "Give a start before the end, both inside the video, and keep the opening line inside.", state="usage")
         with self.store.tx():
+            clip = self.store.get(Clip, clip_id) or clip
+            if person:
+                review.revised(self.store, clip, old, new, actor=person[0], method=person[1], reasons=said, note=note, seconds=seconds)
             if clip.state is S.APPROVED:                 # the approval was for the old file
                 self.store.approve(clip_id, actor=Actor(name="factory", kind="system"), method="cli", render_sha256=clip.render_sha256 or "", outcome="revoked", note="a new edit was asked for")
             clip = self.store.get(Clip, clip_id) or clip
             if clip.state is not S.PLANNED:
                 clip = self.store.set_clip_state(clip_id, S.PLANNED)
-            if new.id != old.id:
-                self.store.put(new)
-                Provenance(self.store).add("candidate", f"{use.id}/{new.id}", {"revised_from": old.id, "start": new.start, "end": new.end}, use.id)
-                clip.candidate_id = new.id
-                self.store.put(clip)
-            wants = self.store.get_setting(f"clip:{clip_id}", {"style": "auto", "profile": "shorts", "seed": 0, "words": {}})
-            wants |= {k: changes[k] for k in ("style", "profile", "seed") if k in changes}
-            wants["words"] = {**wants.get("words", {}), **changes.get("words", {})}
+            clip, wants = edits.apply(self.store, clip, changes, new)
+            wants["round"] += 1                          # the factory may again try its own repairs on this edit
             self.store.set_setting(f"clip:{clip_id}", wants)
+            by = person[0].name if person else "asked"
+            edits.note(self.store, clip_id, wants, new.id, verdict="pending", score=0.0, changes=dict(changes), by=by)
             for job in self._jobs_of("clip_id", clip_id):
                 self.store.cancel_job(job.id)
             job_id = self.store.enqueue("clip", {"clip_id": clip_id, "use_id": use.id}, dedupe_key=f"clip:{clip_id}", priority=5)
-            self.events.emit("clip.revised", clip_id, changes=dict(changes))
+            self.events.emit("clip.revised", clip_id, changes=dict(changes), by=by)
         return answer(True, "queued", {"clip_id": clip_id, "job_id": job_id}, self._worker_note(), [f"clipfactory status {clip_id}"])
 
-    def _moved(self, old: Candidate, changes: Mapping[str, Any]) -> Candidate:
-        new = old
-        source = self.store.get(Source, old.source_id)
-        if {"start", "end"} & set(changes):
-            start_s, end_s = float(changes.get("start", old.start)), float(changes.get("end", old.end))
-            if not 0 <= start_s < end_s <= (source.duration_s if source else end_s):
-                raise ValueError(f"{start_s:g} to {end_s:g} seconds is not a part of this video")
-            data = old.model_dump() | {"start": start_s, "end": end_s}
-            for part in ("hook", "payoff"):              # a mark that no longer fits is dropped, not bent
-                if data[f"{part}_start"] is not None and not start_s <= data[f"{part}_start"] < data[f"{part}_end"] <= end_s:
-                    data[f"{part}_start"] = data[f"{part}_end"] = None
-            new = Candidate.model_validate(data)
-        new = new.model_copy(update={k: str(changes[k]) for k in ("hook", "title") if k in changes})
-        return old if new == old else new.model_copy(update={"id": "cand_" + content_hash([old.id, new.start, new.end, new.hook, new.title])[:16]})
+    def _transcript(self, source_id: str) -> Transcript | None:
+        """What was heard in a source, once it is transcribed."""
+        ref = self.artifacts.refs(f"source:{source_id}").get("transcript")
+        try:
+            return load(Transcript, self.artifacts.get(ref).read_bytes()) if ref else None
+        except ArtifactError:
+            return None
 
     # -------------------------------------------------------------- steering
     @_polite

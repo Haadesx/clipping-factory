@@ -118,8 +118,9 @@ def language_models(cfg: Config, store: Store, events: Events) -> Any:
     """The model client, or None when no route leads to a model."""
     if not cfg.llm.models:
         return None
+    from clipfactory.intelligence.evals import with_measured
     from clipfactory.providers import LLM
-    return LLM(cfg, store, events=events)
+    return LLM(with_measured(cfg), store, events=events)
 
 
 if __name__ == "__main__":
