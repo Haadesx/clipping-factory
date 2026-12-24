@@ -37,6 +37,7 @@ class Piece:
     f0: int                         # first output frame
     f1: int                         # one past the last output frame
     speed: float = 1.0
+    cold: bool = False              # a line replayed in front of the clip
 
 
 class Timeline:
@@ -46,7 +47,7 @@ class Timeline:
         f = 0
         for c in cuts:
             n = round((c.end - c.start) / c.speed * float(self.fps))
-            self.pieces.append(Piece(c.start, c.end, f, f + n, c.speed))
+            self.pieces.append(Piece(c.start, c.end, f, f + n, c.speed, c.reason == "cold_open"))
             f += n
         self.frames = f
 
@@ -61,8 +62,8 @@ class Timeline:
         return self.t(self.frames)
 
     def to_out(self, src: float) -> float | None:
-        """Output time of a source instant, or None when it was cut away."""
-        for p in self.pieces:
+        """Output time of a source instant, or None when it was cut away. A cold open plays a line twice: this is its real place."""
+        for p in (p for p in self.pieces if not p.cold):
             if p.src0 - 1e-6 <= src <= p.src1 + 1e-6:
                 return self.t(p.f0) + (src - p.src0) / p.speed
         return None

@@ -17,7 +17,7 @@ import numpy as np
 from clipfactory.core.models import CaptionPage, EditPlan, Overlay
 
 from . import fonts
-from .captions import Placed, PlacedPage, anchor_at, place
+from .captions import LABEL_EM, Placed, PlacedPage, anchor_at, place
 from .styles import Font, Profile, Style
 
 _M709 = np.array([[0.2126, 0.7152, 0.0722], [-0.114572, -0.385428, 0.5], [0.5, -0.454153, -0.045847]])
@@ -114,7 +114,9 @@ def build(plan: EditPlan, style: Style, profile: Profile) -> Script:
                 speakers.append(w.speaker)
     for pg in plan.captions:
         placed = place(pg, style, profile, anchor_at(plan, style, pg))
-        _MODES[style.captions.mode](s, pg, placed, style, profile, speakers)
+        # On a paper canvas the captions are written straight on it; over a picture they bring their own strip.
+        kw = {"strip": layout_at(plan, pg) != "stack_screen"} if style.captions.mode == "marker" else {}
+        _MODES[style.captions.mode](s, pg, placed, style, profile, speakers, **kw)
     if style.captions.scrim > 0:
         _bed(s, plan, style, profile)
     cards = [(round(o.out_start * s.fps), round(o.out_end * s.fps)) for o in plan.overlays if o.style.get("role") == "card"]
@@ -134,13 +136,17 @@ def build(plan: EditPlan, style: Style, profile: Profile) -> Script:
     return s
 
 
+def layout_at(plan: EditPlan, pg: CaptionPage) -> str:
+    mid = (pg.out_start + pg.out_end) / 2
+    return next((x.layout for x in plan.layouts if x.out_start <= mid < x.out_end), plan.layouts[-1].layout)
+
+
 # -------------------------------------------------------------------- captions
 def _bed(s: Script, plan: EditPlan, style: Style, p: Profile) -> None:
     """A soft dark shape hugging each page. On dark footage it cannot be seen; on snow it carries the text."""
     b = 40 * p.unit
     for pg in plan.captions:
-        mid = (pg.out_start + pg.out_end) / 2
-        if any(x.layout == "letterbox_blur" and x.out_start <= mid < x.out_end for x in plan.layouts):
+        if layout_at(plan, pg) in ("letterbox_blur", "stack_screen", "screen"):
             continue                                     # that surround is already dark
         f0, f1 = _frames(s, pg)
         box = place(pg, style, p, anchor_at(plan, style, pg))
@@ -185,20 +191,18 @@ def _sp(p: Placed, style: Style) -> str:
 
 
 def _highlight(s, pg, placed: PlacedPage, style, profile, speakers) -> None:
-    """Whole phrase visible; the spoken word takes the speaker's colour, key words keep it."""
+    """Whole phrase there from the start, a little held back; each word comes up to full white as it is said. Only the
+    key word takes the speaker's colour, and keeps it."""
     f0, f1 = _frames(s, pg)
     u, pal, c = profile.unit, style.palette, style.captions
     fade = r"\fad(60,0)"
     for p in placed.words:
         x, y = _xy(p)
-        on, off = _on(s, p, f0, c.lead_frames), max(floor(p.word.out_end * s.fps), floor(p.word.out_start * s.fps) + 3)
-        acc = _accent(p, style, speakers)
-        a, b = s.ms(f0, on), s.ms(f0, off)
-        after = "" if p.word.emphasis else rf"\t({b},{b + 90},{_c(1, pal['text'])})"
+        a = s.ms(f0, _on(s, p, f0, c.lead_frames))
+        lit = _accent(p, style, speakers) if p.word.emphasis else pal["text"]
         _shadow(s, p, f0, f1, style, u, fade)
-        rest = rf"\bord{c.outline * u:.2f}{_c(3, pal['ink'])}" if c.outline else r"\bord0"
-        s.text(20, f0, f1, p.font, p.em, rf"\an5\pos({x:.2f},{y:.2f}){_sp(p, style)}{_c(1, pal['text'])}{_a(c.dim, 1)}{rest}{fade}"
-               rf"\t({a},{a + 50},{_c(1, acc)}{_a(1.0, 1)}){after}", p.text)
+        s.text(20, f0, f1, p.font, p.em, rf"\an5\pos({x:.2f},{y:.2f}){_sp(p, style)}{_c(1, pal['text'])}{_a(c.dim, 1)}\bord0{fade}"
+               rf"\t({a},{a + 70},{_c(1, lit)}{_a(1.0, 1)})", p.text)
 
 
 def _reveal(s, pg, placed: PlacedPage, style, profile, speakers) -> None:
@@ -219,19 +223,17 @@ def _reveal(s, pg, placed: PlacedPage, style, profile, speakers) -> None:
 
 
 def _quiet(s, pg, placed: PlacedPage, style, profile, speakers) -> None:
-    """A subtitle that breathes: the phrase is faint until spoken, then simply there."""
+    """A film subtitle: the line fades up as one, the key term in italics. Nothing follows the voice."""
     f0, f1 = _frames(s, pg)
-    u, pal, c = profile.unit, style.palette, style.captions
+    u, pal = profile.unit, style.palette
     for p in placed.words:
         x, y = _xy(p)
-        a = s.ms(f0, _on(s, p, f0, c.lead_frames))
-        _shadow(s, p, f0, f1, style, u, r"\fad(120,80)")
-        s.text(20, f0, f1, p.font, p.em, rf"\an5\pos({x:.2f},{y:.2f}){_sp(p, style)}\bord0{_c(1, pal['accent'] if p.word.emphasis else pal['text'])}"
-               rf"{_a(c.dim, 1)}\fad(120,80)\t({a},{a + 140},{_a(1.0, 1)})", p.text)
+        _shadow(s, p, f0, f1, style, u, r"\fad(110,70)")
+        s.text(20, f0, f1, p.font, p.em, rf"\an5\pos({x:.2f},{y:.2f}){_sp(p, style)}\bord0{_c(1, pal['accent'] if p.word.emphasis else pal['text'])}\fad(110,70)", p.text)
 
 
 def _box(s, pg, placed: PlacedPage, style, profile, speakers) -> None:
-    """A hard-edged plate jumps to the word being said; the word on it turns to ink."""
+    """A thin bar runs along under the word being said. The key word gets a hard-edged plate when it lands, and keeps it."""
     f0, f1 = _frames(s, pg)
     u, pal, c = profile.unit, style.palette, style.captions
     for k, p in enumerate(placed.words):
@@ -239,46 +241,58 @@ def _box(s, pg, placed: PlacedPage, style, profile, speakers) -> None:
         on = _on(s, p, f0, c.lead_frames)
         nxt = placed.words[k + 1] if k + 1 < len(placed.words) else None
         off = min(f1, _on(s, nxt, f0, c.lead_frames)) if nxt else f1
-        cap = fonts.cap_height(p.font, p.em)
-        px, py = 0.13 * p.em, 0.20 * p.em
-        bw, bh, skew = p.width + 2 * px, cap + 2 * py, 0.10 * p.em
-        f = 1000 / s.fps
-        path = _rrect(bw, bh, 0, skew)
-        s.shape(12, on, off, x + skew / 2, p.baseline - cap / 2, path,
-                rf"\bord0{_c(1, _accent(p, style, speakers))}\fscx88\fscy80\t(0,{2 * f:.0f},\fscx104\fscy106)\t({2 * f:.0f},{4 * f:.0f},\fscx100\fscy100)", an=5)
-        o = c.outline * u
+        cap, o = fonts.cap_height(p.font, p.em), c.outline * u
         base = rf"\an5\pos({x:.2f},{y:.2f}){_sp(p, style)}"
+        lit = _accent(p, style, speakers)
         _shadow(s, p, f0, f1, style, u)
         s.text(11, f0, f1, p.font, p.em, rf"{base}\bord{o:.2f}{_c(1, pal['ink'])}{_c(3, pal['ink'])}", p.text)
-        rest = pal["accent"] if p.word.emphasis else pal["text"]
-        if on > f0:
-            s.text(20, f0, on, p.font, p.em, rf"{base}\bord0{_c(1, rest)}", p.text)
-        s.text(20, on, off, p.font, p.em, rf"{base}\bord0{_c(1, pal['ink'])}", p.text)
-        s.text(20, off, f1, p.font, p.em, rf"{base}\bord0{_c(1, rest)}", p.text)
+        if p.word.emphasis:
+            joined = nxt is not None and nxt.word.emphasis and nxt.line == p.line
+            before = k > 0 and placed.words[k - 1].word.emphasis and placed.words[k - 1].line == p.line
+            py, skew, f = 0.19 * p.em, 0.10 * p.em, 1000 / s.fps
+            # One plate under a number and its unit: each word brings its part, and the gap between them is filled.
+            x0 = p.cx - p.width / 2 - (0 if before else 0.13 * p.em)
+            x1 = p.cx + p.width / 2 + (nxt.cx - nxt.width / 2 - p.cx - p.width / 2 + 1 if joined and nxt else 0.13 * p.em)
+            pop = "" if before or joined else rf"\fscx90\fscy84\t(0,{2 * f:.0f},\fscx102\fscy104)\t({2 * f:.0f},{4 * f:.0f},\fscx100\fscy100)"
+            s.shape(12, on, f1, (x0 + x1) / 2 + skew / 2, p.baseline - cap / 2, _rrect(x1 - x0, cap + 2 * py, 0, skew), rf"\bord0{_c(1, lit)}{pop}", an=5)
+            if on > f0:
+                s.text(20, f0, on, p.font, p.em, rf"{base}\bord0{_c(1, pal['text'])}", p.text)
+            s.text(20, on, f1, p.font, p.em, rf"{base}\bord0{_c(1, pal['ink'])}", p.text)
+            continue
+        s.text(20, f0, f1, p.font, p.em, rf"{base}\bord0{_c(1, pal['text'])}", p.text)
+        bar = 0.085 * p.em
+        s.shape(13, on, off, p.cx - p.width / 2, p.baseline + 0.13 * p.em, _rrect(p.width, bar, 0, 0.6 * bar), rf"\bord{2 * u:.1f}{_c(1, lit)}{_c(3, pal['ink'])}")
 
 
-def _karaoke(s, pg, placed: PlacedPage, style, profile, speakers) -> None:
-    """Ink on a paper strip; colour runs through each word as it is said."""
+def _marker(s, pg, placed: PlacedPage, style, profile, speakers, strip: bool = True) -> None:
+    """Ink on paper: grey until it is said, then black. A marker is drawn over the key word."""
     f0, f1 = _frames(s, pg)
     u, pal = profile.unit, style.palette
     lines: dict[int, list[Placed]] = {}
     for p in placed.words:
         lines.setdefault(p.line, []).append(p)
-    for ln in lines.values():
+    for ln in lines.values() if strip else ():
         em, cap = ln[0].em, fonts.cap_height(ln[0].font, ln[0].em)
         x0, x1 = ln[0].cx - ln[0].width / 2 - 0.34 * em, ln[-1].cx + ln[-1].width / 2 + 0.34 * em
         y0, y1 = ln[0].baseline - cap - 0.31 * em, ln[0].baseline + 0.31 * em
         s.shape(8, f0, f1, x0, y0 + 5 * u, _rrect(x1 - x0, y1 - y0, 0.16 * em), rf"\bord0\blur{9 * u:.1f}{_c(1, '#000000')}{_a(0.35)}")
         s.shape(9, f0, f1, x0, y0, _rrect(x1 - x0, y1 - y0, 0.16 * em), rf"\bord0{_c(1, pal['paper'])}")
+    f = 1000 / s.fps
+    for ln in lines.values():
+        key = [p for p in ln if p.word.emphasis]
+        if key:
+            em, cap = key[0].em, fonts.cap_height(key[0].font, key[0].em)
+            x0, x1 = key[0].cx - key[0].width / 2 - 0.10 * em, key[-1].cx + key[-1].width / 2 + 0.10 * em
+            on = _on(s, key[0], f0, style.captions.lead_frames)
+            s.shape(10, on, f1, x0, key[0].baseline - cap - 0.10 * em, _rrect(x1 - x0, cap + 0.24 * em, 0.05 * em, 0.05 * em),
+                    rf"\bord0{_c(1, pal['marker'])}\fscx0\t(0,{7 * f:.0f},0.7,\fscx100)")
     for p in placed.words:
         x, y = _xy(p)
-        on = _on(s, p, f0, style.captions.lead_frames)
-        wait, run = round(s.ms(f0, on) / 10), max(8, round((p.word.out_end - p.word.out_start) * 100))
-        s.text(20, f0, f1, p.font, p.em, rf"\an5\pos({x:.2f},{y:.2f}){_sp(p, style)}\bord0{_c(1, _accent(p, style, speakers))}{_c(2, pal['ink'])}\k{wait}", "")
-        s.events[-1] += rf"{{\kf{run}}}" + _esc(p.text)
+        a = s.ms(f0, _on(s, p, f0, style.captions.lead_frames))
+        s.text(20, f0, f1, p.font, p.em, rf"\an5\pos({x:.2f},{y:.2f}){_sp(p, style)}\bord0{_c(1, pal['ink'])}{_a(style.captions.dim, 1)}\t({a},{a + 60},{_a(1.0, 1)})", p.text)
 
 
-_MODES = {"highlight": _highlight, "reveal": _reveal, "quiet": _quiet, "box": _box, "karaoke": _karaoke}
+_MODES = {"highlight": _highlight, "reveal": _reveal, "quiet": _quiet, "box": _box, "marker": _marker}
 
 
 # -------------------------------------------------------------------- overlays
@@ -360,7 +374,7 @@ def _card(s: Script, o: Overlay, style: Style, p: Profile) -> None:
     f0, f1 = _span(s, o)
     u, pal, font = p.unit, style.palette, style.fonts.card or style.fonts.emphasis
     limit = o.box.w * p.width
-    em = style.cards.size * u
+    em = float(o.style.get("em", style.cards.size * u))
     w = fonts.width(font, o.text or "", em)
     pad = 0.42 * em
     if w + 2 * pad > limit:
@@ -368,14 +382,14 @@ def _card(s: Script, o: Overlay, style: Style, p: Profile) -> None:
         w, pad = fonts.width(font, o.text or "", em), 0.42 * em
     cap, f = fonts.cap_height(font, em), 1000 / s.fps
     bw, bh = w + 2 * pad, cap + 2 * 0.44 * em
-    cx, top = p.width / 2, o.box.y * p.height
+    cx, top = (o.box.x * p.width + bw / 2 if o.style.get("align") == "left" else p.width / 2), o.box.y * p.height
     rise = 46 * u
 
     def move(y: float) -> str:
         return rf"\move({cx:.2f},{y + rise:.2f},{cx:.2f},{y:.2f},0,{6 * f:.0f})\fad(70,110)"
 
     s.shape(24, f0, f1, 0, 0, _rrect(bw, bh, 14 * u), move(top + bh / 2 + 12 * u) + rf"\bord0\blur{18 * u:.0f}{_c(1, '#000000')}{_a(0.42)}", an=5)
-    s.shape(25, f0, f1, 0, 0, _rrect(bw, bh, 14 * u), move(top + bh / 2) + rf"\bord0{_c(1, pal['paper'])}", an=5)
+    s.shape(25, f0, f1, 0, 0, _rrect(bw, bh, 14 * u), move(top + bh / 2) + rf"\bord0{_c(1, pal.get('card', pal['paper']))}", an=5)
     base = top + 0.40 * em + cap
     cy = fonts.box_centre_from_baseline(font, em, base)
     s.text(27, f0, f1, font, em, rf"\an5{move(cy)}\bord0{_c(1, pal['ink'])}", o.text or "")
@@ -386,7 +400,7 @@ def _card(s: Script, o: Overlay, style: Style, p: Profile) -> None:
 def _disclosure(s: Script, o: Overlay, style: Style, p: Profile) -> None:
     f0, f1 = _span(s, o)
     u, font = p.unit, style.fonts.label
-    em = 32 * u
+    em = LABEL_EM * u
     cap, w = fonts.cap_height(font, em), fonts.width(font, o.text or "", em)
     x, y, px, py = o.box.x * p.width, o.box.y * p.height, 16 * u, 13 * u
     s.shape(40, f0, f1, x, y, _rrect(w + 2 * px, cap + 2 * py, 8 * u), rf"\bord0{_c(1, '#101214')}{_a(0.78)}")

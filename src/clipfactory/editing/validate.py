@@ -7,12 +7,12 @@ from pydantic import BaseModel
 
 from clipfactory.core.models import EditPlan, Source
 
-from .captions import anchor_at, display, place
+from .boundaries import COLD
+from .captions import anchor_at, display, place, too_fast
 from .styles import Style, load_profile, load_style
 from .timeline import Timeline, rational_fps
 
 EPS = 1e-4
-MAX_CPS = 30.0               # house rule: above this nobody reads the page
 WARN_CPS = 22.0              # Netflix allows 20 for adults; 22 matches measured speech in shorts
 MAX_WPS_GAP = 0.12           # a spoken word may be uncovered by captions for at most this long
 MAX_UPSCALE = 3.0            # house rule: softer than this looks like a mistake
@@ -64,6 +64,10 @@ def check(plan: EditPlan, source: Source | None = None, style: Style | None = No
             err("cut_outside_source", f"{c.start:.3f}-{c.end:.3f}", c.start)
         if prev is not None and c.start < prev - EPS:
             err("cut_overlap", f"starts at {c.start:.3f} before {prev:.3f}", c.start)
+        if c.reason == COLD and c is plan.cuts[0]:       # a line from later on, replayed first
+            if c.end - c.start > 3.05:
+                err("cold_open", f"{c.end - c.start:.1f}s; three seconds is the most", c.start)
+            continue
         prev = c.end
         if c.speed > 0:
             n = (c.end - c.start) / c.speed * fps
@@ -138,7 +142,7 @@ def check(plan: EditPlan, source: Source | None = None, style: Style | None = No
             err("caption_lines", f"{len(pg.lines)} lines", t)
         chars = sum(len(display(w.text, st)) for ln in pg.lines for w in ln) + n_words - 1
         cps = chars / (pg.out_end - t)
-        if cps > MAX_CPS and n_words > 1:
+        if n_words > 1 and too_fast(chars, pg.out_end - t):
             err("unreadable", f"{cps:.0f} characters per second", t)
         elif cps > WARN_CPS and n_words > 1:
             warn("fast_caption", f"{cps:.0f} characters per second", t)

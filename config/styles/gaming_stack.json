@@ -1,11 +1,13 @@
 {
   "id": "gaming_stack",
   "name": "Gaming stack",
-  "description": "Facecam over gameplay with the caption on the seam. A hard-edged plate jumps to the word being said; the title is stacked skewed tags.",
+  "description": "Webcam over the game at its full width, so the score stays. The caption sits on the player's chest, above the seam. A thin bar follows the voice; the one word that matters gets the plate.",
   "rules": {
     "framing.facecam_share": "house rule",
-    "captions.anchor_y.stack_content": "house rule: on the seam, so neither the face nor the action is covered",
-    "tighten": "house rule"
+    "captions.anchor_y.stack_content": "house rule: above the seam, because games keep the score along their top edge",
+    "tighten": "house rule",
+    "emphasis": "house rule: one word in a sentence at most",
+    "captions.sentence_mix": "house rule: rapid shouts share a page instead of flashing"
   },
   "fonts": {
     "caption": {
@@ -38,55 +40,71 @@
     "mode": "box",
     "case": "upper",
     "punctuation": "light",
-    "size": 76,
-    "max_words": 5,
-    "target_words": 3,
+    "size": 70,
+    "max_words": 6,
+    "target_words": 4,
     "max_lines": 2,
     "max_chars_line": 18,
-    "line_height": 1.42,
+    "line_height": 1.34,
     "word_gap": 0.36,
     "anchor_y": {
-      "single": 0.61,
+      "single": 0.6,
       "split2": 0.5,
-      "stack_content": 0.41,
+      "stack_content": 0.396,
       "letterbox_blur": 0.61,
-      "full": 0.61
+      "full": 0.61,
+      "stack_screen": 0.53,
+      "screen": 0.65
     },
     "outline": 6,
-    "min_page_s": 0.5,
-    "tail_s": 0.25
+    "min_page_s": 0.6,
+    "tail_s": 0.25,
+    "sentence_mix": 0.8
   },
   "emphasis": {
-    "min_score": 2.2,
-    "min_gap_s": 2.2
+    "min_score": 2.0,
+    "min_gap_s": 1.6
   },
   "tighten": {
     "max_gap_s": 0.7,
     "keep_gap_s": 0.25,
     "dramatic_keep_s": 0.8,
-    "min_piece_s": 1.2
+    "min_piece_s": 1.2,
+    "cold_open_s": 3.0
   },
   "framing": {
     "two_speakers": "split",
     "facecam": "stack",
-    "facecam_share": 0.4,
-    "facecam_on": "top",
-    "content_fit": "cover",
+    "facecam_share": 0.455,
     "no_face": "center",
     "punch": {
       "mode": "cut",
-      "scale": 1.12,
+      "scale": 1.09,
       "min_gap_s": 4.0,
-      "max_hold_s": 2.2
+      "max_hold_s": 2.2,
+      "on_shout": true
     },
-    "min_hold_s": 1.0
+    "min_hold_s": 1.0,
+    "screen": {
+      "y": 0.12,
+      "face_y": 0.6
+    },
+    "grade": {
+      "contrast": 1.03,
+      "saturation": 1.08,
+      "warmth": 0.0
+    }
   },
   "hook": {
     "design": "tag",
-    "size": 80,
+    "size": 68,
     "max_s": 2.8,
     "y": 0.165,
-    "max_chars_line": 17
+    "max_chars_line": 17,
+    "at": {
+      "stack_content": 0.565,
+      "stack_screen": 0.33
+    }
   },
   "audio": {
     "cleanup": "none"
@@ -105,8 +123,13 @@
         }
       },
       "framing": {
-        "facecam_share": 0.42,
-        "eye_y": 0.36
+        "facecam_share": 0.44,
+        "eye_y": 0.36,
+        "face_max": 0.42,
+        "screen": {
+          "y": 0.0,
+          "face_y": 0.57
+        }
       },
       "hook": {
         "size": 62,
@@ -128,6 +151,10 @@
         "size": 70,
         "y": 0.12,
         "max_chars_line": 24
+      },
+      "framing": {
+        "face_h": 0.36,
+        "face_max": 0.46
       }
     }
   }
