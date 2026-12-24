@@ -123,7 +123,8 @@ def test_kill_in_the_middle_of_a_real_render(tmp_path, drawn):
         assert sum(n > 1 for n in now.values()) == 1     # only the render that was cut off
         assert f.artifacts.check(verify=True) == []
     assert procs.family(procs.home_id(cfg.paths.data_dir) + ":") == []
-    assert not list((cfg.paths.data_dir / "work").glob("*"))
+    left = [p.relative_to(cfg.paths.data_dir / "work").as_posix() for p in (cfg.paths.data_dir / "work").rglob("*") if p.is_file()]
+    assert all(p.startswith("qa/prints/") for p in left), left    # small fingerprints, kept to find copies
 
 
 def test_a_video_without_sound(tmp_path):

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import re
+import shutil
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from difflib import SequenceMatcher
@@ -208,7 +209,12 @@ def listen(path: str | Path, cfg: AsrConfig, engine: Transcriber | None = None) 
     engine = engine or _engine(cfg)
     work = cfg.work_dir / "qa"
     pcm = extract_pcm(path, work, threads=cfg.threads)
-    words, _, report = transcribe_words(pcm, engine, cfg, work / f"asr-{pcm.path.stem}")
+    parts = work / f"asr-{pcm.path.stem}"
+    try:
+        words, _, report = transcribe_words(pcm, engine, cfg, parts)
+    finally:                                             # a clip is heard once; what is left of it would stay for good
+        shutil.rmtree(parts, ignore_errors=True)
+        pcm.path.unlink(missing_ok=True)
     return [Heard(w.text, w.start, w.end, w.prob) for w in words], report.engine
 
 
