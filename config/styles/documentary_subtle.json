@@ -54,7 +54,7 @@
       "stack_content": 0.41,
       "letterbox_blur": 0.616,
       "full": 0.6,
-      "stack_screen": 0.53,
+      "stack_screen": 0.552,
       "screen": 0.611
     },
     "shadow": 2,
@@ -99,9 +99,11 @@
       "warmth": 0.1
     },
     "screen": {
-      "mode": "cutaway",
+      "mode": "turns",
       "turn_s": 4.5,
-      "zoom": 0.6
+      "zoom": 0.6,
+      "y": 0.15,
+      "face_y": 0.605
     }
   },
   "hook": {
@@ -113,7 +115,8 @@
     "max_chars_line": 20,
     "at": {
       "screen": 0.155,
-      "stack_content": 0.56
+      "stack_content": 0.56,
+      "stack_screen": 0.155
     }
   },
   "aspects": {

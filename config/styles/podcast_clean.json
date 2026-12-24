@@ -14,7 +14,8 @@
     "framing.screen.zoom": "house rule: text on a 1080p screen is about 14 px high at full width and twice that when zoomed",
     "emphasis": "house rule: one word in a sentence at most, a number, a name or the contrast word, or none",
     "captions.dim": "house rule",
-    "framing.title_eye_y": "house rule: lower and looser under the title"
+    "framing.title_eye_y": "house rule: lower and looser under the title",
+    "captions.size": "house rule: 70 px on a 1080 px wide frame. No published size for upright video was found (checked 2026-12-24); 60 px looked small on a phone-sized view"
   },
   "fonts": {
     "caption": {
@@ -44,11 +45,11 @@
   "captions": {
     "mode": "highlight",
     "case": "sentence",
-    "size": 60,
-    "max_words": 8,
+    "size": 70,
+    "max_words": 7,
     "target_words": 5,
     "max_lines": 2,
-    "max_chars_line": 24,
+    "max_chars_line": 21,
     "line_height": 1.22,
     "word_gap": 0.25,
     "tracking": -0.012,
@@ -58,7 +59,7 @@
       "stack_content": 0.41,
       "letterbox_blur": 0.615,
       "full": 0.6,
-      "stack_screen": 0.522,
+      "stack_screen": 0.548,
       "screen": 0.64
     },
     "shadow": 3,
@@ -96,7 +97,7 @@
     "screen": {
       "mode": "stack",
       "y": 0.142,
-      "face_y": 0.585,
+      "face_y": 0.6,
       "zoom": 0.44
     }
   },

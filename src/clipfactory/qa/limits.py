@@ -1,8 +1,8 @@
 """Limits are data (``config/qa.yaml``). This module turns a measured value into a ``Check``.
 
-``Check`` has no field for the source of a limit or for an action, so both travel inside its text in a fixed
-shape: ``detail`` ends with ``[limit: <source>]`` and ``fix`` starts with one JSON object, then plain words.
-``fix_action`` and ``limit_source`` read them back.
+Where a limit comes from is ``Check.source``; what a revision does about a failure is ``Check.action`` for the program and
+``Check.fix`` in words. Reports from before contracts v2.1 carried both inside the text; ``fix_action``, ``fix_words`` and
+``limit_source`` read either kind.
 """
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ import json
 import re
 from collections.abc import Mapping
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any, Literal, NamedTuple
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -78,7 +78,6 @@ class Limits(BaseModel):
     score: Points
     sampling: Sampling
     checks: dict[str, Limit]
-    platforms: dict[str, str]
 
 
 def load_limits(path: str | Path | None = None, override: Mapping[str, Any] | None = None) -> Limits:
@@ -93,33 +92,36 @@ def load_limits(path: str | Path | None = None, override: Mapping[str, Any] | No
             else:
                 into[k] = copy.deepcopy(v)
 
-    for part in ("score", "sampling", "checks", "platforms"):
+    for part in ("score", "sampling", "checks"):
         merge(data[part], (override or {}).get(part) or {}, part)
     return Limits.model_validate(data)
 
 
-def fix(do: str, words: str, **args: Any) -> str:
+class Fix(NamedTuple):
+    action: dict[str, Any]
+    words: str
+
+
+def fix(do: str, words: str, **args: Any) -> Fix:
     """``fix("shift_captions", "Show the captions later.", by_ms=120)``"""
-    clean = {k: round(v, 3) if isinstance(v, float) else v for k, v in args.items() if v is not None}
-    return f"{json.dumps({'do': do, **clean}, ensure_ascii=False)} {words}"
+    return Fix({"do": do, **{k: round(v, 3) if isinstance(v, float) else v for k, v in args.items() if v is not None}}, words)
 
 
 def fix_action(check: Check) -> dict[str, Any] | None:
-    """The machine-readable half of ``Check.fix``."""
-    if not check.fix or not check.fix.startswith("{"):
-        return None
+    if check.action is not None or not check.fix or not check.fix.startswith("{"):
+        return check.action
     return json.JSONDecoder().raw_decode(check.fix)[0]
 
 
 def fix_words(check: Check) -> str | None:
-    if not check.fix or not check.fix.startswith("{"):
+    if check.action is not None or not check.fix or not check.fix.startswith("{"):
         return check.fix
     return check.fix[json.JSONDecoder().raw_decode(check.fix)[1]:].strip()
 
 
 def limit_source(check: Check) -> str | None:
     m = re.search(r"\[limit: ([^\]]+)\]$", check.detail or "")
-    return m[1] if m else None
+    return check.source or (m[1] if m else None)
 
 
 def fixes(report: QAReport) -> list[dict[str, Any]]:
@@ -144,7 +146,7 @@ class Sheet:
         return self.limits.checks[name]
 
     def add(self, name: str, value: float | str | None, detail: str = "", *, status: Status | None = None, limit: str | float | None = None,
-            at: tuple[float, float] | None = None, fix: str | None = None, hard: bool | None = None) -> Check:
+            at: tuple[float, float] | None = None, fix: Fix | None = None, hard: bool | None = None) -> Check:
         rule = self.limits.checks[name]
         if name in self.checks:
             raise RuntimeError(f"{name} was reported twice")
@@ -152,9 +154,10 @@ class Sheet:
             if not isinstance(value, (int, float)):
                 raise TypeError(f"{name} needs a number or a status")
             status = rule.judge(float(value))
+        wrong = fix is not None and status != "pass"
         c = Check(name=name, status=status, hard=rule.hard if hard is None else hard,
                   value=round(float(value), 3) if isinstance(value, float) else value, limit=limit if limit is not None else rule.text(),
-                  detail=f"{detail.strip()} [limit: {rule.source}]".strip(), fix=fix if status in ("fail", "warn", "skip") else None,
+                  detail=detail.strip() or None, source=rule.source, fix=fix.words if wrong else None, action=fix.action if wrong else None,
                   out_start=round(max(0.0, at[0]), 2) if at else None, out_end=round(at[1], 2) if at else None)
         self.checks[name] = c
         return c
@@ -163,7 +166,7 @@ class Sheet:
         """The question does not arise for this clip."""
         return self.add(name, None, f"Does not apply: {why}.", status="pass")
 
-    def unsure(self, name: str, why: str, *, value: float | str | None = None, at: tuple[float, float] | None = None, fix: str | None = None) -> Check:
+    def unsure(self, name: str, why: str, *, value: float | str | None = None, at: tuple[float, float] | None = None, fix: Fix | None = None) -> Check:
         """Could not be settled. On a hard check this keeps the clip from passing and sends it to a person."""
         return self.add(name, value, why, status="skip", at=at, fix=fix)
 

@@ -14,7 +14,7 @@ import pytest
 from clipfactory.core.config import Config
 from clipfactory.core.models import Clip, ClipState, Creator, PermissionClass, RenderResult, RightsGrant
 from clipfactory.orchestrator import procs
-from clipfactory.orchestrator.demo import demo, draw
+from clipfactory.orchestrator.demo import VOICE_MODEL, demo, draw
 from clipfactory.orchestrator.worker import run_dir
 from clipfactory.rights import Actor
 from clipfactory.service import Factory
@@ -25,7 +25,9 @@ FAST = {"render": {"preset": "ultrafast", "move_interpolation": "linear"}}
 
 @pytest.fixture(scope="module")
 def drawn(tmp_path_factory) -> tuple[Path, Path]:
-    return draw(tmp_path_factory.mktemp("drawn") / "talk.mp4")
+    video, words = draw(tmp_path_factory.mktemp("drawn") / "talk.mp4", voice=False)
+    assert words is not None
+    return video, words
 
 
 def facts(path: str) -> dict:
@@ -47,6 +49,16 @@ def test_demo_makes_three_finished_vertical_clips(tmp_path, monkeypatch):
         assert 15 < float(s["video"]["duration"]) < 60 and abs(float(s["video"]["duration"]) - float(s["audio"]["duration"])) < 0.05
     assert all(Path(p).stat().st_size > 20_000 for p in r["data"]["files"])
     assert len(r["data"]["clips"]) == 3 and all(c["state"] in ("awaiting_approval", "qa_failed") for c in r["data"]["clips"])
+    assert "tones" in r["data"]["note"]
+
+
+@pytest.mark.skipif(not (Path(os.environ.get("CLIPFACTORY_MODELS", "models")) / VOICE_MODEL).is_dir(), reason="the voice model is not installed")
+def test_demo_with_a_voice_leaves_only_the_permission_open(tmp_path):
+    r = demo(tmp_path / "demo", clips=1)
+    assert r["ok"] and r["data"]["clips_with_nothing_wrong"] == 1, r["data"]["clips"]
+    assert r["data"]["clips"][0]["open"] == ["integrity.rights"] and r["data"]["clips"][0]["score"] >= 90
+    made = (tmp_path / "demo" / "demo-talk.mp4").stat().st_mtime_ns
+    assert draw(tmp_path / "demo" / "demo-talk.mp4") == (tmp_path / "demo" / "demo-talk.mp4", None) and (tmp_path / "demo" / "demo-talk.mp4").stat().st_mtime_ns == made
 
 
 def build(home: Path, media: tuple[Path, Path] | Path, clips: int) -> tuple[Config, str]:
@@ -111,7 +123,8 @@ def test_kill_in_the_middle_of_a_real_render(tmp_path, drawn):
         assert sum(n > 1 for n in now.values()) == 1     # only the render that was cut off
         assert f.artifacts.check(verify=True) == []
     assert procs.family(procs.home_id(cfg.paths.data_dir) + ":") == []
-    assert not list((cfg.paths.data_dir / "work").glob("*"))
+    left = [p.relative_to(cfg.paths.data_dir / "work").as_posix() for p in (cfg.paths.data_dir / "work").rglob("*") if p.is_file()]
+    assert all(p.startswith("qa/prints/") for p in left), left    # small fingerprints, kept to find copies
 
 
 def test_a_video_without_sound(tmp_path):

@@ -171,7 +171,8 @@ class Artifacts:
             elif self.total_bytes() + size > self.quota_bytes:
                 raise QuotaExceeded("another worker filled the clip storage quota first")
             path = self._path(sha, ext)
-            if not (path.exists() and path.stat().st_size == size):
+            # A file that is there is trusted only after reading it: bytes can rot without changing the length.
+            if not (path.exists() and path.stat().st_size == size and _hash(path) == sha):
                 path.parent.mkdir(exist_ok=True)
                 os.chmod(tmp, 0o444)
                 os.replace(tmp, path)

@@ -61,9 +61,10 @@ def display(text: str, style: Style) -> str:
 
 def max_width(style: Style, profile: Profile) -> float:
     s = profile.safe
+    edge = 2 * style.captions.outline * profile.unit * (1.25 if style.captions.stack_emphasis else 1.0)   # the outline is lettering too, and a key word's is thicker
     if style.captions.align == "left":
-        return profile.width - s.left - s.right
-    return profile.width - 2 * max(s.left, s.right)       # centred on the frame, clear of the wider margin
+        return profile.width - s.left - s.right - edge
+    return profile.width - 2 * max(s.left, s.right) - edge   # centred on the frame, clear of the wider margin
 
 
 def _font(style: Style, emphasis: bool) -> Font:

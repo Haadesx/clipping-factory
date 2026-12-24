@@ -7,6 +7,8 @@ from __future__ import annotations
 
 import contextlib
 import logging
+import os
+import resource
 import threading
 import time
 from collections.abc import Callable
@@ -18,6 +20,8 @@ from clipfactory.core.db import LeaseLost, Store, StoreError
 from clipfactory.core.events import Events
 from clipfactory.core.ids import Stage, content_hash
 from clipfactory.core.models import LedgerEntry, LedgerKind, StageRun
+
+from . import procs
 
 log = logging.getLogger(__name__)
 Progress = Callable[..., None]                           # progress(stage, fraction, token=...)
@@ -44,6 +48,36 @@ def _nothing(*_: Any, **__: Any) -> None:
 
 def boundary(when: str, stage: str) -> None:
     """Called just before and just after each stage's result is on record. Tests replace it to kill the process here."""
+
+
+def _cpu() -> float:
+    """Processor seconds of this process and of the helpers it has waited for."""
+    return sum(u.ru_utime + u.ru_stime for u in (resource.getrusage(resource.RUSAGE_SELF), resource.getrusage(resource.RUSAGE_CHILDREN)))
+
+
+class _Peak:
+    """The most memory this process and its helpers held at once, looked at twice a second."""
+
+    def __init__(self) -> None:
+        self.mb, self._stop, self._tag = 0, threading.Event(), os.environ.get(procs.TAG)
+
+    def _look(self) -> None:
+        self.mb = max(self.mb, procs.memory_mb([os.getpid(), *(procs.family(self._tag) if self._tag else [])]))
+
+    def _watch(self) -> None:
+        while not self._stop.wait(0.5):
+            self._look()
+
+    def __enter__(self) -> _Peak:
+        self._look()
+        self._thread = threading.Thread(target=self._watch, daemon=True, name="peak-memory")
+        self._thread.start()
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        self._stop.set()
+        self._thread.join()
+        self._look()
 
 
 @dataclass
@@ -77,9 +111,10 @@ class Runner:
 
     def _work(self, run: StageRun, work: Callable[[], tuple[Any, str | None]], usable: Callable[[Any], bool]) -> Result:
         self.progress(run.stage, 0.0, token=run.token)
-        t0 = time.monotonic()
+        t0, cpu0 = time.monotonic(), _cpu()
+        peak = _Peak()
         try:
-            with self._keep(run):
+            with self._keep(run), peak:
                 output, degraded = work()
             boundary("before", run.stage)
             self.store.finish_stage(run, output, degraded=degraded)
@@ -93,7 +128,7 @@ class Runner:
                 return Result(run.output, run.degraded, True)
             raise
         seconds = round(time.monotonic() - t0, 3)
-        self._record(run, seconds, degraded)
+        self._record(run, seconds, degraded, round(_cpu() - cpu0, 2), peak.mb)
         boundary("after", run.stage)
         return Result(output, degraded)
 
@@ -119,8 +154,8 @@ class Runner:
             stop.set()
             t.join()
 
-    def _record(self, run: StageRun, seconds: float, degraded: str | None) -> None:
-        self.events.emit("stage.done", run.subject, stage=run.stage, seconds=seconds, job=self.job_id, clip=self.clip_id, degraded=degraded)
+    def _record(self, run: StageRun, seconds: float, degraded: str | None, cpu_s: float, peak_mb: int) -> None:
+        self.events.emit("stage.done", run.subject, stage=run.stage, seconds=seconds, cpu_s=cpu_s, peak_mb=peak_mb, job=self.job_id, clip=self.clip_id, degraded=degraded)
         watts = self.cfg.pipeline.watts
         if watts:
             micros = round(watts / 1000 * seconds / 3600 * float(self.cfg.llm.electricity_usd_per_kwh) * 1_000_000)

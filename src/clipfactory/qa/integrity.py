@@ -79,6 +79,7 @@ def prints_of(render: RenderResult, work: Path, threads: int = 2) -> Prints | No
         for t, frame in ff.video_frames(render.path, width=w // 2 * 2, height=h // 2 * 2, fps=1.0, threads=threads):
             hasher.push(t, frame)
         p = Prints(audio_fingerprint(pcm), hasher.result(), render.duration_s)
+        pcm.path.unlink(missing_ok=True)
     except ff.MediaError:
         return None
     save_prints(work, render.sha256, p)

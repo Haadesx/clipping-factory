@@ -7,10 +7,10 @@ from pydantic import BaseModel
 
 from clipfactory.core.models import EditPlan, Source
 
-from .boundaries import COLD
 from .captions import anchor_at, display, place, too_fast
-from .styles import Style, load_profile, load_style
+from .styles import Style, load_profile
 from .timeline import Timeline, rational_fps
+from .tweaks import style_of
 
 EPS = 1e-4
 WARN_CPS = 22.0              # Netflix allows 20 for adults; 22 matches measured speech in shorts
@@ -41,7 +41,7 @@ def check(plan: EditPlan, source: Source | None = None, style: Style | None = No
         out.append(Problem(level="warn", code=code, detail=detail, at=at))
 
     prof = load_profile(plan.profile)
-    st = style or load_style(plan.style, prof.aspect)
+    st = style_of(plan, style)
     if plan.out_width % 2 or plan.out_height % 2:
         err("odd_size", f"{plan.out_width}x{plan.out_height} must be even for 4:2:0")
     if (plan.out_width, plan.out_height) != (prof.width, prof.height):
@@ -62,9 +62,11 @@ def check(plan: EditPlan, source: Source | None = None, style: Style | None = No
             err("speed", f"{c.speed} is outside 0.5-2.0", c.start)
         if c.start < -EPS or (source and c.end > source.duration_s + 1.5 / fps):
             err("cut_outside_source", f"{c.start:.3f}-{c.end:.3f}", c.start)
+        if c.picture_lead_s and (c is plan.cuts[0] or c.speed != 1.0 or c.start - c.picture_lead_s < -EPS):
+            err("picture_lead", "only a join between two pieces at normal speed can be split", c.start)
         if prev is not None and c.start < prev - EPS:
             err("cut_overlap", f"starts at {c.start:.3f} before {prev:.3f}", c.start)
-        if c.reason == COLD and c is plan.cuts[0]:       # a line from later on, replayed first
+        if c.cold and c is plan.cuts[0]:       # a line from later on, replayed first
             if c.end - c.start > 3.05:
                 err("cold_open", f"{c.end - c.start:.1f}s; three seconds is the most", c.start)
             continue
@@ -76,6 +78,9 @@ def check(plan: EditPlan, source: Source | None = None, style: Style | None = No
     if any(p.level == "error" for p in out):
         return out
     tl = Timeline(plan.cuts, plan.fps)
+    for p in tl.shown:
+        if p.f1 - p.f0 < 2 or p.src0 < -EPS or (source and p.src1 > source.duration_s + 1.5 / fps):
+            err("picture_lead", f"leaves {p.f1 - p.f0} frames of a piece, or reaches outside the source", p.src0)
     dur = tl.duration
     if dur > prof.max_duration_s + EPS:
         err("too_long", f"{dur:.1f}s, {prof.id} allows {prof.max_duration_s:.0f}s")
@@ -155,6 +160,9 @@ def check(plan: EditPlan, source: Source | None = None, style: Style | None = No
             err("caption_unsafe", f"box {box.x0:.0f},{box.y0:.0f}-{box.x1:.0f},{box.y1:.0f} leaves the safe area", t)
 
     # ------------------------------------------------ overlays
+    labels = [o for o in plan.overlays if o.kind == "disclosure"]
+    if labels and sum(o.out_end - o.out_start for o in labels) < min(dur, 3.0) - EPS:
+        err("disclosure_short", "viewers need time to notice and read it (FTC, Disclosures 101)", labels[0].out_start)
     for o in plan.overlays:
         b = o.box
         if b.x < -EPS or b.y < -EPS or b.x + b.w > 1 + EPS or b.y + b.h > 1 + EPS:
@@ -165,8 +173,6 @@ def check(plan: EditPlan, source: Source | None = None, style: Style | None = No
             err("overlay_text", o.kind, o.out_start)
         if o.kind in ("text", "disclosure") and (b.y * prof.height < safe.top - 1 or (b.y + b.h) * prof.height > prof.height - safe.bottom + 1):
             err("overlay_unsafe", f"{o.kind} leaves the safe area", o.out_start)
-        if o.kind == "disclosure" and o.out_end - o.out_start < min(dur, 3.0) - EPS:
-            err("disclosure_short", "viewers need time to notice and read it (FTC, Disclosures 101)", o.out_start)
         if o.style.get("role") == "hook" and o.text and (o.out_end - o.out_start) < len(o.text.split()) * 0.2:
             warn("fast_hook", f"{len(o.text.split())} words in {o.out_end - o.out_start:.1f}s", o.out_start)
     return out

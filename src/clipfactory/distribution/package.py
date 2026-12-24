@@ -15,16 +15,14 @@ from datetime import UTC, datetime, timedelta
 from typing import Any, Literal
 from zoneinfo import ZoneInfo
 
-from pydantic import Field
-
 from ..core.config import Config
 from ..core.models import (
+    Attribution,
     Campaign,
     Candidate,
     Clip,
     Creator,
     EditPlan,
-    M,
     PermissionClass,
     PublishPackage,
     RightsGrant,
@@ -40,21 +38,6 @@ MODEL_TAGS = 3                                           # house rule: hashtags 
 
 class PackageError(ValueError):
     """The post cannot be written truthfully or lawfully from what is on record. Says what is missing."""
-
-
-class Attribution(M):
-    """What a Creative Commons licence asks for: https://creativecommons.org/licenses/by/4.0/legalcode.en section 3(a)."""
-    creator: str = Field(min_length=1)
-    title: str | None = None
-    url: str = Field(pattern=r"^https?://\S+$")
-    license: str = Field(min_length=2)                   # "CC BY 4.0"
-    license_url: str = Field(pattern=r"^https?://\S+$")
-    changes: str = Field(default="Changed: cut, cropped and captioned", min_length=3)
-    notice: str | None = None                            # a copyright or warranty notice the licensor supplied
-
-    def text(self) -> str:
-        work = f'"{self.title}" by {self.creator}' if self.title else self.creator
-        return " ".join(x for x in (f"Footage: {work}, {self.url}. Licence: {self.license}, {self.license_url}. {self.changes}.", self.notice) if x)
 
 
 @dataclass(frozen=True)
@@ -108,10 +91,11 @@ def draft_package(clip: Clip, candidate: Candidate, use: SourceUse, campaign: Ca
             raise PackageError(f"the campaign asks for {len(required_tags)} hashtags and {spec.name} takes {cap}")
         tags = tags[:int(cap)]
     package = PublishPackage(
-        clip_id=clip.id, platform=spec.id, title=title, description=_fit(spec, title, body, tags, disclosure, mentions, credit), hashtags=tags,
+        clip_id=clip.id, platform=spec.id, render_sha256=clip.render_sha256, title=title, hashtags=tags,
+        description=_fit(spec, title, body, tags, disclosure, mentions, credit), copy_source="model" if written else "plain",
         disclosure=disclosure, ai_label=realistic_ai, paid_label=paid, privacy=own.privacy, thumbnail_t=thumbnail_time(plan))
     when = suggest_time(own, spec, now=now, taken=taken, deadline=campaign.deadline if campaign else None)
-    package.scheduled_for = when.at
+    package.scheduled_for, package.schedule_basis = when.at, when.basis
     if campaign:
         package.campaign_submission = submission_checklist(campaign, spec, own)
     if realistic_ai is None:
@@ -120,6 +104,7 @@ def draft_package(clip: Clip, candidate: Candidate, use: SourceUse, campaign: Ca
         notes.append("No edit plan was given, so no thumbnail frame is suggested.")
     if problems := check_text(package, spec, campaign):
         raise PackageError("; ".join(problems))
+    package.notes = notes
     return Draft(package, "model" if written else "plain", when, credit, notes)
 
 
@@ -164,7 +149,7 @@ def licences(grant: RightsGrant) -> set[tuple[str, str | None]]:
 
 
 def _credit(grant: RightsGrant, creator: Creator | None, source: Source | None, given: Attribution | None) -> str | None:
-    if given:
+    if given := given or grant.attribution:              # what a person wrote down beats what we can read out of the evidence
         return given.text()
     if grant.permission in (PermissionClass.OWNED, PermissionClass.PUBLIC_DOMAIN):
         return None

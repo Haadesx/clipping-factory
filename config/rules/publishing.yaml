@@ -1,7 +1,7 @@
 # Disclosure, platform limits, operator switches. Platform numbers live in platforms.yaml.
 schema_version: 1
 name: publishing
-version: 1.0.0
+version: 1.1.0
 
 defines:
   ai_label_needed: "missing(limits.ai_label_required) or limits.ai_label_required"
@@ -130,12 +130,13 @@ rules:
 
   # ---- switches only a person can turn on ---------------------------------------------
   - id: operator.commercial_activation
+    version: 2
     title: You have not switched on earning
     scope: operator
     effect: block
     actions: [publish, submit, activate_monetization]
-    when: "not operator.commercial_activation"
-    reason: "Money is attached and commercial activation is off."
+    when: "not operator.commercial_activation and not (action == 'publish' and derived.commercial == false and known(grant) and grant.permission == 'owned')"
+    reason: "Earning is not switched on. Without it only unpaid clips of your own footage can go out."
     fix: "Switch on commercial activation in the config file when you want to earn from this."
     fix_by: operator
     basis: house_rule

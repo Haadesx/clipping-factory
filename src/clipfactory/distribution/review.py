@@ -1,7 +1,8 @@
 """What waits for a person, and what the person said about it.
 
-An answer is about exact bytes and exact words. Each answer is one approval row plus one ``review.decision`` event that
-holds what the row has no column for: reason codes, trims, the text that was on the screen and the seconds it took.
+An answer is about exact bytes and exact words. The approval row holds the reasons, the seconds it took and the hash of
+the words that were on the screen. One ``review.decision`` event holds the same for every answer, with trims, because a
+request for a revision has no approval row.
 """
 from __future__ import annotations
 
@@ -45,6 +46,7 @@ class Reason(StrEnum):
     AUDIO = "audio"
     RIGHTS = "rights"
     TASTE = "taste"
+    OTHER = "other"                                      # said in the note
 
 
 class Trim(M):
@@ -165,6 +167,7 @@ def _record(store: Store, a: Answer, actor: Actor, method: str) -> Decided:
             raise ConflictError("the render changed after it was reviewed; look at the current one")
         packages = store.list(PublishPackage, clip_id=clip.id)
         approval: Approval | None = None
+        seen = {p.platform: package_hash(p) for p in packages} if a.outcome == "approve" else {}
         if a.outcome == "revise":
             if clip.state not in (ClipState.AWAITING_APPROVAL, ClipState.RENDERED, ClipState.QA_FAILED):
                 raise ConflictError(f"clip {clip.id} is {clip.state}; only a clip that is not approved yet can be sent back")
@@ -172,7 +175,7 @@ def _record(store: Store, a: Answer, actor: Actor, method: str) -> Decided:
                 changes = {"bounds": list(trimmed(store, clip, a.trim))}
             state = store.set_clip_state(clip.id, ClipState.PLANNED).state
         else:
-            state = store.approve(clip.id, actor=actor, method=method, render_sha256=a.render_sha256, note=a.note,
+            state = store.approve(clip.id, actor=actor, method=method, render_sha256=a.render_sha256, note=a.note, reasons=[r.value for r in a.reasons], seconds=a.seconds, text_hashes=seen,
                                   outcome="approved" if a.outcome == "approve" else "rejected").state
             approval = store.approval(clip.id)
         if a.outcome == "approve":
@@ -184,8 +187,26 @@ def _record(store: Store, a: Answer, actor: Actor, method: str) -> Decided:
         Events(store).emit(DECISION, clip.id, actor=actor.name, method=method, outcome=a.outcome, render_sha256=a.render_sha256,
                            approval_id=approval.id if approval else None, reasons=[r.value for r in a.reasons], note=a.note,
                            trim=a.trim.model_dump() if a.trim else None, seconds=a.seconds,
-                           texts={p.platform: package_hash(p) for p in packages} if a.outcome == "approve" else {})
+                           texts=seen, moved=_moved(store, clip, changes) if changes else None, candidate_id=clip.candidate_id)
     return Decided(True, clip.id, a.outcome, state.value, warnings, changes)
+
+
+def codes(reasons: Sequence[str], text: str | None = None) -> tuple[list[Reason], str | None]:
+    """Reasons in anybody's words as the codes we count, with the words themselves kept in the note."""
+    known = {r.value for r in Reason}
+    said = [r.strip() for r in reasons if r.strip()]
+    free = [r for r in said if r.casefold() not in known]
+    out = [Reason(r.casefold()) for r in said if r.casefold() in known] + ([Reason.OTHER] if free else [])
+    return list(dict.fromkeys(out)), "; ".join([*free, *([text] if text else [])]) or None
+
+
+def revised(store: Store, clip: Clip, old: Candidate, new: Candidate, *, actor: Actor, method: str, reasons: Sequence[Reason], note: str | None, seconds: float | None) -> None:
+    """A person asked for another edit and said how, so there is nothing to choose any more. How far the edges moved is what trims teach."""
+    if actor.kind != "human":
+        raise ReviewError("only a person can answer for a clip")
+    moves = [round(new.start - old.start, 3), round(new.end - old.end, 3)]
+    Events(store).emit(DECISION, clip.id, actor=actor.name, method=method, outcome="revise", render_sha256=clip.render_sha256, approval_id=None, reasons=[r.value for r in reasons],
+                       note=note, trim=None, seconds=seconds, texts={}, moved=moves if any(moves) else None, candidate_id=old.id)
 
 
 def approve_text(store: Store, clip_id: str, platform: str, *, text_hash: str, actor: Actor, method: str, seconds: float | None = None) -> None:
@@ -207,10 +228,11 @@ def approve_text(store: Store, clip_id: str, platform: str, *, text_hash: str, a
 
 def text_approved(store: Store, package: PublishPackage, approval: Approval) -> bool:
     """Did a person see exactly these words, under the approval that counts now? The latest answer wins."""
-    for e in reversed(decisions(store, package.clip_id, texts=True)):
+    shown = approval.text_hashes.get(package.platform)
+    for e in decisions(store, package.clip_id, texts=True):   # words approved on their own, after the clip; answers from before v2.1
         if e.get("approval_id") == approval.id and package.platform in e.get("texts", {}):
-            return e["texts"][package.platform] == package_hash(package)
-    return False
+            shown = e["texts"][package.platform]
+    return shown == package_hash(package)
 
 
 def decisions(store: Store, clip_id: str | None = None, *, texts: bool = False) -> list[dict[str, Any]]:
@@ -258,6 +280,13 @@ def trimmed(store: Store, clip: Clip, trim: Trim) -> tuple[float, float]:
         if a is not None and (start > a + 0.05 or end < b - 0.05):
             raise ReviewError(f"that trim cuts into the {'opening line' if name == 'hook' else 'pay-off'}; reject the clip for selection instead")
     return round(start, 3), round(end, 3)
+
+
+def _moved(store: Store, clip: Clip, changes: dict[str, Any]) -> list[float]:
+    """How far a person moved the two edges of the moment, in seconds; plus is later."""
+    cand = store.get(Candidate, clip.candidate_id)
+    assert cand is not None
+    return [round(changes["bounds"][0] - cand.start, 3), round(changes["bounds"][1] - cand.end, 3)]
 
 
 def as_dicts(rows: Sequence[Any]) -> list[dict[str, Any]]:

@@ -27,6 +27,7 @@ from .boundaries import (
     lead_voice,
     reactions,
     refine_window,
+    split_edits,
     tighten,
 )
 from .captions import GRIP, LABEL_EM, anchor, block_height, paginate, place
@@ -41,10 +42,11 @@ from .framing import (
     zoom_steps,
 )
 from .styles import Profile, Style, load_profile, load_style
-from .textrules import core, ends_sentence, low, seam
+from .textrules import core, deserves_a_card, ends_sentence, is_filler, leans_on, low, readable, seam
 from .timeline import Timeline, output_fps
+from .tweaks import Tweaks, tweaked
 
-STAGE = Stage("plan", 3)     # inputs: candidate, transcript, analysis, source, use, Style, Profile, seed, emphasis
+STAGE = Stage("plan", 6)     # inputs: candidate, transcript, analysis, source, use, Style, Profile, seed, emphasis, tweaks
 HOOK_READ_S = 0.30           # seconds per word, as in the BBC subtitle guidance quoted in RETENTION-TARGETS
 HOOK_SETTLE_S = 0.7          # house rule: time to find the card before reading it
 _LEAD = {"none": 1.16, "scrim_left": 1.18, "slam": 1.13, "chapter": 1.18, "tag": 1.42, "paper": 1.16}   # line spacing drawn by ass.py
@@ -53,21 +55,24 @@ DISCLOSURE = "Ad \u00b7 Paid partnership"   # FTC, Disclosures 101: plain words 
 
 
 def build_plan(candidate: Candidate, transcript: Transcript, analysis: Analysis, source: Source, style: str | Style,
-               profile: str | Profile, seed: int = 0, *, use: SourceUse | None, emphasis: Sequence[str] = ()) -> EditPlan:
+               profile: str | Profile, seed: int = 0, *, use: SourceUse | None, emphasis: Sequence[str] = (),
+               tweaks: Tweaks | None = None) -> EditPlan:
     """Same inputs, same plan. ``emphasis`` is an optional list of words or phrases a model or person marked.
 
     ``use`` has no default because it decides the on-screen ad label: a use for a campaign gets the default label
-    when it names none. A missing label is the more expensive mistake.
+    when it names none. A missing label is the more expensive mistake. ``tweaks`` are corrections to this one clip.
     """
-    prof = load_profile(profile)
-    st = load_style(style, prof.aspect)
+    prof, tw = load_profile(profile), tweaks or Tweaks()
+    plain = load_style(style, prof.aspect)
+    st = tweaked(plain, tw)
     fps = output_fps(source.rate or source.fps, prof.max_fps)
     words, under = lead_voice(clean_words(transcript.words))
     start, end, i, j, notes = refine_window(candidate, words, sorted(analysis.scene_cuts), source.duration_s, st.tighten, analysis)
     under = [w for w in under if w.end > start and w.start < end]
     if under:
         notes.append(f"{len(under)} words spoken over somebody else are not captioned")
-    edit = tighten(words[i:j], start, min(end, source.duration_s), analysis, st.tighten, fps, under, candidate.payoff_start)
+    edit = tighten(words[i:j], start, min(end, source.duration_s), analysis, st.tighten, fps, under, candidate.payoff_start, tw.keep)
+    edit.cuts = split_edits(edit.cuts, sorted([*words[i:j], *under], key=lambda w: w.start), analysis, fps)
     named = [t for t in analysis.turns if t.end > start and t.start < end]
     edit.words = name_speakers(edit.words, named)
     cold = cold_open(candidate, edit.words, start, st.tighten, fps, under)
@@ -86,17 +91,20 @@ def build_plan(candidate: Candidate, transcript: Transcript, analysis: Analysis,
         if a is None:
             continue
         b = min(b if b is not None and b > a else a + (w.end - w.start), tl.duration)
-        cap_words.append(CaptionWord(text=w.text, out_start=round(a, 4), out_end=round(max(b, a + 0.02), 4), emphasis=f, speaker=w.speaker))
+        cap_words.append(CaptionWord(text=readable(w.text), out_start=round(a, 4), out_end=round(max(b, a + 0.02), 4), emphasis=f, speaker=w.speaker))
 
+    if tw.caption_shift_ms:
+        by = tw.caption_shift_ms / 1000
+        cap_words = [w.model_copy(update={"out_start": round(min(max(w.out_start + by, 0.0), tl.duration - 0.04), 4), "out_end": round(min(max(w.out_end + by, 0.04), tl.duration), 4)}) for w in cap_words]
     all_shots = shots(tl, analysis)
     accents = _accents(cap_words, st.framing.punch.on_shout)
     zooms = zoom_steps(all_shots, tl, st.framing, accents)
     joins = zoom_steps(all_shots, tl, st.framing, ())
-    cam = Camera(tl, analysis, source, prof, st.framing)
+    cam = Camera(tl, analysis, source, prof, st.framing, tw.crop_side)
     cam.look(all_shots)
     heard = [(x, y) for a, b in reactions([*words, *under], analysis, start, end) if (x := tl.to_out(a)) is not None and (y := tl.to_out(b)) is not None]
-    beats = cam.beats(all_shots, _turns(cap_words), heard, _lines(cap_words))
     headline = _headline(candidate, st)
+    beats = cam.beats(all_shots, _turns(cap_words), heard, _lines(cap_words), bool(headline))
     if _echoes(headline, [w for w in cap_words if w.out_start < _title_s(headline, st) + 1.0]) and not (beats[0].layout == "stack_screen" and st.hook.stay):
         notes.append("title left out: the opening line already says it, and the captions show that")
         headline = ""
@@ -118,13 +126,15 @@ def build_plan(candidate: Candidate, transcript: Transcript, analysis: Analysis,
     lo, hi = prof.safe.top / prof.height, 1 - prof.safe.bottom / prof.height
     steps: list[list[float]] = []
     slot: Box | None = None
+    seated: list[LayoutSpan] = []                        # shots in which the label sits in ``slot``
     if label:                                            # a line of its own under the captions, when nobody's head is there
         w, h = (v / d for v, d in zip(label_size(label, st, prof), (prof.width, prof.height), strict=True))
-        on_game = any(s.layout == "stack_content" for s in layouts)       # to the side there: the middle is where things happen
-        slot = Box(x=round(prof.safe.left / prof.width if on_game else 0.5 - w / 2, 5), y=round(hi - h, 5), w=round(w, 5), h=round(h, 5))
-        if any(s.layout in ("stack_screen", "split2") for s in layouts) or _on_heads(slot, faces_on_screen(layouts, analysis, tl, 0.0, tl.duration)) > 0.02:
-            slot = None
-        else:
+        slot = Box(x=round(0.5 - w / 2, 5), y=round(hi - h, 5), w=round(w, 5), h=round(h, 5))
+        for name in dict.fromkeys(s.layout for s in layouts):
+            same = [s for s in layouts if s.layout == name]
+            if name not in ("stack_screen", "split2", "stack_content") and _on_heads(slot, faces_on_screen(same, analysis, tl, 0.0, tl.duration)) <= 0.02:
+                seated += same
+        if seated:
             hi = slot.y - 0.006
 
     def clear(h: float, x1: float, want: float, a: float, b: float) -> float:
@@ -137,11 +147,11 @@ def build_plan(candidate: Candidate, transcript: Transcript, analysis: Analysis,
         return free_y(h, prof.safe.left / prof.width, x1, want, lo, hi, faces_on_screen(layouts, analysis, tl, a, b), bands)
 
     def title() -> Overlay | None:
-        return _hook(headline, st, prof, tl, clear, head, lo, st.hook.at.get(layouts[0].layout, st.hook.y), title_f) if headline else None
+        return _hook(headline, st, prof, tl, clear, head, lo, st.hook.at.get(layouts[0].layout, st.hook.y) + _seam_moved(layouts[0], st), title_f) if headline else None
 
     if label and layouts[0].layout == "stack_screen" and st.hook.stay:       # in the header, over the lesson title
         slot = Box(x=prof.safe.left / prof.width, y=lo, w=round(label_size(label, st, prof)[0] / prof.width, 5), h=round(label_size(label, st, prof)[1] / prof.height, 5))
-        lo = slot.y + slot.h + 0.004
+        lo, seated = slot.y + slot.h + 0.004, layouts
     stack = layouts[0].layout == "stack_screen" and st.hook.stay
     head = st.framing.screen.y if stack else 0.0         # the title has a band of its own above the screen
     # On a seam the captions have one right place and the title works round them; elsewhere the title picks first.
@@ -153,16 +163,26 @@ def build_plan(candidate: Candidate, transcript: Transcript, analysis: Analysis,
         hook = title()
         pages = paged()
         steps += _caption_steps(layouts, analysis, tl, st, prof, lo, hi, hook)
+    if tw.caption_y:
+        half = block_height(st, prof) / 2
+        steps = [[t, round(min(max(y + tw.caption_y, lo + half), hi - half), 5), g] for t, y, g in steps]
     for pg in pages:
         pg.y, grip = _step(steps, (pg.out_start + pg.out_end) / 2)
         pg.align = GRIP[grip]
     overlays: list[Overlay] = [hook] if hook else []
     overlays += _cards(cap_words, st, prof, tl, min(hook.out_end, 2.5) if hook else 0.0, clear, head, lo)
     if label:
-        busy = [place(pg, st, prof, _step(steps, (pg.out_start + pg.out_end) / 2)) for pg in pages]
-        blocks = [Box(x=b.x0 / prof.width, y=b.y0 / prof.height, w=(b.x1 - b.x0) / prof.width, h=(b.y1 - b.y0) / prof.height) for b in busy]
-        overlays.append(Overlay(kind="disclosure", out_start=0, out_end=tl.duration, text=label,
-                                box=slot or _label_spot(label, st, prof, lo, hi, blocks, [_inked(o, st, prof) for o in overlays], layouts, analysis, tl)))
+        rest = [s for s in layouts if s not in seated]
+        busy = [(pg, place(pg, st, prof, _step(steps, (pg.out_start + pg.out_end) / 2))) for pg in pages]
+        up = lambda a, b: any(s.out_start < b and s.out_end > a for s in rest)  # noqa: E731
+        blocks = [Box(x=b.x0 / prof.width, y=b.y0 / prof.height, w=(b.x1 - b.x0) / prof.width, h=(b.y1 - b.y0) / prof.height) for pg, b in busy if up(pg.out_start, pg.out_end)]
+        other = _label_spot(label, st, prof, lo, hi, blocks, [_inked(o, st, prof) for o in overlays if up(o.out_start, o.out_end)], rest, analysis, tl) if rest else slot
+        for s in layouts:                                # it moves with a picture cut to another layout, and never otherwise
+            box = slot if s in seated else other
+            if overlays and overlays[-1].kind == "disclosure" and overlays[-1].box == box:
+                overlays[-1].out_end = s.out_end
+            else:
+                overlays.append(Overlay(kind="disclosure", out_start=s.out_start, out_end=s.out_end, text=label, box=box))
     if st.progress:
         overlays.append(Overlay(kind="progress", out_start=0, out_end=tl.duration, box=Box(x=0, y=0, w=1, h=round(6 * prof.unit / prof.height, 6))))
 
@@ -171,14 +191,28 @@ def build_plan(candidate: Candidate, transcript: Transcript, analysis: Analysis,
         notes.append(f"longer than {prof.id} allows: {tl.duration:.1f}s > {prof.max_duration_s:.0f}s")
     plan = EditPlan(
         id="", candidate_id=candidate.id, source_id=source.id, style=st.id, profile=prof.id, out_width=prof.width, out_height=prof.height,
-        fps=float(tl.fps), cuts=edit.cuts, layouts=layouts, captions=pages, overlays=overlays, seed=seed, notes=notes,
+        fps=float(tl.fps), cuts=edit.cuts, layouts=layouts, captions=pages, overlays=overlays, seed=seed, notes=notes, tweaks=tw.plain(),
         audio=AudioPlan(lufs=prof.lufs, true_peak=prof.true_peak, crossfade_ms=st.audio.crossfade_ms, cleanup=st.audio.cleanup))
-    plan.id = "plan_" + meaning_hash([plan, st])[:16]
+    plan.id = "plan_" + meaning_hash([plan, plain])[:16]
     return plan
 
 
 def _headline(c: Candidate, st: Style) -> str:
-    return "" if st.hook.design == "none" else " ".join((c.hook or c.title or "").split()).rstrip(".")
+    """The opening line, or the shorter title when that line is too long to take in. Never longer than three lines."""
+    if st.hook.design == "none":
+        return ""
+    room = 3 * st.hook.max_chars_line
+    texts = [" ".join(w for w in (t or "").split() if not is_filler(w)).rstrip(".") for t in (c.hook, c.title)]
+    texts = [t for t in texts if t]
+    fits = next((t for t in texts if len(t) <= room), None)
+    if fits or not texts:
+        return fits or ""
+    ws = min(texts, key=len).split()
+    while len(" ".join(ws)) > room - 1 or (len(ws) > 1 and leans_on([Word(text=w, start=0, end=0) for w in [*ws, "x"]], len(ws) - 1)):
+        ws.pop()
+        if len(ws) == 1:
+            break
+    return " ".join(ws).rstrip(",;:") + "\u2026"
 
 
 def _title_s(text: str, st: Style) -> float:
@@ -203,7 +237,8 @@ def _on_heads(b: Box, faces: Sequence[Box]) -> float:
         dx = min(f.x + 1.15 * f.w, b.x + b.w) - max(f.x - 0.15 * f.w, b.x)
         dy = min(f.y + 1.05 * f.h, b.y + b.h) - max(f.y - 0.5 * f.h, b.y)
         return max(0.0, dx) * max(0.0, dy) / (b.w * b.h)
-    return sum(map(hit, faces)) / max(1, len(faces))
+    hits = [hit(f) for f in faces]
+    return sum(hits) / max(1, len(faces)) + 0.25 * max(hits, default=0.0)      # over somebody in one shot is over somebody
 
 
 def _turns(words: Sequence[CaptionWord]) -> list[tuple[float, float, str | None]]:
@@ -243,8 +278,8 @@ def label_size(text: str, st: Style, p: Profile) -> tuple[float, float]:
 
 def _label_spot(text: str, st: Style, p: Profile, lo: float, hi: float, captions: Sequence[Box], titles: Sequence[Box], layouts: Sequence[LayoutSpan],
                 analysis: Analysis, tl: Timeline) -> Box:
-    """One place for the whole clip, off every head, caption and title. FTC: hard to miss, so it stays near what is
-    being read and never moves. Hair counts as head here: a label on a forehead looks like a mistake."""
+    """One place for these shots, off every head, caption and title. FTC: hard to miss, so it stays near what is
+    being read. Hair counts as head here: a label on a forehead looks like a mistake."""
     w, h = (v / d for v, d in zip(label_size(text, st, p), (p.width, p.height), strict=True))
     faces = faces_on_screen(layouts, analysis, tl, 0.0, tl.duration)
     slides = [q.dest for s in layouts for q in s.panels if q.role == "content"]
@@ -264,7 +299,7 @@ def _label_spot(text: str, st: Style, p: Profile, lo: float, hi: float, captions
         for x in (left, 0.5 - w / 2, right):
             cost = 6.0 * max((hit(b, x, y, gap) for b in captions), default=0) + 6.0 * max((hit(b, x, y, gap) for b in titles), default=0)
             cost += 8.0 * _on_heads(Box(x=x, y=y, w=w, h=h), faces)
-            cost += 0.5 * max((hit(b, x, y) for b in slides), default=0) + 1.5 * max((hit(b, x, y) for b in scores), default=0) + 0.25 * abs(y - reading - gap) + (0.02 if x != left else 0.0)
+            cost += 2.0 * max((hit(b, x, y) for b in slides), default=0) + 1.5 * max((hit(b, x, y) for b in scores), default=0) + 0.25 * abs(y - reading - gap) + (0.02 if x != left else 0.0)
             if cost < best[0] - 1e-9:
                 best = (cost, x, y)
         y += 0.004
@@ -275,6 +310,12 @@ def _echoes(text: str, spoken: Sequence[CaptionWord]) -> bool:
     said = {low(w.text) for w in spoken}
     ws = [low(t) for t in text.split()]
     return bool(ws) and sum(w in said for w in ws) / len(ws) >= 0.75
+
+
+def _seam_moved(s: LayoutSpan, st: Style) -> float:
+    """How far the line between webcam and game lies from where the style's heights expect it: wide games need less room."""
+    near = abs(anchor(st, s.layout) - st.framing.facecam_share) < 0.12
+    return s.panels[0].dest.h - st.framing.facecam_share if s.layout == "stack_content" and near else 0.0
 
 
 def _caption_steps(layouts: Sequence[LayoutSpan], analysis: Analysis, tl: Timeline, st: Style, p: Profile, lo: float, hi: float,
@@ -298,7 +339,7 @@ def _caption_steps(layouts: Sequence[LayoutSpan], analysis: Analysis, tl: Timeli
         """Centre of a full block whose last line sits where a one-line block at ``y`` would."""
         return y + single / 2 - full / 2
 
-    shared = {name: pick([f for s, fs in zip(layouts, faces, strict=True) if s.layout == name for f in fs], anchor(st, name)) for name in {s.layout for s in layouts}}
+    shared = {name: pick([f for s, fs in zip(layouts, faces, strict=True) if s.layout == name for f in fs], anchor(st, name) + next(_seam_moved(s, st) for s in layouts if s.layout == name)) for name in {s.layout for s in layouts}}
     out: list[list[float]] = []
 
     def put(at: float, y: float) -> None:
@@ -316,7 +357,7 @@ def _caption_steps(layouts: Sequence[LayoutSpan], analysis: Analysis, tl: Timeli
             put(s.out_start, hi - single / 2)
             continue
         h = single if one else full
-        y = pick(fs, anchor(st, s.layout)) if one else shared[s.layout]
+        y = pick(fs, anchor(st, s.layout) + _seam_moved(s, st)) if one else shared[s.layout]
         if covered(fs, y) > 0.12:
             y = pick(fs, y)
         if title and s.out_start < title.out_end - 1e-6:   # step aside while the title is up, then come back
@@ -422,6 +463,9 @@ def _cards(words: Sequence[CaptionWord], st: Style, p: Profile, tl: Timeline, af
         while k + 1 < len(words) and words[k + 1].emphasis and not ends_sentence(words[k].text):
             k += 1
         text = " ".join(core(w.text) for w in words[i:k + 1])
+        if not deserves_a_card([w.text for w in words[i:k + 1]]):   # the marker in the caption is enough
+            i = k + 1
+            continue
         end = next((w.out_end for w in words[k:] if ends_sentence(w.text)), words[-1].out_end) + 0.35
         a = tl.t(max(0, tl.frame(words[i].out_start) - 2))
         b = min(max(end, a + 1.4), a + 3.6, tl.duration)

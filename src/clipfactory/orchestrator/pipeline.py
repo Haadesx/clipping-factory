@@ -2,7 +2,7 @@
 
 * ``ingest``  a big file is copied and checked
 * ``source``  prepare, transcribe, analyse, select; then one ``clip`` job for each moment
-* ``clip``    plan, render, quality check; then one ``package`` job for each platform
+* ``clip``    plan, render, quality check, and again when the check says what to change; then one ``package`` job for each platform
 * ``package`` title, description and labels for one platform
 
 Every clip is its own job, so one bad clip does not stop the others. All ids come from the content, so doing a job again
@@ -43,7 +43,9 @@ from clipfactory.core.models import (
     Transcript,
     load,
 )
+from clipfactory.core.platforms import canonical
 
+from . import revise
 from .gate import Blocked, Gate, blocker
 from .ingest import Ingest
 from .records import Provenance
@@ -222,7 +224,7 @@ class Pipeline:
         shutil.rmtree(self.tools.work / source.id, ignore_errors=True)   # decoded sound; every result is stored by now
         out: dict[str, Any] = {"state": "selected" if clips else "nothing_found", "clips": clips, "degraded": missing}
         if not clips:
-            out["why"] = "no part of this video is long enough for a clip"
+            out["why"] = "nothing in this video was found worth a clip" if transcript.value.words else "no part of this video is long enough for a clip"
         return out
 
     def _disk(self, source: Source) -> None:
@@ -267,7 +269,7 @@ class Pipeline:
                                                              use_id=use.id, campaign_id=use.campaign_id)
                 if self.store.get(Clip, clip.id) is None:
                     self.store.put(clip)
-                    self.store.set_setting(f"clip:{clip.id}", {"style": p["style"], "profile": p["profile"], "seed": 0, "words": {}})
+                    self.store.set_setting(f"clip:{clip.id}", {"style": p["style"], "profile": p["profile"], "seed": 0, "words": {}, "tweaks": {}, "round": 0})
                 clip = self.store.get(Clip, clip.id) or clip
                 ids.append(clip.id)
                 if clip.state in (S.PLANNED, S.RENDERED) or (p.get("upgrade") and clip.state not in DECIDED):
@@ -276,14 +278,15 @@ class Pipeline:
         return ids
 
     def _same_moment(self, mine: list[Clip], c: Candidate, p: dict[str, Any]) -> Clip | None:
-        """A better selector may pick nearly the same seconds again. Then the clip that exists is that moment."""
+        """Another run or selector may pick nearly the same seconds. Then the clip that exists is that moment: the quality check
+        would turn a second one down as a duplicate, whatever its style. Another style of it is a revision; another profile is another clip."""
         for clip in mine:
             wants = self.store.get_setting(f"clip:{clip.id}", {})
             old = self.store.get(Candidate, clip.candidate_id)
-            if old is None or (wants.get("style"), wants.get("profile")) != (p["style"], p["profile"]):
+            if old is None or wants.get("profile") != p["profile"]:
                 continue
             shared = min(old.end, c.end) - max(old.start, c.start)
-            if shared > 0.6 * (max(old.end, c.end) - min(old.start, c.start)):
+            if shared > 0.6 * min(old.duration, c.duration):
                 return clip
         return None
 
@@ -295,27 +298,81 @@ class Pipeline:
         if clip.state in DECIDED:
             return {"state": clip.state.value, "clip_id": clip.id}
         source, use = self._load(clip.use_id)
-        candidate = self.store.get(Candidate, clip.candidate_id)
-        assert candidate is not None
-        wants = self.store.get_setting(f"clip:{clip.id}")
         run = self._runner(job, clip.id)
         reader = Runner(self.cfg, self.store, self.events, job.id, None, False, self.progress, self.cancel)   # an upgrade of a clip does not redo its source
         source, transcript, analysis, _, _ = self.understand(reader, source, use)
-        words = respell(transcript.value, wants["words"]) if wants.get("words") else transcript.value
+        for _ in range(2 * revise.MOST + 3):
+            candidate, wants = self.store.get(Candidate, clip.candidate_id), revise.wants_of(self.store, clip.id)
+            assert candidate is not None
+            try:
+                got = self._edit(run, clip, candidate, wants, transcript, analysis, source, use)
+            except Fatal as e:
+                if len(revise.history(self.store, clip.id)) == 0 or not self._earlier(clip, wants):
+                    raise
+                rows = revise.note(self.store, clip.id, wants, candidate.id, verdict="impossible", score=0.0, failed=[str(e)[:300]])
+                changes: dict[str, Any] = {}
+            else:
+                if got is None:
+                    return {"state": "decided_meanwhile", "clip_id": clip.id}
+                clip, plan, result, report, missing = got
+                rows = revise.note(self.store, clip.id, wants, candidate.id, verdict=report.verdict, score=report.score, scorer=report.scorer, plan=plan.id, render_sha256=result.sha256,
+                                   failed=[c.name for c in report.checks if c.status == "fail"])
+                self.events.emit("clip.judged", clip.id, verdict=report.verdict, score=report.score, scorer=report.scorer, render=report.render_sha256, attempt=len(rows))
+                changes = revise.repairs(report, candidate, wants)[0] if report.verdict == "revise" and len(rows) <= revise.MOST else {}
+            if changes and (changed := self._change(clip, candidate, wants, changes, transcript.value, source, rows)):
+                clip = changed
+                continue
+            top = revise.best([r for r in rows if r["verdict"] not in ("pending", "impossible")])
+            if top["key"] == revise.edit_key(wants, candidate.id):
+                break
+            clip = self._return_to(clip, top)
+        clip = self._judged(clip, report)
+        if report.verdict in ("pass", "human_review") and self.cfg.pipeline.mode == "production":
+            self.package_jobs(clip, plan.profile, run=job.payload.get("run") or job.id, priority=job.priority + 1)
+        return {"state": clip.state.value, "clip_id": clip.id, "render_sha256": result.sha256, "verdict": report.verdict, "edits": len(rows), "degraded": [missing] if missing else []}
 
+    def _earlier(self, clip: Clip, wants: dict[str, Any]) -> bool:
+        """Is there an edit of this round to go back to?"""
+        return any(r["round"] == wants["round"] and r["verdict"] in revise.RANK for r in revise.history(self.store, clip.id))
+
+    def _change(self, clip: Clip, candidate: Candidate, wants: dict[str, Any], changes: dict[str, Any], transcript: Transcript, source: Source,
+                rows: list[dict[str, Any]]) -> Clip | None:
+        """What the quality check asked for, put on record. None when that edit was tried before, or a person decided meanwhile."""
+        new = revise.moved(candidate, changes, source.duration_s, transcript)
+        if revise.edit_key(wants | {k: v for k, v in changes.items() if k == "tweaks"}, new.id) in {r["key"] for r in rows}:
+            return None
+        with self.store.tx():
+            now = self.store.get(Clip, clip.id)
+            if now is None or now.state in DECIDED:
+                return None
+            now, after = revise.apply(self.store, now, changes, new)
+            revise.note(self.store, clip.id, after, new.id, verdict="pending", score=0.0, changes=changes, by="factory")
+            self.events.emit("clip.revised", clip.id, changes=changes, by="factory")
+        return now
+
+    def _return_to(self, clip: Clip, row: Any) -> Clip:
+        """No later edit was better, so the earlier one stands."""
+        with self.store.tx():
+            now = self.store.get(Clip, clip.id)
+            assert now is not None
+            now.candidate_id = row["candidate_id"]
+            self.store.set_setting(f"clip:{clip.id}", row["wants"])
+            return self.store.put(now)
+
+    def _edit(self, run: Runner, clip: Clip, candidate: Candidate, wants: dict[str, Any], transcript: Stored[Transcript], analysis: Stored[Analysis], source: Source,
+              use: SourceUse) -> tuple[Clip, EditPlan, RenderResult, QAReport, str | None] | None:
+        """Plan, render and check once. None when a person decided about the clip while we worked."""
+        words = respell(transcript.value, wants["words"]) if wants["words"] else transcript.value
         self.gate.require("render", clip.id, source=source, use=use, candidate=candidate)
         plan, style = self._plan(run, clip, candidate, transcript.meaning, words, analysis, source, use, wants)
         self.gate.require("render", clip.id, source=source, use=use, candidate=candidate)
         result = self._render(run, clip, plan, style, source)
-        clip = self._rendered(clip, plan, result)
-        if clip is None:
-            return {"state": "decided_meanwhile", "clip_id": job.payload["clip_id"]}
+        now = self._rendered(clip, plan, result)
+        if now is None:
+            return None
         self.provenance.add("clip", clip.id, {"render_sha256": result.sha256, "plan": plan.id, "encoder": result.encoder, "tools": result.tools}, f"{use.id}/{candidate.id}")
-        report, missing = self._qa(run, clip, result, plan, transcript.meaning, words, analysis, source, use)
-        clip = self._judged(clip, report)
-        if report.verdict in ("pass", "human_review") and self.cfg.pipeline.mode == "production":
-            self.package_jobs(clip, plan.profile, run=job.payload.get("run") or job.id, priority=job.priority + 1)
-        return {"state": clip.state.value, "clip_id": clip.id, "render_sha256": result.sha256, "verdict": report.verdict, "degraded": [missing] if missing else []}
+        report, missing = self._qa(run, now, result, plan, transcript.meaning, words, analysis, source, use)
+        return now, plan, result, report, missing
 
     def _plan(self, run: Runner, clip: Clip, candidate: Candidate, transcript: str, words: Transcript, analysis: Stored[Analysis], source: Source, use: SourceUse,
               wants: dict[str, Any]) -> tuple[EditPlan, Any]:
@@ -335,10 +392,10 @@ class Pipeline:
                  wants: dict[str, Any], name: str, style: Any, profile: Any) -> EditPlan:
         from clipfactory.editing.plan import STAGE
         inputs = {"candidate": candidate, "transcript": transcript, "words": wants.get("words") or None, "analysis": analysis.meaning, "source": source, "use": use,
-                  "style": style, "profile": profile, "seed": wants.get("seed", 0)}
+                  "style": style, "profile": profile, "seed": wants["seed"], "tweaks": wants["tweaks"]}
 
         def work() -> tuple[Any, str | None]:
-            plan = self.tools.plan(candidate, words, analysis.value, source, use, name, wants["profile"], int(wants.get("seed", 0)))
+            plan = self.tools.plan(candidate, words, analysis.value, source, use, name, wants["profile"], int(wants["seed"]), wants["tweaks"])
             return self.store.put(plan).model_dump(mode="json"), None
 
         return load(EditPlan, json.dumps(run.run(STAGE, STAGE.key(inputs), clip.id, work).output))
@@ -365,9 +422,11 @@ class Pipeline:
             return {"render": r.model_dump(mode="json")} | files, None
 
         out = run.run(STAGE, STAGE.key({"plan": plan, "source": source, "style": style}, self.cfg), clip.id, work, usable=self._there("video", "thumbnail", "captions")).output
-        for role in ("video", "thumbnail", "captions"):  # a reused render may have been made for another clip
-            if out.get(role):
-                self.artifacts.ref(out[role], clip.id, role)
+        with self.store.tx():
+            for role in ("video", "thumbnail", "captions"):   # a reused render may be an earlier edit, or have been made for another clip
+                if out.get(role):
+                    self.artifacts.unref(clip.id, role)
+                    self.artifacts.ref(out[role], clip.id, role)
         return load(RenderResult, json.dumps(out["render"]))
 
     def _rendered(self, clip: Clip, plan: EditPlan, result: RenderResult) -> Clip | None:
@@ -423,18 +482,13 @@ class Pipeline:
                 return now
             for step in _PATHS.get((now.state, want), (want,)):
                 now = self.store.set_clip_state(clip.id, step)
-        self.events.emit("clip.judged", clip.id, verdict=report.verdict, score=report.score, scorer=report.scorer, render=report.render_sha256)
         return now
 
     # -------------------------------------------------------------- package
     def platforms(self, profile: str) -> list[str]:
-        """The configured platforms, or the one the profile is made for, under the name permissions and rules use:
-        the profile says ``youtube_shorts``, a permission says ``youtube``."""
+        """The configured platforms, or the one the profile is made for."""
         from clipfactory.editing import load_profile
-        if self.cfg.pipeline.platforms:
-            return self.cfg.pipeline.platforms
-        name = load_profile(profile).platform
-        return [next((p for p in self.gate.engine.rules.limits if name == p or name.startswith(f"{p}_")), name)]
+        return list(dict.fromkeys(canonical(p) for p in self.cfg.pipeline.platforms or [load_profile(profile).platform]))
 
     def package_jobs(self, clip: Clip, profile: str, *, run: str, priority: int = 0) -> None:
         for platform in self.platforms(profile):

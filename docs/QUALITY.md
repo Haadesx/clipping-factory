@@ -37,7 +37,22 @@ Limits: `config/qa.yaml`, each with a source or "house rule". Override single nu
 Use a **different speech engine** from the one that wrote the captions (`stages.qa.sampling.asr`). A word that one engine always mishears looks correct to the same engine.
 The default is Parakeet on the CPU, so production captions from faster-whisper get a second opinion and the GPU is left alone. The report says so when both are the same.
 
-`Check` has no field for a limit's source or a repair, so `detail` ends with `[limit: ...]` and `fix` starts with a JSON object. Read them with `limit_source`, `fix_action` and `fix_words`.
+`Check.source` names where the limit comes from, `Check.fix` says the repair in words and `Check.action` says it for code. `limit_source`, `fix_action` and `fix_words` also read reports from before these fields.
+
+## Automatic revision (`orchestrator/revise.py`)
+A verdict of `revise` changes the edit and renders again, at most twice per round. Only failed checks count.
+
+| The check asks | What changes |
+|---|---|
+| `shift_captions`, `restyle`, `recaption` with a speed, `move_text` of captions | the caption tweaks |
+| `reframe` | `loose` |
+| `rerender` with `quality: higher` | a better encode |
+| `rebound` | the edge moves, up to 12 s; farther would be another clip |
+| `keep_words` | those seconds stay |
+| anything else on a hard check | nothing is tried; a person sees the clip under "held" |
+
+The same edit is never made twice. When no later edit is better, the best earlier one stands. Every attempt is listed under `edits` in `review` and `status`.
+A person's `revise` starts a new round. The numbers are house rules.
 
 ## Checks
 | Check | Hard | Fails when | Limit from |

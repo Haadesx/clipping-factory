@@ -45,7 +45,7 @@ Interval: 95% bootstrap over **three** videos, so it is only a rough hint. One m
 Clips of the strong baseline start 0.15 s from the labelled hook (median) and end 3.5-3.9 s from the labelled payoff, mostly later,
 because a reaction was kept. Deterministic clips are 6 s off at the start and 5-10 s at the end: usable as a hint, not as a cut.
 
-**Why `single_llm` is the default.** ADR 0002 says the hybrid ships only if it beats simpler selectors. It gained one moment on dev, after
+**Why `single_llm` is the default.** The rule in ADR 0002 was that the hybrid ships only if it beats simpler selectors. It gained one moment on dev, after
 sixteen settings of its weights had been tried, and 0.02 on holdout, where it won one video and lost another; at k = 3 it gained nothing on
 dev and lost 0.01 on holdout. It asks seven to nine times as many questions for about five times the tokens. That is not a win.
 Fusing the code's own ranking into the hybrid made it worse on dev, so its weight there is 0.

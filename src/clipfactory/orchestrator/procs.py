@@ -49,6 +49,15 @@ def cpu_seconds(pids: list[int]) -> float:
     return total / _TICK
 
 
+def memory_mb(pids: list[int]) -> int:
+    """Memory in use, with pages that several of them share counted once (PSS)."""
+    total = 0
+    for pid in pids:
+        with contextlib.suppress(OSError, ValueError, IndexError):
+            total += next(int(x.split()[1]) for x in Path(f"/proc/{pid}/smaps_rollup").read_text().splitlines() if x.startswith("Pss:"))
+    return round(total / 1024)
+
+
 def kill_family(prefix: str, grace_s: float = 0.0) -> int:
     """Stop everything of one job (or of this whole factory). Returns how many were found."""
     first = family(prefix)

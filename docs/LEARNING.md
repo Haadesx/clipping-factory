@@ -9,7 +9,8 @@
 | engaged views | YouTube: watched past the opening | `extra.engaged_views` |
 | `qualified_views` | what a payer counts | own column, only from a column you name as such |
 
-One column cannot serve two counts. Rounded numbers ("1.2K"), more qualified than plain views, reports that begin after the post went up, and unknown videos are refused or listed, never guessed. Importing a file twice changes nothing. YouTube does not document the headings of its CSV export, so no ready-made mapping is claimed: write a `CsvFormat` for the file you have, or use the sheet `date, platform, post_url, views, qualified_views, engaged_views, likes, comments, shares, avg_watch_s`.
+One column cannot serve two counts. Rounded numbers ("1.2K"), more qualified than plain views, reports that begin after the post went up, and unknown videos are refused or listed, never guessed. Importing a file twice changes nothing. `clipfactory import-metrics FILE --format FORMAT.json` does it; the format is a `CsvFormat` as JSON, for example
+`{"name": "my sheet", "platform": "youtube", "url": "post_url", "captured_at": "date", "views": "views", "likes": "likes"}`. YouTube does not document the headings of its CSV export, so no ready-made mapping is claimed: write a `CsvFormat` for the file you have, or use the sheet `date, platform, post_url, views, qualified_views, engaged_views, likes, comments, shares, avg_watch_s`.
 
 ## Money
 | State | Moves when |
@@ -17,7 +18,7 @@ One column cannot serve two counts. Rounded numbers ("1.2K"), more qualified tha
 | estimated | a submission is in and qualified views are known |
 | pending | the campaign accepted it |
 | approved | a person read the amount on the payer's page |
-| received | a payout statement was imported (`finance.reconcile`) |
+| received | a payout statement was imported (`operator reconcile --record`) or a person recorded one payment with its proof (`operator received`) |
 
 `submissions.cross_check` lists where posts, submissions and the ledger disagree. `units.unit_costs` gives cost per clip, per human minute and per GPU hour. Calls that ran side by side count once, reviews nobody timed are said to be missing, and income counts only when received.
 
@@ -33,6 +34,7 @@ Ranges in patterns are pulled towards the average by as much as the data are thi
 ## What changes by itself
 Only this: a finished test with a clear winner may move that value's share by at most 5 percentage points from what a person set (`learning.nudge`). The limit is on the total distance, so ten tests move it no further than one. Everything larger is a sentence in the report for a person to act on.
 
-`learning.report(store, platform="youtube")` prints it all in plain words, tests first, patterns under the heading "not proof".
+`clipfactory report learning` shows what people's answers teach the selector (weights, edges) and how much is missing before it may teach anything.
+`learning.report(store, platform="youtube")` prints the posts in plain words, tests first, patterns under the heading "not proof".
 
 20 clips, 5 recordings, 5 points and the 25% window around "7 days old" are house rules.

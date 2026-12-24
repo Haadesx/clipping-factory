@@ -2,9 +2,9 @@
 # These pages change; the linter warns when a check is older than 90 days.
 schema_version: 1
 name: platforms
-version: 1.0.0
+version: 1.1.0
 
-# Names match the platform names used in campaign and permission records. Numbers are for short vertical video.
+# Names are those of src/clipfactory/core/platforms.py, the one list of platform names. Numbers are for short vertical video.
 platforms:
   youtube:
     max_duration_s:
@@ -111,3 +111,52 @@ platforms:
     reused_content_limits:
       value: null
       note: "Not verified."
+
+  x:
+    max_duration_s:
+      value: 140
+      source_url: https://help.x.com/en/business-and-advertising/creative-ad-specifications
+      verified_on: 2026-12-23
+      note: "The page gives up to 2:20. It is about ads; the limit for posts of accounts without Premium was not read separately."
+    max_posts_per_day:
+      value: null
+      note: "Not read. Unknown is treated as reached for uploads; no upload adapter exists for X."
+    paid_label_required:
+      value: true
+      source_url: https://help.x.com/en/rules-and-policies/paid-partnerships-policy
+      verified_on: 2026-12-23
+      quote: "must have the 'Paid Partnership' disclosure on"
+    ai_label_required:
+      value: null
+      note: "A Made with AI switch exists (docs.x.com, Create Posts); when it is mandatory was not read. Unknown is treated as required."
+    reused_content_limits:
+      value: true
+      source_url: https://help.x.com/en/using-x/original-content-rewards
+      verified_on: 2026-12-23
+      note: "Rewards exclude re-uploads, text overlays on others' content and anything created or posted using automated means."
+
+  snapchat:
+    min_duration_s:
+      value: 5
+      source_url: https://developers.snap.com/api/marketing-api/Public-Profile-API/ProfileAssetManagement
+      verified_on: 2026-12-23
+      note: "Spotlight videos through the partner API: 5 to 300 seconds."
+    max_duration_s:
+      value: 300
+      source_url: https://developers.snap.com/api/marketing-api/Public-Profile-API/ProfileAssetManagement
+      verified_on: 2026-12-23
+      note: "Spotlight videos through the partner API: 5 to 300 seconds. The render profile stops at 60."
+    max_posts_per_day:
+      value: null
+      note: "Rate limits were not read. Unknown is treated as reached for uploads; no upload adapter exists for Snapchat."
+    paid_label_required:
+      value: null
+      note: "A paid partnership tag exists (seen in a search excerpt only); a person decides."
+    ai_label_required:
+      value: null
+      note: "Not verified. Unknown is treated as required."
+    reused_content_limits:
+      value: true
+      source_url: https://values.snap.com/policy/creator-monetization-policy
+      verified_on: 2026-12-23
+      note: "The monetization programme takes original content only."

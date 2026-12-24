@@ -1,7 +1,8 @@
 # Operations
 
 One worker service does the work. Every command answers at once with one JSON object (short text at a terminal).
-Try it first: `clipfactory demo` draws a video, makes three clips from it and needs no network, GPU or model.
+Try it first: `clipfactory demo` makes a video of its own, cuts clips from it and needs no network, GPU or language model. For a voice it needs the test voice
+(`python scripts/fetch_models.py` and `python scripts/fetch_models.py --group test`); without it the voice is a row of tones and the quality check holds the clips.
 
 ## Set up
 1. Install ffmpeg 6 or newer and this package; run `python scripts/fetch_models.py` for speech, voices and faces.
@@ -30,11 +31,18 @@ Try it first: `clipfactory demo` draws a video, makes three clips from it and ne
 | `retry ID` | failed work again; or, when nothing failed, what was made with something missing |
 | `doctor` | what is missing or unhealthy, each with one fix |
 
-More: `decide`, `revise`, `pause`, `resume`, `cancel`, `report quality|costs|throughput|rights|money|models`, `opportunities`, `worker`, `demo`,
+More: `decide`, `revise`, `export`, `posted`, `approve-text`, `import-metrics`, `prefer`, `pause`, `resume`, `cancel`,
+`report quality|costs|throughput|rights|money|models|learning`, `operator received`, `operator reconcile`, `opportunities`, `worker`, `demo`,
 `config check`, `operator ...`. Options everywhere: `--json`, `--text`, `--config FILE`.
 
 Answers: `{ok, state, data, blocked_by: [{what, why, fix, who}], next: [command]}`. `blocked_by` can be filled while `ok` is true: the work was
 accepted and something still stands in its way, such as no worker.
+
+**From approval to money.** `decide CLIP approve` writes `<data_dir>/export/...` with the file, the text and a checklist. You post it yourself, then say where:
+`posted CLIP PLATFORM LINK`. `import-metrics FILE --format FORMAT.json` reads views, `operator received 12.50 --evidence "payout 81" --source NAME --clip CLIP`
+records money that arrived, and `operator reconcile STATEMENT --format FORMAT.json` compares a payout statement (`--record` books the exact matches).
+A statement format names the columns: `{"provider": "acme", "payout_id": "ID", "amount": "Amount", "status": "Status", "paid_on": "Date"}`.
+`revise --sign` and `prefer` put your choice on record; `report learning` says what they teach, and changes nothing.
 
 | Exit code | Meaning |
 |---|---|
@@ -56,7 +64,7 @@ ExecStart=/opt/clipfactory/.venv/bin/clipfactory worker
 Restart=always
 TimeoutStopSec=30
 ```
-- **Jobs.** `source` (prepare, transcribe, analyse, select), one `clip` job for each moment (plan, render, quality check), `package`, `ingest`.
+- **Jobs.** `source` (prepare, transcribe, analyse, select), one `clip` job for each moment (plan, render, quality check, at most two more edits when the check says what to change), `package`, `ingest`.
   One heavy job (`source`, `clip`) at a time, `resources.light_jobs` small ones beside it. Each job is a process of its own.
 - **Crash.** Finished stages are never repeated. At the start the worker kills leftovers of its predecessor, frees their work and removes half-made
   files. A failed try only counts when no stage was finished in it. After `queue.max_attempts` a job is set aside: `status` lists it under
@@ -130,5 +138,9 @@ pipeline:
 A video that has not changed for `settle_s` is added under that permission; with `run` three clips are queued. Originals stay where they are.
 
 ## Backups
-`<data_dir>/clipfactory.db` holds all state. Copy it with `Store.backup` (or `sqlite3 .backup`), not with `cp` while the worker runs. The files in
-`<data_dir>/artifacts` are named by their content. Nothing makes backups by itself yet.
+`<data_dir>/clipfactory.db` holds all state. The worker copies it to `<data_dir>/backups` once a day while jobs go on, checks the copy and keeps 14
+(`pipeline.backup_hours`, `pipeline.backups_kept`; `paths.backups` can be another disk, and should be). A database is also copied beside itself before
+its tables are changed. A failed copy raises `alarm.backup_failed`. To go back: stop the worker, put a copy in place of `clipfactory.db`, remove
+`clipfactory.db-wal` and `-shm`, start it. By hand use `Store.backup`, not `cp`, while the worker runs.
+
+The files in `<data_dir>/artifacts` are named by their content and are **not** in these copies.

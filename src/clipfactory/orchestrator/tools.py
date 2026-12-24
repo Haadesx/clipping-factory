@@ -5,8 +5,6 @@
 from __future__ import annotations
 
 import contextlib
-import importlib
-import inspect
 import logging
 import os
 import threading
@@ -31,23 +29,14 @@ from clipfactory.core.models import (
 )
 from clipfactory.editing.styles import root
 
-from . import resources, technical, windows
+from . import resources, windows
 
 log = logging.getLogger(__name__)
 Report = Callable[[float], None]
-SELECTORS = ("auto", "code", "windows")                  # auto: with models; code: the full selector without models; windows: built-in rules
+SELECTORS = ("auto", "deterministic", "single_llm", "hybrid", "windows")   # auto: stages.select.selector; windows: for recordings without speech
+OLD_NAMES = {"code": "deterministic"}                    # accepted from callers and queued jobs of version 2.0
 PREPARE = Stage("prepare", 1)
 _HIDDEN = os.environ.get("CUDA_VISIBLE_DEVICES")
-
-
-def _module(name: str, function: str) -> Any:
-    """A sibling module that may not be there yet."""
-    try:
-        mod = importlib.import_module(f"clipfactory.{name}")
-    except ImportError as e:
-        log.warning("clipfactory.%s cannot be imported: %s", name, e)
-        return None
-    return mod if callable(getattr(mod, function, None)) else None
 
 
 @contextlib.contextmanager
@@ -120,33 +109,38 @@ class Tools:
         missing = [x for x in r.skipped if "the file has none" not in x]
         return analysis, {"audio_fingerprint": r.audio_fingerprint, "video_hash": r.video_hash, "missing": "; ".join(missing) or None}
 
+    def _selecting(self, selector: str) -> tuple[Config, Any]:
+        """The settings and the model client for one selector."""
+        if selector == "auto":
+            return self.shared, self.llm
+        stages = dict(self.shared.stages)
+        stages["select"] = dict(stages.get("select", {})) | {"selector": selector}
+        return self.shared.model_copy(update={"stages": stages}), None if selector == "deterministic" else self.llm
+
     def select_stage(self, selector: str) -> tuple[Stage, str | None]:
         """The stage and the models it would ask, for its key."""
-        mod = _module("intelligence", "select") if selector != "windows" else None
-        if mod is None:
+        selector = OLD_NAMES.get(selector, selector)
+        if selector == "windows":
             return Stage("select", 1), "windows-1"
-        llm = self.llm if selector == "auto" else None
-        own = getattr(mod, "fingerprints", None)
-        model = own(self.shared, llm) if own else None if llm is None else "|".join(llm.fingerprint(t) for t in llm.tasks)
-        return getattr(mod, "STAGE", None) or Stage("select", 1, ("stages.select",)), model
+        from clipfactory.intelligence import STAGE, fingerprints
+        return STAGE, fingerprints(*self._selecting(selector))
 
     def select(self, transcript: Transcript, analysis: Analysis, source: Source, k: int, selector: str) -> tuple[list[Candidate], str | None]:
-        mod, why = _module("intelligence", "select") if selector != "windows" else None, windows.WHY
-        if mod is not None:
-            try:
-                found = mod.select(transcript, analysis, source, self.shared, llm=self.llm if selector == "auto" else None, k=k)
-                if usable := [c for c in found if not c.vetoes][:k]:
-                    return usable, "; ".join(dict.fromkeys(d for c in usable for d in c.degraded)) or None
-                why = "the selector found nothing it would stand behind; " + windows.WHY
-            except Exception as e:  # noqa: BLE001 - a selector that breaks must not stop the factory
-                log.exception("the selector failed")
-                why = f"the selector failed ({type(e).__name__}: {e}); {windows.WHY}"[:500]
-        return windows.select(transcript, analysis, source, k), why
+        """No candidates is an answer: a model or the rules read everything and found nothing worth a clip."""
+        selector = OLD_NAMES.get(selector, selector)
+        if selector == "windows" or not transcript.words:    # the selectors read words; without any, sound and picture are all there is
+            return windows.select(transcript, analysis, source, k), windows.WHY
+        from clipfactory.intelligence import select
+        cfg, llm = self._selecting(selector)
+        found = [c for c in select(transcript, analysis, source, cfg, llm=llm, k=k) if not c.vetoes][:k]
+        return found, "; ".join(dict.fromkeys(d for c in found for d in c.degraded)) or None
 
     # -------------------------------------------------------------- one clip
-    def plan(self, candidate: Candidate, transcript: Transcript, analysis: Analysis, source: Source, use: SourceUse, style: str, profile: str, seed: int) -> EditPlan:
+    def plan(self, candidate: Candidate, transcript: Transcript, analysis: Analysis, source: Source, use: SourceUse, style: str, profile: str, seed: int,
+             tweaks: Any = None) -> EditPlan:
         from clipfactory.editing import build_plan, validate
-        plan = build_plan(candidate, transcript, analysis, source, style, profile, seed, use=use)
+        from clipfactory.editing.tweaks import Tweaks
+        plan = build_plan(candidate, transcript, analysis, source, style, profile, seed, use=use, tweaks=Tweaks.model_validate(tweaks or {}))
         validate(plan, source)
         return plan
 
@@ -175,35 +169,18 @@ class Tools:
 
     def qa_stage(self) -> tuple[Stage, str | None]:
         """The stage and what else its answer depends on: the limits file and the model that is asked about doubtful cases."""
-        mod = _module("qa", "run_qa")
-        if mod is None:
-            return Stage("qa", 1), technical.SCORER
-        limits = root() / "config" / "qa.yaml"
-        model = [sha256_file(limits) if limits.is_file() else None, self.llm.fingerprint("qc_frames") if self.llm is not None and "qc_frames" in self.llm.tasks else None]
-        return getattr(mod, "STAGE", None) or Stage("qa", 1, ("stages.qa",)), content_hash(model)
+        from clipfactory.qa.run import STAGE
+        asked = [self.llm.fingerprint(t) for t in ("qc_frames", "judge_moment") if self.llm is not None and t in self.llm.tasks]
+        return STAGE, content_hash([sha256_file(root() / "config" / "qa.yaml"), asked])
 
     def qa(self, clip: Clip, render: RenderResult, plan: EditPlan, transcript: Transcript, analysis: Analysis, source: Source, use: SourceUse) -> tuple[QAReport, str | None]:
-        mod, why = _module("qa", "run_qa"), technical.QA_WHY
-        if mod is not None:
-            try:
-                return mod.run_qa(clip, render, plan, transcript, analysis, source, use, self.shared, llm=self.llm, store=self.store), None
-            except Exception as e:  # noqa: BLE001 - then a person has to look, with the technical checks to help
-                log.exception("the quality check failed")
-                why = f"the quality check failed ({type(e).__name__}: {e}); {technical.QA_WHY}"[:500]
-        return technical.check(clip, render, plan, transcript, has_audio=source.has_audio, threads=self.threads), why
+        from clipfactory.qa import run_qa
+        return run_qa(clip, render, plan, transcript, analysis, source, use, self.shared, llm=self.llm, store=self.store), None
 
     def package(self, clip: Clip, candidate: Candidate, use: SourceUse, campaign: Campaign | None, platform: str, **facts: Any) -> tuple[PublishPackage, str | None]:
-        """``facts`` (grant, creator, source, plan) go to a packager that takes them."""
-        mod, why = _module("distribution", "build_package"), technical.PACKAGE_WHY
-        if mod is not None:
-            try:
-                takes = inspect.signature(mod.build_package).parameters
-                more = facts if any(p.kind is p.VAR_KEYWORD for p in takes.values()) else {k: v for k, v in facts.items() if k in takes}
-                return mod.build_package(clip, candidate, use, campaign, platform, self.shared, llm=self.llm, **more), None
-            except Exception as e:  # noqa: BLE001
-                log.exception("packaging failed")
-                why = f"the packager failed ({type(e).__name__}: {e}); {technical.PACKAGE_WHY}"[:500]
-        return technical.package(clip, candidate, use, campaign, platform), why
+        """``facts``: grant, creator, source, plan."""
+        from clipfactory.distribution import build_package
+        return build_package(clip, candidate, use, campaign, platform, self.shared, llm=self.llm, **facts), None
 
 
 def style_for(analysis: Analysis, source: Source, start: float, end: float) -> str:

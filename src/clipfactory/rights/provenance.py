@@ -49,6 +49,10 @@ class ProvenanceRepo(Protocol):
 
     def all(self) -> list[ProvenanceRecord]: ...
 
+    def last(self) -> ProvenanceRecord | None: ...
+
+    def latest(self, kind: str, subject_id: str) -> ProvenanceRecord | None: ...
+
 
 class MemoryProvenanceRepo:
     def __init__(self) -> None:
@@ -61,6 +65,12 @@ class MemoryProvenanceRepo:
 
     def all(self) -> list[ProvenanceRecord]:
         return [r.model_copy(deep=True) for r in self._rows]
+
+    def last(self) -> ProvenanceRecord | None:
+        return self._rows[-1].model_copy(deep=True) if self._rows else None
+
+    def latest(self, kind: str, subject_id: str) -> ProvenanceRecord | None:
+        return next((r.model_copy(deep=True) for r in reversed(self._rows) if (r.kind, r.subject_id) == (kind, subject_id)), None)
 
 
 def canonical(value: Any) -> bytes:
@@ -83,18 +93,18 @@ class ProvenanceChain:
 
     def append(self, kind: Kind, subject_id: str, payload: BaseModel | dict[str, Any], parent_id: str | None = None,
                at: datetime | None = None) -> ProvenanceRecord:
-        rows = self.repo.all()
+        last = self.repo.last()                          # the whole chain is only read by ``verify``
         wants = PARENT_OF[kind]
         if (parent_id is None) != (wants is None):
             raise ProvenanceError(f"a {kind} needs {'no parent' if wants is None else f'a {wants} as its parent'}")
-        parent = self._latest(rows, wants, parent_id) if wants and parent_id is not None else None
+        parent = self.repo.latest(wants, parent_id) if wants and parent_id is not None else None
         if wants and parent is None:
             raise ProvenanceError(f"unknown {wants} '{parent_id}'; record it before its {kind}")
         body = json.loads(canonical(payload))
         if not isinstance(body, dict):
             raise ProvenanceError("payload must be an object")
-        draft = ProvenanceRecord(seq=len(rows), kind=kind, subject_id=subject_id, parent_hash=parent.hash if parent else None,
-                                 prev_hash=rows[-1].hash if rows else GENESIS, payload=body, created_at=at or now(), hash="")
+        draft = ProvenanceRecord(seq=last.seq + 1 if last else 0, kind=kind, subject_id=subject_id, parent_hash=parent.hash if parent else None,
+                                 prev_hash=last.hash if last else GENESIS, payload=body, created_at=at or now(), hash="")
         record = draft.model_copy(update={"hash": self._digest(draft)})
         self.repo.append(record)
         return record
@@ -104,8 +114,8 @@ class ProvenanceChain:
         return next((r for r in reversed(rows) if r.kind == kind and r.subject_id == subject_id), None)
 
     def head(self) -> Head:
-        rows = self.repo.all()
-        return Head(count=len(rows), hash=rows[-1].hash if rows else GENESIS)
+        last = self.repo.last()
+        return Head(count=last.seq + 1 if last else 0, hash=last.hash if last else GENESIS)
 
     def verify(self, expected: Head | None = None) -> list[str]:
         """Problems found, in plain words. Empty means the chain is intact."""

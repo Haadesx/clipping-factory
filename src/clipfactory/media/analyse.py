@@ -56,7 +56,7 @@ from .silence import find_silences
 from .speaker import STEP, FaceSpeaker, SpeakerConfig, map_speakers, turns_from_words
 
 log = logging.getLogger(__name__)
-STAGE = Stage("analyse", 2, (                             # inputs: Source, and the Transcript when there is one
+STAGE = Stage("analyse", 4, (                             # inputs: Source, and the Transcript when there is one
     *(f"stages.analyse.{k}" for k in ("hop_s", "long_side", "max_fps", "faces", "diarize", "min_silence_s")),
     *(f"stages.faces.{k}" for k in ("model", "slow_s", "fast_s", "keep_conf", "start_conf", "min_face_px", "max_gap_s", "min_track_s",
                                     "mouth_min_px", "max_faces")),

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import re
+import shutil
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from difflib import SequenceMatcher
@@ -23,6 +24,7 @@ _SAME = {"okay": "ok", "'cause": "because", "cause": "because", "cuz": "because"
          "%": "percent", "alright": "allright", "til": "until", "till": "until", "yeah": "yes", "yep": "yes", "nope": "no", "ohh": "oh", "whoah": "whoa"}
 
 
+_LAUGH = re.compile(r"(?:h[ae]h?){2,}|hah?|heh")        # no two engines write a laugh alike
 _MONEY = {"$": "dollars", "\u20ac": "euros", "\u00a3": "pounds"}
 
 
@@ -51,7 +53,7 @@ def tokens(words: Sequence[str]) -> list[Token]:
         for part in re.split(r"[\s\-\u2010-\u2015/]+", w):
             part = re.sub(r"^[^\w]+|[^\w]+$", "", re.sub(r"[^\w'.]", "", part))
             part = part.replace("'", "") if part not in ("'cause",) else part
-            if part and part not in FILLERS and part not in ("ah", "mm", "mhm"):
+            if part and part not in FILLERS and part not in ("ah", "mm", "mhm") and not _LAUGH.fullmatch(part):
                 flat.append(Token(_SAME.get(part, part), i, i + 1))
     return _numbers(flat)
 
@@ -207,7 +209,12 @@ def listen(path: str | Path, cfg: AsrConfig, engine: Transcriber | None = None) 
     engine = engine or _engine(cfg)
     work = cfg.work_dir / "qa"
     pcm = extract_pcm(path, work, threads=cfg.threads)
-    words, _, report = transcribe_words(pcm, engine, cfg, work / f"asr-{pcm.path.stem}")
+    parts = work / f"asr-{pcm.path.stem}"
+    try:
+        words, _, report = transcribe_words(pcm, engine, cfg, parts)
+    finally:                                             # a clip is heard once; what is left of it would stay for good
+        shutil.rmtree(parts, ignore_errors=True)
+        pcm.path.unlink(missing_ok=True)
     return [Heard(w.text, w.start, w.end, w.prob) for w in words], report.engine
 
 

@@ -75,13 +75,13 @@ def shots(tl: Timeline, analysis: Analysis) -> list[Shot]:
     out: list[Shot] = []
     cuts = analysis.camera_cuts
     fps = float(tl.fps)
-    for k, p in enumerate(tl.pieces):
-        edges = [(p.f0, p.src0, "start" if not k else "scene" if tl.pieces[k - 1].cold else "join")]
+    for k, p in enumerate(tl.shown):
+        edges = [(p.f0, p.src0, "start" if not k else "scene" if tl.shown[k - 1].cold else "join")]
         for c in cuts:
             f = p.f0 + round((c - p.src0) / p.speed * fps)
             if p.f0 < f < p.f1:
                 edges.append((f, c, "scene"))
-        if k and any(tl.pieces[k - 1].src1 - 1e-3 <= c <= p.src0 + 1e-3 for c in cuts):
+        if k and any(tl.shown[k - 1].src1 - 1e-3 <= c <= p.src0 + 1e-3 for c in cuts):
             edges[0] = (p.f0, p.src0, "scene")
         for n, (f, t, kind) in enumerate(edges):
             f1, t1 = (edges[n + 1][0], edges[n + 1][1]) if n + 1 < len(edges) else (p.f1, p.src1)
@@ -160,13 +160,14 @@ def _window(aspect_px: float, src_aspect: float, h: float) -> tuple[float, float
 
 
 class Camera:
-    def __init__(self, tl: Timeline, analysis: Analysis, source: Source, profile: Profile, cfg: Framing):
+    def __init__(self, tl: Timeline, analysis: Analysis, source: Source, profile: Profile, cfg: Framing, side: str | None = None):
         self.tl, self.analysis, self.source, self.profile, self.cfg = tl, analysis, source, profile, cfg
         self.src_aspect = source.width / source.height
         self.fps = float(tl.fps)
         self.by_id = {t.id: t for t in analysis.tracks}
         self.tall = profile.width / profile.height < 0.8
         self.activity: Activity | None = None
+        self.side = side                                 # what a person asked to see: the left or the right of the picture
 
     def look(self, all_shots: list[Shot]) -> None:
         """One light look at the source when a screen or a game is on show: is it a game, and what is new on it."""
@@ -176,7 +177,8 @@ class Camera:
         a, b = min(s.src0 for s in cams), max(s.src1 for s in cams)
         self.activity = scan(self.source, a, b, cams[0].cam.box, cams[0].screen.box if cams[0].screen else None)
         for s in all_shots:
-            s.game = s.view == "gameplay_facecam" or bool(self.activity and self.activity.busy > GAME_BUSY)
+            known = s.screen.is_game if s.screen else None
+            s.game = known if known is not None else s.view == "gameplay_facecam" or bool(self.activity and self.activity.busy > GAME_BUSY)
 
     # ---------------------------------------------------------- windows
     def _min_h(self, dest: Box, slack: float = 1.0) -> float:
@@ -249,6 +251,8 @@ class Camera:
         t0, t1 = self.tl.t(f0), self.tl.t(f1)
         if face is None:
             c = centre or FULL
+            if self.side and centre is None:
+                c = Box(x=0.0 if self.side == "left" else 1 - w, y=0, w=w, h=1)
             x = min(max(c.x + c.w / 2 - w / 2, 0.0), 1 - w)
             y = min(max(c.y + c.h / 2 - h / 2, 0.0), 1 - h)
             keys = [CropKey(out_t=t0, box=Box(x=x, y=y, w=w, h=h), ease="hold", cause=cause)]
@@ -311,9 +315,10 @@ class Camera:
 
     # ---------------------------------------------------------- layout choice
     def beats(self, all_shots: list[Shot], turns: Sequence[tuple[float, float, str | None]], laughs: Sequence[tuple[float, float]] = (),
-              lines: Sequence[tuple[float, float]] = ()) -> list[Beat]:
-        """``turns`` are (out start, out end, speaker), ``laughs`` reactions and ``lines`` sentences, both on the output clock."""
-        self.laughs, self.lines = laughs, lines
+              lines: Sequence[tuple[float, float]] = (), titled: bool = False) -> list[Beat]:
+        """``turns`` are (out start, out end, speaker), ``laughs`` reactions and ``lines`` sentences, both on the output clock.
+        ``titled``: a title opens the clip."""
+        self.laughs, self.lines, self.titled = laughs, lines, titled
         cfg, tall = self.cfg, self.profile.width / self.profile.height < self.src_aspect * 0.9
         out: list[Beat] = []
         for s in all_shots:
@@ -355,14 +360,14 @@ class Camera:
                 return [Beat(s.f0, s.f1, "full")]
             if s.view == "screen_share":                 # cropping a slide cuts its words
                 return [Beat(s.f0, s.f1, "letterbox_blur")]
-            return [Beat(s.f0, s.f1, "letterbox_blur" if cfg.no_face == "letterbox_blur" else "single")]
+            return [Beat(s.f0, s.f1, "letterbox_blur" if cfg.no_face == "letterbox_blur" and not self.side else "single")]
         cams = [f for f in faces if is_facecam(f, s)]
         if s.view and cams:                              # a face on the slide or in the game is not a speaker
             faces = cams[:1]
         if len(faces) == 1 and cams and cfg.facecam == "stack" and tall:
             if s.game or (s.game is None and s.view != "screen_share"):
                 return [Beat(s.f0, s.f1, "stack_content", (cams[0].id,))]
-            if cfg.screen.mode == "cutaway" and self.tall and s.cam:
+            if cfg.screen.mode != "stack" and self.tall and s.cam:
                 return self._cutaway(s, cams[0].id)
             return [Beat(s.f0, s.f1, "stack_screen", (cams[0].id,))]
         if len(faces) == 1 and cams and not tall:
@@ -371,6 +376,8 @@ class Camera:
             return [Beat(s.f0, s.f1, "full", tuple(f.id for f in faces))]
         boxes = {f.id: median_box(f, s.src0, s.src1) for f in faces}
         ordered = sorted(faces, key=lambda f: boxes[f.id].x if boxes[f.id] else 0.0)
+        if self.side and len(faces) > 1:
+            return [Beat(s.f0, s.f1, "single", (ordered[0 if self.side == "left" else -1].id,))]
         if len(faces) == 1:
             return [Beat(s.f0, s.f1, "single", (faces[0].id,))]
         # Everyone fits in one window: a two-shot, no switching needed.
@@ -453,10 +460,13 @@ class Camera:
         for a, _ in self.lines:
             if a - marks[-1] >= least and t1 - a >= least * 0.6 and a > t0:
                 marks.append(a)
-        if len(marks) % 2:                               # an odd number of turns would end on the screen
+        turns = self.cfg.screen.mode == "turns"
+        first = 1 if turns and self.titled and s.f0 == 0 and len(marks) > 1 else 0     # the title goes over the speaker, not over the slide's own title
+        if len(marks) % 2 and not turns:                               # an odd number of turns would end on the screen
             marks = marks[:-1] if len(marks) > 2 else marks
         cut = [s.f0, *(self.tl.frame(m - 2 / self.fps) for m in marks[1:]), s.f1]
-        return [Beat(a, b, "single" if k % 2 else "screen", (cam,)) for k, (a, b) in enumerate(zip(cut, cut[1:], strict=False))]
+        show = "stack_screen" if turns else "screen"
+        return [Beat(a, b, "single" if (k + first) % 2 else show, (cam,)) for k, (a, b) in enumerate(zip(cut, cut[1:], strict=False))]
 
     # ---------------------------------------------------------- spans
     def spans(self, all_shots: list[Shot], beats: list[Beat], zooms: Sequence[tuple[int, float]],
@@ -595,7 +605,10 @@ class Camera:
         y0, y1 = max(cam.y - pad, 0.0), min(cam.y + cam.h + pad, 1.0)
         free = [Box(x=x1, y=0, w=max(1 - x1, 0.01), h=1), Box(x=0, y=0, w=max(x0, 0.01), h=1)]
         free += [Box(x=0, y=0, w=1, h=max(y0, 0.01)), Box(x=0, y=y1, w=1, h=max(1 - y1, 0.01))]
-        return max(free, key=lambda b: b.w * b.h * (1.0 if b.h == 1 else 0.8))   # full height keeps the ground and the sky
+        best = max(free, key=lambda b: b.w * b.h * (1.0 if b.h == 1 else 0.8))   # full height keeps the ground and the sky
+        if best.h == 1 and best.w < 1 and self.activity and self.activity.fixed(0.0 if best.x > 0 else best.w, best.x or 1.0, cam):
+            return FULL                                  # hearts or a score above the webcam: a face shown twice costs less than they do
+        return best
 
     def _screen_keys(self, runs, dest: Box) -> list[CropKey]:
         """The whole slide at full width, then in on the part that just changed, and out again for a new slide."""
@@ -608,7 +621,7 @@ class Camera:
         if home is FULL:
             home = self._fit(FULL, dest)
         cam = shot.cam.box if shot.cam else None
-        if cam and not known and act and act.ink:        # the webcam lies on the screen: leave it out, it has a panel of its own
+        if cam and not known and act and act.ink and sc.zoom < 1:   # the webcam lies on the screen: leave it out, it has a panel of its own
             w = max(cam.x - CAM_PAD, 1 - cam.x - cam.w - CAM_PAD)
             foot = min(act.ink.y + act.ink.h + 0.03, 1.0)
             top = below_cut_lines(act.rows, max(foot - w / k, 0.0), w if cam.x > 0.5 else 1.0)

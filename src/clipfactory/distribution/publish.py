@@ -22,13 +22,13 @@ from urllib.parse import parse_qs, urlsplit
 from ..core.config import Config
 from ..core.db import ConflictError, LeaseLost, Store
 from ..core.events import Events
-from ..core.models import Actor, Clip, ClipState, PublishPackage
+from ..core.models import Actor, Clip, ClipState, Publication, PublishPackage
 from ..rights import Clearance, RuleEngine
 from . import publications as pubs
 from .export import write_bundle
 from .gate import Blocker, Route, Verdict, check
 from .package import post_text
-from .publications import Publication, publication_id
+from .publications import publication_id
 from .settings import PlatformSpec, platform, settings
 from .youtube import Interrupted, NotReady, Refused, Uncertain, YouTube
 

@@ -19,6 +19,8 @@ W, H, RATE = 640, 360, 2.0
 CHANGED = 26                  # grey levels: compression noise on a still screen stays far below it
 TINY = 0.0002                 # share of the screen: less than this is dirt
 BUSY = 0.0012                 # share of the screen that must move for a look to count as movement; a cursor is smaller
+MARKS = (32, 18)              # cells
+FIXED = 0.05                  # share of a cell with an edge that is there in nearly every look
 BLINK = 3                     # changes at one spot in seven looks: a cursor, not news
 
 
@@ -36,6 +38,16 @@ class Activity:
     busy: float = 0.0         # share of looks at which something moved; a game is near 1, a slide near 0
     ink: Box | None = None    # where there is anything to read at all
     rows: tuple[float, ...] = ()   # at the start, as in Event
+    marks: np.ndarray | None = None   # MARKS cells: share of the writing or drawing in a cell that never moves
+
+    def fixed(self, x0: float, x1: float, cam: Box) -> bool:
+        """Is there something that stays put, such as a score or a row of hearts, at the top between ``x0`` and ``x1``?
+        Only over a webcam in the lower half: what lies under one at the top is as often a chat."""
+        if self.marks is None or cam.y < 0.4:
+            return False
+        h, w = self.marks.shape
+        part = self.marks[:max(1, round(0.16 * h)), round(x0 * w):max(round(x1 * w), round(x0 * w) + 1)]
+        return bool((part > FIXED).sum() >= 2)
 
 
 def _hide(img: np.ndarray, cam: Box | None) -> np.ndarray:
@@ -119,6 +131,9 @@ def scan(source: Source, a: float, b: float, cam: Box | None, screen: Box | None
         x0, x1, y0, y1 = np.percentile(xs, 1), np.percentile(xs, 99) + 1, np.percentile(ys, 1), np.percentile(ys, 99) + 1
         out.events.append(Event(round(a + k / RATE, 3), Box(x=float(x0 / W), y=float(y0 / H), w=float((x1 - x0) / W), h=float((y1 - y0) / H)), whole, _rows(f[k], area)))
     out.busy = moved / (len(f) - 1)
+    looks = f[:: max(1, len(f) // 40)]
+    stays = (np.mean([_ink(x, area) for x in looks], axis=0) > 0.85).astype(np.float32)
+    out.marks = cv2.resize(stays, MARKS, interpolation=cv2.INTER_AREA)
     out.rows = _rows(f[0], area)
     ys, xs = np.nonzero(_ink(f[0], area))
     if len(xs) > 40:

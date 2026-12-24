@@ -1,7 +1,7 @@
 """EditPlan -> finished mp4, in one video pass.
 
-Sound is assembled first, sample by sample, because it is cheap and must be exact: kept pieces are cut at the
-same instants as the picture, joined with short crossfades that do not change their length, cleaned lightly and
+Sound is assembled first, sample by sample, because it is cheap and must be exact: kept pieces have whole-frame
+lengths like the picture's, are joined with short crossfades that do not change their length, cleaned lightly and
 brought to the target loudness by measuring, not by guessing. The picture then goes through three programs at once:
 ffmpeg decodes the kept frames -> ``editing.compose`` samples the camera windows -> ffmpeg adds the captions and encodes.
 
@@ -34,14 +34,15 @@ from clipfactory.editing import ass
 from clipfactory.editing.captions import display
 from clipfactory.editing.compose import INTERP, Composer, split_planes
 from clipfactory.editing.compose import even as _even  # noqa: F401 - the QA stage measures panels with it
-from clipfactory.editing.styles import Style, load_profile, load_style
+from clipfactory.editing.styles import Style, load_profile
 from clipfactory.editing.timeline import Piece, Timeline, rational_fps
+from clipfactory.editing.tweaks import style_of
 from clipfactory.editing.validate import validate
 
 from . import encoders
 
 SR = 48000
-STAGE = Stage("render", 2, tuple(f"stages.render.{k}" for k in ("encoder", "quality", "preset", "move_interpolation", "audio_kbps")))   # inputs: EditPlan, Source, Style
+STAGE = Stage("render", 3, tuple(f"stages.render.{k}" for k in ("encoder", "quality", "preset", "move_interpolation", "audio_kbps")))   # inputs: EditPlan, Source, Style
 
 
 class RenderError(RuntimeError):
@@ -281,7 +282,7 @@ def decode_graph(pieces: list[Piece], source: Source, fps: Fraction, first: int,
 def _runs(tl: Timeline) -> list[list[Piece]]:
     """Pieces in source order can share one decode; a line replayed from later on needs its own."""
     out: list[list[Piece]] = []
-    for p in tl.pieces:
+    for p in tl.shown:
         if out and p.src0 >= out[-1][-1].src1 - 1e-6 and p.src0 - out[-1][-1].src1 < 20:
             out[-1].append(p)
         else:
@@ -484,8 +485,9 @@ def render(plan: EditPlan, source: Source, out_dir: str | Path, cfg: Any = None,
     """Render ``plan``. Raises PlanError, RenderCancelled or RenderError; never leaves a partial file behind."""
     t0, rc = time.monotonic(), RenderConfig.of(cfg)
     profile = load_profile(plan.profile)
-    st = style or load_style(plan.style, profile.aspect)
-    validate(plan, source, st)
+    validate(plan, source, style)
+    st = style_of(plan, style)
+    quality = max(1, rc.quality - int(plan.tweaks.get("quality", 0)))
     if rc.move_interpolation not in INTERP:
         raise RenderError(f"unknown move_interpolation {rc.move_interpolation!r}; have {sorted(INTERP)}")
     if not Path(source.path).is_file():
@@ -518,7 +520,7 @@ def render(plan: EditPlan, source: Source, out_dir: str | Path, cfg: Any = None,
                "-f", "rawvideo", "-pix_fmt", "yuv420p", "-s", f"{plan.out_width}x{plan.out_height}", "-r", rate, "-i", "pipe:0", "-i", str(wav),
                "-vf", f"ass=filename='{_fesc(str(tmp / 'captions.ass'))}':fontsdir='{_fesc(str(fdir))}',{tags},setsar=1,format=yuv420p",
                "-map", "0:v:0", "-map", "1:a:0", "-r", rate, "-frames:v", str(tl.frames),
-               *encoders.args(enc.name, fps=float(fps), max_kbps=profile.max_video_kbps, quality=rc.quality, preset=rc.preset), *th,
+               *encoders.args(enc.name, fps=float(fps), max_kbps=profile.max_video_kbps, quality=quality, preset=rc.preset), *th,
                "-pix_fmt", "yuv420p", "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709", "-color_range", "tv",
                "-c:a", "aac", "-b:a", f"{rc.audio_kbps}k", "-ar", str(SR), "-ac", "2", "-movflags", "+faststart", "-map_metadata", "-1", str(part)]
         _picture(plan, source, st, tl, rc, cmd, deadline)
