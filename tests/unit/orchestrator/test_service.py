@@ -193,3 +193,33 @@ def test_reports(made):
     assert f.report("money")["data"]["has_income"] is False
     c = f.report("costs")["data"]
     assert c["electricity_micros"] is None and "pipeline.watts" in c["note"]
+
+
+def test_a_look_that_cannot_show_the_moment_gives_way(factory, talk, monkeypatch):
+    from clipfactory.core.models import EditPlan
+    from clipfactory.editing import PlanError
+    from clipfactory.editing.validate import Problem
+    from clipfactory.orchestrator.pipeline import Fatal
+    fk.allow(factory)
+    use_id = factory.add(talk, creator_id="c1", grant_id="g1", niche="gaming")["data"]["use_id"]
+    real, refuse = fk.FakeTools.plan, {"gaming_stack"}
+
+    def plan(self, candidate, words, analysis, source, use, style, *a):
+        if style in refuse:
+            raise PlanError([Problem(level="error", code="unreadable", detail="too fast")])
+        return real(self, candidate, words, analysis, source, use, style, *a)
+    monkeypatch.setattr(fk.FakeTools, "plan", plan)
+    job_id = factory.run(use_id, clips=1)["data"]["job_id"]
+    drain(factory)
+    clip = factory.store.list(Clip)[0]
+    assert factory.store.get(EditPlan, clip.plan_id).style == "podcast_clean"
+
+    refuse |= {"podcast_clean", "documentary_subtle", "kinetic_bold"}
+    factory.revise(clip.id, {"seed": 2})
+    with pytest.raises(Fatal, match="gaming_stack.*kinetic_bold") as e:
+        drain(factory)
+    job = factory.store.jobs(kind="clip", state="running")[0]
+    factory.store.fail_job(job, str(e.value), retry=False)
+    r = factory.status(clip.id)
+    assert "clipfactory revise" in r["blocked_by"][0]["fix"]  # trying the same again would not help
+    assert factory.status(job_id)["data"]["clips"]

@@ -117,7 +117,7 @@ def demo(out: Path, *, video: Path | None = None, clips: int = 3, say: Callable[
         me = Actor(name="demo", kind="system")
         if f.gate.registry.repo.get_creator("demo") is None:
             f.gate.registry.add_creator(Creator(id="demo", name="Demo"), me)
-            f.gate.registry.add_grant(RightsGrant(id="demo-own-footage", creator_id="demo", permission=PermissionClass.OWNED), me)
+            f.gate.registry.add_grant(RightsGrant(id="demo-own-footage", creator_id="demo", permission=PermissionClass.OWNED, third_party_content="none"), me)
         added = f.add(video, creator_id="demo", grant_id="demo-own-footage")
         if not added["ok"]:
             return added
@@ -140,4 +140,5 @@ def demo(out: Path, *, video: Path | None = None, clips: int = 3, say: Callable[
         return done | {"ok": made == clips and done["ok"], "state": "finished" if made == clips else done["state"], "next": [f"Watch {x}" for x in files if x.endswith(".mp4")],
                        "blocked_by": [] if made == clips else done["blocked_by"],
                        "data": {"files": files, "clips": done["data"]["clips"], "seconds": round(time.monotonic() - t0), "stages": speed,
-                                "note": "Research mode: these clips stay here. Only technical checks may have run; watch them before you judge anything."}}
+                                "note": "Research mode: these clips stay here. " + ("The voice is a row of tones, so a quality check that listens for the words will hold these clips; that is right."
+                                                                                     if "asr" in settings else "Watch them before you judge anything.")}}

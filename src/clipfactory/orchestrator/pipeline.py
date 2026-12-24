@@ -320,21 +320,28 @@ class Pipeline:
     def _plan(self, run: Runner, clip: Clip, candidate: Candidate, transcript: str, words: Transcript, analysis: Stored[Analysis], source: Source, use: SourceUse,
               wants: dict[str, Any]) -> tuple[EditPlan, Any]:
         from clipfactory.editing import PlanError, load_profile, load_style
+        profile, refused = load_profile(wants["profile"]), []
+        first = style_for(analysis.value, source, candidate.start, candidate.end)
+        # With "auto" a look that cannot show this moment (words too fast for its pages, say) gives way to the next one.
+        for name in [wants["style"]] if wants["style"] != "auto" else dict.fromkeys([first, "podcast_clean", "documentary_subtle", "kinetic_bold"]):
+            style = load_style(name, profile.aspect)
+            try:
+                return self._plan_as(run, clip, candidate, transcript, words, analysis, source, use, wants, name, style, profile), style
+            except PlanError as e:
+                refused.append(f"{name}: {e}")
+        raise Fatal(f"no valid edit exists for this moment ({'; '.join(refused)})"[:1500])
+
+    def _plan_as(self, run: Runner, clip: Clip, candidate: Candidate, transcript: str, words: Transcript, analysis: Stored[Analysis], source: Source, use: SourceUse,
+                 wants: dict[str, Any], name: str, style: Any, profile: Any) -> EditPlan:
         from clipfactory.editing.plan import STAGE
-        name = wants["style"] if wants["style"] != "auto" else style_for(analysis.value, source, candidate.start, candidate.end)
-        profile = load_profile(wants["profile"])
-        style = load_style(name, profile.aspect)
         inputs = {"candidate": candidate, "transcript": transcript, "words": wants.get("words") or None, "analysis": analysis.meaning, "source": source, "use": use,
                   "style": style, "profile": profile, "seed": wants.get("seed", 0)}
 
         def work() -> tuple[Any, str | None]:
-            try:
-                plan = self.tools.plan(candidate, words, analysis.value, source, use, name, wants["profile"], int(wants.get("seed", 0)))
-            except PlanError as e:
-                raise Fatal(f"no valid edit exists for this moment: {e}") from None
+            plan = self.tools.plan(candidate, words, analysis.value, source, use, name, wants["profile"], int(wants.get("seed", 0)))
             return self.store.put(plan).model_dump(mode="json"), None
 
-        return load(EditPlan, json.dumps(run.run(STAGE, STAGE.key(inputs), clip.id, work).output)), style
+        return load(EditPlan, json.dumps(run.run(STAGE, STAGE.key(inputs), clip.id, work).output))
 
     def _render(self, run: Runner, clip: Clip, plan: EditPlan, style: Any, source: Source) -> RenderResult:
         from clipfactory.media.render import STAGE

@@ -224,7 +224,7 @@ class Factory:
                 "look_soon": [f"permission {g.id} was last checked too long ago; packaging waits for a new check" for g in self.gate.registry.revalidation_due(self._today())]}
         to_review = clips.get("awaiting_approval", 0)
         steps = (["clipfactory worker"] if waiting_jobs and not worker["running"] else []) + (["clipfactory review"] if to_review else []) + (
-            [f"clipfactory retry {failed[0]['job_id']}"] if failed else [])
+            [f"clipfactory status {failed[0]['clip_id'] or failed[0]['job_id']}"] if failed else [])
         state = "paused" if "*" in paused else "working" if worker.get("doing") else "stopped" if waiting_jobs and not worker["running"] else "blocked" if blocked and not waiting_jobs else \
             "waiting" if waiting_jobs else "idle"
         steps = steps or ["clipfactory status" if waiting_jobs or worker.get("doing") else "clipfactory add FILE --creator ID --grant ID"]
@@ -276,7 +276,7 @@ class Factory:
         state = ("running" if "running" in states else "queued" if "queued" in states else "failed" if job.state == "dead" else "cancelled" if job.state == "cancelled" else
                  "blocked" if "blocked" in states else "done_with_failures" if "failed" in states else "done")
         blocks = _unique(b for b in (x for j in self._blocked_jobs(family) for x in j["blocked_by"]))
-        blocks += [blocker(r["kind"], r["why"], f"clipfactory retry {r['job_id']}", "agent") for r in latest if r["state"] == "failed" and r.get("why")]
+        blocks += [blocker(r["kind"], r["why"], _way_out(r), "agent") for r in latest if r["state"] == "failed" and r.get("why")]
         data = {"job": rows[0], "clips": [self._clip_row(c) for i in clips if (c := self.store.get(Clip, i))], "steps": rows[1:]}
         if isinstance(job.result, dict) and job.result.get("why"):
             data["why"] = job.result["why"]
@@ -318,7 +318,7 @@ class Factory:
         blocks = _unique(b for j in self._blocked_jobs(jobs) for b in j["blocked_by"])
         last = [r for r in rows if r["kind"] == "clip"][-1:]
         if last and last[0]["state"] == "failed" and clip.state in (S.PLANNED, S.RENDERED):
-            blocks.append(blocker("clip", last[0].get("why", "it failed"), f"clipfactory retry {clip.id}", "agent"))
+            blocks.append(blocker("clip", last[0].get("why", "it failed"), _way_out(last[0]), "agent"))
         return answer(True, clip.state.value, self._clip_row(clip) | {"use_id": clip.use_id, "jobs": rows[-8:], "packages": self._packages(clip)}, blocks,
                       [f"clipfactory review {clip.id}"] if clip.render_sha256 else [])
 
@@ -597,6 +597,13 @@ class Factory:
 # ---------------------------------------------------------------------- helpers
 def _is_blocked(job: Job) -> bool:
     return job.state == "queued" and (job.error or "").startswith("blocked:")
+
+
+def _way_out(row: Mapping[str, Any]) -> str:
+    """The command that has a chance. Trying again does not help a moment that no style can show."""
+    if row.get("clip_id") and str(row.get("why", "")).startswith("no valid edit"):
+        return f"Move its edges: clipfactory revise {row['clip_id']} --start SECONDS --end SECONDS"
+    return f"clipfactory retry {row.get('clip_id') or row['job_id']}"
 
 
 def _unique(rows: Any) -> list[dict[str, str]]:
