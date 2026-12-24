@@ -1,0 +1,1 @@
+{"private": true, "type": "module", "description": "Only for tests/e2e. The dashboard itself has no dependencies and no build step.", "devDependencies": {"jsdom": "^31.3.0"}}
