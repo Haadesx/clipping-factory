@@ -43,7 +43,6 @@ from clipfactory.core.models import (
     Transcript,
     load,
 )
-
 from clipfactory.core.platforms import canonical
 
 from .gate import Blocked, Gate, blocker

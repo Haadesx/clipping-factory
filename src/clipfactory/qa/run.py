@@ -33,8 +33,9 @@ from ..editing.captions import anchor_at, display, place
 from ..editing.framing import box_at, crop_at, face_cover, faces_on_screen
 from ..editing.plan import DISCLOSURE
 from ..editing.sheet import grab
-from ..editing.styles import load_profile, load_style
+from ..editing.styles import load_profile
 from ..editing.timeline import Timeline
+from ..editing.tweaks import style_of
 from ..media import ffmpeg as ff
 from ..media.asr import AsrConfig, Transcriber, load_section
 from ..media.audio import Pcm
@@ -46,7 +47,7 @@ from .limits import Fix, Limits, Sheet, fix, load_limits
 
 log = logging.getLogger(__name__)
 VERSION = "1"
-STAGE = Stage("qa", 1, ("stages.qa",))                   # inputs: Clip, RenderResult, plan, transcript, analysis, Source, use, config/qa.yaml
+STAGE = Stage("qa", 2, ("stages.qa",))                   # inputs: Clip, RenderResult, plan, transcript, analysis, Source, use, config/qa.yaml
 
 
 @dataclass
@@ -102,7 +103,7 @@ class _Run:
     def __post_init__(self) -> None:
         self.sheet = Sheet(self.cfg.limits)
         self.profile = load_profile(self.plan.profile)
-        self.style = load_style(self.plan.style, self.profile.aspect)
+        self.style = style_of(self.plan)
         self.tl = Timeline(self.plan.cuts, self.plan.fps)
         self.fps = float(self.tl.fps)
         self.dur = self.tl.duration
@@ -655,7 +656,8 @@ class _Run:
     def _content(self) -> None:
         """Is a shared screen whole, and do our letters stay off its own?"""
         s, rows, under = self.sheet, [], []
-        game = "gam" in (self.source.niche or "").lower()  # the analyser can take a game for a screen (docs/FIXTURES.md)
+        seen = [r.is_game for r in self.analysis.regions if r.kind in ("screen", "content") and r.is_game is not None]
+        game = all(seen) if seen else "gam" in (self.source.niche or "").lower()       # an older analysis could take a game for a screen
         for sp in self.plan.layouts if not game else ():
             t = (sp.out_start + sp.out_end) / 2
             src_t = self.tl.to_src(t)
@@ -844,8 +846,8 @@ class _Run:
         want = (self.use.disclosure if self.use else None) or DISCLOSURE
         add = fix("add_disclosure", "Show the label from the first second.", text=want)
         need = min(3.0, self.dur)
-        o = next((o for o in self.plan.overlays if o.kind == "disclosure" and " ".join(want.lower().split()) in " ".join((o.text or "").lower().split())), None)
-        if o is None:
+        shown = [o for o in self.plan.overlays if o.kind == "disclosure" and " ".join(want.lower().split()) in " ".join((o.text or "").lower().split())]
+        if not shown:
             s.add("integrity.disclosure", 0.0, f"\"{want}\" is required and is not in the picture.", status="fail", fix=add)
             return
         if self.pic is None:
@@ -853,8 +855,8 @@ class _Run:
             return
         rows = sorted((f for f in self.pic.letters if f.group == "label"), key=lambda f: f.frame)
         good = [f for f in rows if f.present >= 0.72 and max(f.contrast.values(), default=0) >= more["contrast"]]
-        secs = (o.out_end - o.out_start) * len(good) / max(1, len(rows))
-        late = not good or good[0].frame / self.fps > max(more["start_by"], (rows[0].frame / self.fps + 0.1) if o.out_start < more["start_by"] else 0)
+        secs = sum(o.out_end - o.out_start for o in shown) * len(good) / max(1, len(rows))
+        late = not good or good[0].frame / self.fps > max(more["start_by"], (rows[0].frame / self.fps + 0.1) if shown[0].out_start < more["start_by"] else 0)
         x0, y0, x1, y1 = rows[0].box if rows else (0, 0, 0, 0)
         s.add("integrity.disclosure", round(secs, 1), f"\"{want}\" was readable in {len(good)} of {len(rows)} looks, {y1 - y0} px high." + (" It comes too late." if late and good else ""),
               limit=f"at least {need:g} s, from the start", status="fail" if secs < need - 0.05 or late else "pass", fix=add)
@@ -916,7 +918,7 @@ def _short(text: str, n: int = 220) -> str:
 
 
 def _plain(c: Check) -> str:
-    text = (c.detail or "").rsplit("[limit:", 1)[0].strip()
+    text = (c.detail or "").strip()
     value = f"{c.value}" if c.value is not None else ""
     if isinstance(c.value, (int, float)) and c.limit:
         value = f"{c.value:g}, limit {c.limit}"

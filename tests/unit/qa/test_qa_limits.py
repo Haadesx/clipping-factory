@@ -42,9 +42,9 @@ def test_source_and_action_survive_the_check():
 
 
 def test_fixes_are_sorted_and_not_repeated():
-    a = Check(name="a", status="warn", hard=False, fix=fix("rerender", "x"))
-    b = Check(name="b", status="fail", hard=True, fix=fix("shift_captions", "x", by_ms=5))
-    c = Check(name="c", status="fail", hard=False, fix=fix("rerender", "y"))
+    a = Check(name="a", status="warn", hard=False, action=fix("rerender", "x").action, fix="x")
+    b = Check(name="b", status="fail", hard=True, action=fix("shift_captions", "x", by_ms=5).action, fix="x")
+    c = Check(name="c", status="fail", hard=False, fix='{"do": "rerender"} y')   # as stored before contracts 2.1
     r = QAReport(clip_id="c", render_sha256="0" * 64, scorer="t", checks=[a, b, c], score=1, verdict="revise")
     assert [(x["do"], x["must"]) for x in fixes(r)] == [("shift_captions", True), ("rerender", False)]
 

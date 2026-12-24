@@ -28,6 +28,12 @@ EVERY_S = 0.25
 MAP = (32, 18)                           # movement is kept this coarse, 2 kB a second
 MAX_PLACES = 8
 STILL = 0.35                             # mean grey levels per sample; a slide or an idle screen stays under it
+CHANGED = 26                             # grey levels: compression noise on a still picture stays far below it
+BUSY = 0.0012                            # share of the picture that must change for a look to count as movement; a cursor is smaller
+GAME_BUSY = 0.5                          # moves in more than half of the looks: it moves by itself, nobody is typing it
+SCROLLED = 0.55                          # correlation of the fine detail with the page moved up; slides stay under 0.4, scrolls over 0.65
+GROWN = 0.95                             # share of the old writing that is still there when something was only added
+TYPED_ROWS = 2                           # rows of MAP: changes within so narrow a band are somebody typing
 
 
 @dataclass(frozen=True)
@@ -88,6 +94,8 @@ class LayoutScanner:
         self._prev: np.ndarray | None = None
         self.times: list[float] = []
         self._move: list[np.ndarray] = []
+        self._changed: list[np.ndarray] = []             # pixels that changed, per cell of MAP
+        self._went_on: list[tuple[float, float]] = []    # two looks between which a screen scrolled or only gained something
 
     def push(self, t: float, i420: np.ndarray, faces: Sequence[Detection] | None) -> None:
         if faces is not None:
@@ -125,6 +133,11 @@ class LayoutScanner:
                 p.n += 1
         move = np.abs(g - self._prev) if self._prev is not None else np.zeros_like(g)
         self._move.append(np.clip(cv2.resize(move, MAP, interpolation=cv2.INTER_AREA) * 20 + 0.5, 0, 255).astype(np.uint8))
+        new = (move > CHANGED).astype(np.float32)
+        cell = new.size / (MAP[0] * MAP[1])
+        self._changed.append(np.clip(cv2.resize(new, MAP, interpolation=cv2.INTER_AREA) * cell + 0.5, 0, 255).astype(np.uint8))
+        if self._prev is not None and new.mean() > 0.004 and _went_on(self._prev, g):
+            self._went_on.append((self.times[-1], t))
         self.times.append(t)
         self._prev = g
 
@@ -143,7 +156,18 @@ class LayoutScanner:
             part = part[~np.isnan(part[:, 0, 0])] if len(part) else part
             return float(np.median(part[:, mask].mean(axis=1) if mask is not None else part.mean(axis=(1, 2)))) if len(part) else 0.0
 
-        kinds, survived = [], [0] * len(self.places)
+        changed = np.asarray(self._changed, np.float32) if self._changed else np.zeros((0, MAP[1], MAP[0]), np.float32)
+        cell = self.size[0] * self.size[1] / (MAP[0] * MAP[1])
+
+        def moving(a: float, b: float, mask: np.ndarray) -> float:
+            """Share of the looks at which something moved in a part of the picture, however small or dark."""
+            part = changed[np.searchsorted(times, a - 1e-3): np.searchsorted(times, b - 1e-3)]
+            if not len(part) or not mask.any():
+                return 0.0
+            part = part * mask
+            return float(((part.sum(axis=(1, 2)) >= BUSY * mask.sum() * cell) & ((part.sum(axis=2) >= 2).sum(axis=1) > TYPED_ROWS)).mean())
+
+        kinds, survived, went_on = [], [0] * len(self.places), []
         for c in cuts:
             d, stayed = step(c), []
             for i, p in enumerate(self.places):
@@ -154,6 +178,11 @@ class LayoutScanner:
                     stayed.append(i)
             away = ~self._near(self.places[stayed[0]], MAP) if stayed else None
             still = max(level(c - 1.25, c, away), level(c + 0.01, c + 1.5, away)) < STILL
+            if still and any(a < c + 1e-3 and c - 1e-3 <= b for a, b in self._went_on):
+                went_on.append(c)                        # a terminal that scrolls, a list that grows: the same screen
+                for i in stayed:
+                    survived[i] += 1
+                continue
             if stayed:
                 kinds.append(SceneCut(t=c, kind="slide" if still else "content"))
                 for i in stayed:
@@ -189,19 +218,20 @@ class LayoutScanner:
                     continue
             conf = round(min(1.0, 0.35 + 0.4 * border + 0.25 * proof), 2)
             regions += [Region(start=round(a, 3), end=round(b, 3), kind="facecam", box=self._norm(box), conf=conf) for a, b in where]
-        shots = [self._shot(a, b, regions, level, tracks) for tracks in [track(camera)] for a, b in spans]
-        shown: dict[tuple[float, str], list[tuple[Shot, np.ndarray, bool]]] = {}
+        shots = [self._shot(a, b, regions, level, moving, tracks) for tracks in [track(camera)] for a, b in spans]
+        shown: dict[tuple[float, str], list[tuple[Shot, np.ndarray, bool, float]]] = {}
         for s in shots:
             cam = next((r for r in regions if r.kind == "facecam" and r.start <= s.start + 1e-3 and s.end <= r.end + 1e-3), None)
             if cam and s.kind in ("gameplay_facecam", "screen_share"):
                 inner = [d for c in kinds if c.kind != "camera" and s.start < c.t < s.end and (d := step(c.t)) is not None]
                 part = move[np.searchsorted(times, s.start): np.searchsorted(times, s.end)]
-                shown.setdefault((cam.box.x, s.kind), []).append((s, self._active(cam.box, inner, part), bool(inner)))
+                looks = changed[np.searchsorted(times, s.start): np.searchsorted(times, s.end)]
+                shown.setdefault((cam.box.x, s.kind), []).append((s, self._active(cam.box, inner, part, looks), bool(inner), moving(s.start, s.end, self._beside(cam.box))))
         for (_, kind), rows in shown.items():            # one presenter's slides sit in one place, so shots share what they saw
-            box = _bounds(np.any([a for _, a, _ in rows], axis=0))
-            conf = 0.9 if box and any(cut for *_, cut in rows) else 0.4   # movement alone may miss parts that never change
+            box = _bounds(np.any([a for _, a, *_ in rows], axis=0))
+            conf = 0.9 if box and any(cut for _, _, cut, _ in rows) else 0.4   # movement alone may miss parts that never change
             regions += [Region(start=s.start, end=s.end, kind="content" if kind == "gameplay_facecam" else "screen",
-                               box=box or Box(x=0, y=0, w=1, h=1), conf=conf) for s, *_ in rows]
+                               box=box or Box(x=0, y=0, w=1, h=1), conf=conf, busy=round(busy, 3), is_game=kind == "gameplay_facecam") for s, _, _, busy in rows]
         regions.sort(key=lambda r: (r.start, r.kind))
         return Layout(kinds, regions, shots)
 
@@ -214,6 +244,12 @@ class LayoutScanner:
         kx, ky = grid[0] / self.size[0], grid[1] / self.size[1]
         m = np.zeros((grid[1], grid[0]), bool)
         m[max(0, int((y - 0.3 * h) * ky)): int((y + 1.3 * h) * ky) + 1, max(0, int((x - 0.3 * w) * kx)): int((x + 1.3 * w) * kx) + 1] = True
+        return m
+
+    def _beside(self, cam: Box) -> np.ndarray:
+        """The cells of ``MAP`` that a webcam window does not touch."""
+        m = np.ones((MAP[1], MAP[0]), bool)
+        m[max(0, int(cam.y * MAP[1] - 0.2)): int((cam.y + cam.h) * MAP[1] + 0.2) + 1, max(0, int(cam.x * MAP[0] - 0.2)): int((cam.x + cam.w) * MAP[0] + 0.2) + 1] = False
         return m
 
     def _norm(self, b: Sequence[float]) -> Box:
@@ -264,26 +300,29 @@ class LayoutScanner:
                             best = (score, (x0, y0, x1, y1))
         return best[1], round(min(1.0, best[0]), 3)
 
-    def _active(self, cam: Box, jumps: Sequence[np.ndarray], part: np.ndarray) -> np.ndarray:
+    def _active(self, cam: Box, jumps: Sequence[np.ndarray], part: np.ndarray, looks: np.ndarray) -> np.ndarray:
         """Which cells (64x36) beside the webcam window move or change with a new slide."""
         grid = (64, 36)
         part = part[~np.isnan(part[:, 0, 0])] if len(part) else part
         act = np.zeros(grid[::-1], bool)
         if len(part):
             act = cv2.resize((part > 0.5).mean(axis=0).astype(np.float32), grid, interpolation=cv2.INTER_NEAREST) > 0.02
+        if len(looks):                                   # small bright things on a dark ground hardly move the mean
+            act |= cv2.resize((looks >= 3).mean(axis=0).astype(np.float32), grid, interpolation=cv2.INTER_NEAREST) > 0.02
         for d in jumps:
             act |= d > 6
         x0, x1, y0, y1 = int(cam.x * grid[0]), int(np.ceil((cam.x + cam.w) * grid[0])), int(cam.y * grid[1]), int(np.ceil((cam.y + cam.h) * grid[1]))
         act[max(0, y0 - 1): y1 + 1, max(0, x0 - 1): x1 + 1] = False
         return act
 
-    def _shot(self, a: float, b: float, regions: Sequence[Region], level: Callable[..., float], tracks: Sequence[FaceTrack]) -> Shot:
+    def _shot(self, a: float, b: float, regions: Sequence[Region], level: Callable[..., float], moving: Callable[..., float],
+              tracks: Sequence[FaceTrack]) -> Shot:
         here = [t for t in tracks if min(t.end, b) - max(t.start, a) >= min(1.0, 0.5 * (b - a)) or (a <= t.start and t.end <= b)]
         ids = [t.id for t in here if min(t.end, b) - max(t.start, a) >= 0.5 * (b - a)]
         cam = next((r for r in regions if r.start <= a + 1e-3 and b <= r.end + 1e-3), None)
         if cam:
             place = max(self.places, key=lambda p: _inside(self._norm((p.face[0], p.face[1], p.face[0] + p.face[2], p.face[1] + p.face[3])), cam.box))
-            busy = level(a, b, ~self._near(place, MAP)) > 0.8
+            busy = level(a, b, ~self._near(place, MAP)) > 0.8 or moving(a, b, self._beside(cam.box)) > GAME_BUSY
             return Shot(start=round(a, 3), end=round(b, 3), kind="gameplay_facecam" if busy else "screen_share", track_ids=ids, confidence=cam.conf)
         looks = [t for t in self.scans if a - 1e-3 <= t < b - 1e-3]
         counts = [sum(t.start - 1e-3 <= at <= t.end + 1e-3 for t in here) for at in looks]
@@ -298,6 +337,25 @@ class LayoutScanner:
         else:
             kind = "talking_head" if n == 1 else "two_shot"
         return Shot(start=round(a, 3), end=round(b, 3), kind=kind, track_ids=ids, confidence=round(sure, 2))
+
+
+def _went_on(a: np.ndarray, b: np.ndarray) -> bool:
+    """Is ``b`` the same screen as ``a``, moved up some lines or with something added? A new slide is neither."""
+    new = np.abs(a - b) > CHANGED
+    ink = cv2.morphologyEx(a.astype(np.uint8), cv2.MORPH_GRADIENT, np.ones((3, 3), np.uint8)) > 60
+    if ink.mean() > 0.004 and 1 - new[ink].mean() > GROWN:
+        return True
+    x, y = (cv2.GaussianBlur(k, (0, 0), 1.2) - cv2.GaussianBlur(k, (0, 0), 4) for k in (a, b))
+    near = cv2.dilate(new.astype(np.uint8), np.ones((9, 9), np.uint8)) > 0
+    for s in range(3, len(a) // 2):
+        on = near[:-s]
+        if on.sum() < 0.3 * near.sum():
+            break
+        p, q = x[s:][on], y[:-s][on]
+        p, q = p - p.mean(), q - q.mean()
+        if float((p * q).sum()) > SCROLLED * float(np.sqrt((p * p).sum() * (q * q).sum()) + 1e-6):
+            return True
+    return False
 
 
 def _bounds(act: np.ndarray) -> Box | None:

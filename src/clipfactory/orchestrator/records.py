@@ -10,8 +10,8 @@ from typing import Any
 
 from clipfactory.core.db import Store
 from clipfactory.core.models import Creator, RightsGrant
-from clipfactory.rights.provenance import GENESIS
 from clipfactory.rights import Clearance, ProvenanceChain, ProvenanceError, ProvenanceRecord, RightsEvent
+from clipfactory.rights.provenance import GENESIS
 
 _CLEARANCES = "rights.clearances"
 _PROVENANCE = "provenance.record"

@@ -1,11 +1,12 @@
 """Kept source pieces on a whole-frame grid, and the map between source and output time.
 
-Every kept piece is a whole number of output frames. Audio is cut at the same instants, so picture
-and sound have the same length after any number of joins and cannot drift.
+Every kept piece is a whole number of output frames. Sound and picture have the same length after any number of joins
+and cannot drift. ``pieces`` is how the sound is cut. ``shown`` is how the picture is cut: the same, except that a join may
+come a few frames earlier or later (``Cut.picture_lead_s``), while each side stays in step with its own sound.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from fractions import Fraction
 
 from clipfactory.core.models import Cut
@@ -47,9 +48,18 @@ class Timeline:
         f = 0
         for c in cuts:
             n = round((c.end - c.start) / c.speed * float(self.fps))
-            self.pieces.append(Piece(c.start, c.end, f, f + n, c.speed, c.reason == "cold_open"))
+            self.pieces.append(Piece(c.start, c.end, f, f + n, c.speed, c.cold))
             f += n
         self.frames = f
+        self.shown: list[Piece] = list(self.pieces)
+        for k, c in enumerate(cuts):
+            n = round(c.picture_lead_s * float(self.fps)) if k else 0
+            if not n:
+                continue
+            s = n / float(self.fps)
+            a, b = self.shown[k - 1], self.shown[k]
+            self.shown[k - 1] = replace(a, src1=a.src1 - s, f1=a.f1 - n)
+            self.shown[k] = replace(b, src0=b.src0 - s, f0=b.f0 - n)
 
     def t(self, frame: int) -> float:
         return float(frame / self.fps)
@@ -69,7 +79,8 @@ class Timeline:
         return None
 
     def to_src(self, out_t: float) -> float:
-        for p in self.pieces:
-            if out_t < self.t(p.f1) or p is self.pieces[-1]:
+        """The source moment that is on screen."""
+        for p in self.shown:
+            if out_t < self.t(p.f1) or p is self.shown[-1]:
                 return min(p.src1, p.src0 + max(0.0, out_t - self.t(p.f0)) * p.speed)
         raise ValueError("empty timeline")

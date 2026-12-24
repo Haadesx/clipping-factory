@@ -111,12 +111,12 @@ class Grade(S):
 
 class Screen(S):
     """A shared screen with a webcam beside it, in a tall frame. Shares of the frame height unless it says px."""
-    mode: Literal["stack", "cutaway"] = "stack"          # cutaway: screen and speaker take turns, never both
+    mode: Literal["stack", "turns", "cutaway"] = "stack"   # turns: both, then the speaker alone, and so on; cutaway: never both
     y: float = 0.135                                     # top of the screen
     margin: float = 0.0                                  # px left and right of it
     face_y: float = 0.585                                # top of the speaker's panel
     zoom: float = 0.44                                   # smallest window on the active part, share of the source width; 1 = never
-    turn_s: float = 4.5                                  # cutaway: shortest turn
+    turn_s: float = 4.5                                  # turns, cutaway: the shortest
 
 
 class Framing(S):

@@ -50,7 +50,7 @@
     "anchor_y": {
       "single": 0.6,
       "split2": 0.5,
-      "stack_content": 0.396,
+      "stack_content": 0.441,
       "letterbox_blur": 0.61,
       "full": 0.61,
       "stack_screen": 0.53,
@@ -75,7 +75,7 @@
   "framing": {
     "two_speakers": "split",
     "facecam": "stack",
-    "facecam_share": 0.455,
+    "facecam_share": 0.5,
     "no_face": "center",
     "punch": {
       "mode": "cut",
@@ -102,7 +102,7 @@
     "y": 0.165,
     "max_chars_line": 17,
     "at": {
-      "stack_content": 0.565,
+      "stack_content": 0.61,
       "stack_screen": 0.33
     }
   },

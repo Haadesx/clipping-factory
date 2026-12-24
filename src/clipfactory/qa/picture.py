@@ -245,7 +245,7 @@ def watch(path: str, size: tuple[int, int], fps: float, plan: EditPlan, looks: S
 def _steady_runs(plan: EditPlan, fps: float) -> list[tuple[int, int]]:
     """Frame runs of the main panel without a jump: between edit joins, layout changes and hold-to-new-key cuts."""
     tl = Timeline(plan.cuts, plan.fps)
-    edges = {0, tl.frames, *(p.f0 for p in tl.pieces)}
+    edges = {0, tl.frames, *(p.f0 for p in tl.shown)}
     for s in plan.layouts:
         edges.add(tl.frame(s.out_start))
         for a, b in zip((k := main_panel(s.panels).keys), k[1:], strict=False):
@@ -335,7 +335,7 @@ def own_shake(path: str, shake: Sequence[tuple[int, float, float, int, int, int]
     tl = Timeline(plan.cuts, plan.fps)
     fps = float(tl.fps)
     f0, f1, (cx, cy) = shake[a][0], shake[b - 1][0], shake[a][3:5]
-    piece = next((p for p in tl.pieces if p.f0 <= f0 < p.f1), tl.pieces[-1])
+    piece = next((p for p in tl.shown if p.f0 <= f0 < p.f1), tl.shown[-1])
     n0 = round((piece.src0 + (f0 - piece.f0) / fps * piece.speed) * fps)
     p = main_panel(layout_at(plan, (f0 + 0.5) / fps).panels)
     hann = cv2.createHanningWindow((PATCH // 2, PATCH // 2), cv2.CV_32F)
@@ -385,7 +385,7 @@ def choose_frames(plan: EditPlan, count: int) -> list[int]:
     """Spread over the clip, away from every kind of jump."""
     tl = Timeline(plan.cuts, plan.fps)
     fps = float(tl.fps)
-    edges = sorted({0, tl.frames, *(p.f0 for p in tl.pieces), *(tl.frame(k.out_t) for s in plan.layouts for p in s.panels for k in p.keys), *(tl.frame(s.out_start) for s in plan.layouts)})
+    edges = sorted({0, tl.frames, *(p.f0 for p in tl.shown), *(tl.frame(k.out_t) for s in plan.layouts for p in s.panels for k in p.keys), *(tl.frame(s.out_start) for s in plan.layouts)})
     gap = round(0.35 * fps)
     free = [f for f in range(tl.frames) if min(abs(f - e) for e in edges) >= gap] or [tl.frames // 2]
     want = [tl.frames * (k + 0.5) / count for k in range(count)]
@@ -419,7 +419,7 @@ def compare_source(kept: dict[int, np.ndarray], plan: EditPlan, source: Source, 
     out = []
     for f, y in sorted(kept.items()):
         t = f / fps
-        piece = next((p for p in tl.pieces if p.f0 <= f < p.f1), tl.pieces[-1])
+        piece = next((p for p in tl.shown if p.f0 <= f < p.f1), tl.shown[-1])
         n = round((piece.src0 + (f - piece.f0) / fps * piece.speed) * fps)
         first = max(0, n - reach)
         near = [fr[:lh].copy() for _, fr in ff.video_frames(source.path, width=lw, height=lh, fps=fps, start_s=max(0.0, (first - 0.25) / fps), duration_s=(n + reach - first + 1) / fps, threads=threads)]

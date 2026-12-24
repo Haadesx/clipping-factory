@@ -16,6 +16,7 @@ from dataclasses import dataclass, field
 from fractions import Fraction
 from math import ceil, floor
 
+from clipfactory.core.models import COLD_OPEN as COLD
 from clipfactory.core.models import Analysis, Candidate, Cut, Word
 
 from .styles import Tighten
@@ -25,9 +26,10 @@ SNAP_BACK_S = 4.0       # house rule: how far to reach back for the start of the
 SNAP_FORWARD_S = 4.0    # house rule: how far to run on so the sentence can finish
 REACTION_TAIL_S = 2.2   # house rule: how long a reaction after the last word may run
 REACTION_MIN_S = 0.6    # house rule: shorter sounds are breaths and chair creaks
-COLD = "cold_open"      # Cut.reason of a piece replayed in front of the clip
 LEANS = {"it", "that", "this", "these", "those", "and", "but", "so", "or", "because", "he", "she", "they", "then", "which", "it's", "that's", "he's", "she's", "they're",
          "there", "there's", "here", "yes", "no", "not"}
+L_LEAD_S = 0.1          # house rule: at a join inside one shot the picture changes three frames (at 30) before the sound
+J_LEAD_S = 0.25         # house rule: at a join to another camera the next voice is heard this much before it is seen
 FLASH_FRAMES = 6        # house rule: a sliver of another shot shorter than this reads as a glitch
 
 
@@ -151,6 +153,36 @@ def refine_window(cand: Candidate, words: list[Word], cuts: Sequence[float], dur
     return start, end, i, j, notes
 
 
+def split_edits(cuts: Sequence[Cut], spoken: Sequence[Word], analysis: Analysis, fps: Fraction) -> list[Cut]:
+    """Let picture and sound change a few frames apart where a pause was shortened, as an editor would.
+
+    Inside one shot the picture goes first, into the breath before the next word: the jump then hides in the pause and does
+    not land on the change of room tone. To another camera, when somebody else speaks next, the voice goes first. Both only
+    where the borrowed frames show nobody talking and no picture cut; everywhere else the join stays straight."""
+    f, out = float(fps), list(cuts)
+    starts, ends = [w.start for w in spoken], [w.end for w in spoken]
+
+    def quiet(a: float, b: float) -> bool:
+        return not any(w.start < b - 0.01 and w.end > a + 0.01 for w in spoken)
+
+    for k in range(1, len(out)):
+        a, b = out[k - 1], out[k]
+        if b.reason != "pause" or a.cold or a.speed != 1.0 or b.speed != 1.0 or b.start <= a.end:
+            continue
+        if not [c for c in analysis.scene_cuts if a.end - 1e-3 <= c <= b.start + 1e-3]:
+            lead = round(L_LEAD_S * f) / f
+            if b.start - lead >= a.end and quiet(b.start - lead, b.start):
+                out[k] = b.model_copy(update={"picture_lead_s": round(lead, 5)})
+            continue
+        first = next((c for c in analysis.camera_cuts if c > a.end), b.start)
+        i, j = bisect_left(ends, a.end + 0.02) - 1, bisect_left(starts, b.start - 0.02)
+        new_voice = 0 <= i and j < len(spoken) and spoken[i].speaker != spoken[j].speaker
+        late = round(J_LEAD_S * f) / f
+        if new_voice and a.end + late <= first - 1 / f and quiet(a.end, a.end + late) and b.start + late < b.end - 0.5:
+            out[k] = b.model_copy(update={"picture_lead_s": round(-late, 5)})
+    return out
+
+
 def _laughs(analysis: Analysis, a: float, b: float) -> bool:
     s = analysis.signal("laughter")
     if not s or not s.values:
@@ -224,8 +256,9 @@ def cold_open(cand: Candidate, words: Sequence[Word], start: float, cfg: Tighten
 
 
 def tighten(words: list[Word], start: float, end: float, analysis: Analysis, cfg: Tighten, fps: Fraction, under: Sequence[Word] = (),
-            payoff: float | None = None) -> Edit:
-    """Shorten dead air and drop fillers. Cuts land on the frame grid and never inside a kept word, nor one in ``under``."""
+            payoff: float | None = None, keep_ranges: Sequence[tuple[float, float]] = ()) -> Edit:
+    """Shorten dead air and drop fillers. Cuts land on the frame grid and never inside a kept word, nor one in ``under``,
+    nor in one of ``keep_ranges``."""
     f = float(fps)
     lo, hi = max(0, floor(start * f + 1e-6)), ceil(end * f - 1e-6)
     drops: list[tuple[int, int, float, str]] = []        # frame range, seconds saved, reason
@@ -234,7 +267,7 @@ def tighten(words: list[Word], start: float, end: float, analysis: Analysis, cfg
     starts = sentence_starts(words)
 
     def add(a: float, b: float, why: str, idx: Sequence[int] = ()) -> None:
-        if any(w.start < b and w.end > a for w in under):
+        if any(w.start < b and w.end > a for w in under) or any(x < b and y > a for x, y in keep_ranges):
             return
         fa, fb = ceil(a * f - 1e-6), floor(b * f + 1e-6)
         k = bisect_left(cutset, a)                       # a picture cut near an edge: land on it, no sliver

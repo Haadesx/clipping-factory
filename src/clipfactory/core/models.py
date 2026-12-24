@@ -568,6 +568,7 @@ class EditPlan(Stored):
     captions: list[CaptionPage] = Field(default_factory=list)
     overlays: list[Overlay] = Field(default_factory=list)
     audio: AudioPlan = Field(default_factory=AudioPlan)
+    tweaks: Extra = Field(default_factory=dict)          # corrections to this one clip; see editing.tweaks
     seed: int = 0
     notes: list[str] = Field(default_factory=list)
 
