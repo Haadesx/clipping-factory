@@ -554,7 +554,7 @@ class _Run:
         near = [p.t for p in track.points if abs(p.t - src_t) <= 1.0]
         before, after = max((t for t in near if t <= src_t), default=None), min((t for t in near if t >= src_t), default=None)
         a, b = before if before is not None else src_t, after if after is not None else src_t
-        return (before is not None or after is not None) and not any(a < c <= b for c in self.analysis.camera_cuts)
+        return (before is not None or after is not None) and not any(a + 0.01 < c <= b + 0.01 for c in self.analysis.camera_cuts)
 
     def _near(self, src_t: float) -> int:
         import bisect

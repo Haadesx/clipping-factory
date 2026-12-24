@@ -199,3 +199,12 @@ def test_another_platform_is_a_version_not_a_copy(store):
         store.set_clip_state(f"o{i}", ClipState.RENDERED, render_sha256=str(i) * 64)
     assert [c.id for c, _ in integrity.earlier_clips(store, x.clip, "shorts")] == ["o1"]
     assert {c.id for c, _ in integrity.earlier_clips(store, x.clip, "tiktok")} == {"o0", "o1"}
+
+
+# ---------------------------------------------------------------- framing
+def test_a_track_is_not_carried_across_a_camera_cut():
+    x = run()
+    x.analysis = ana(tracks=[face(1, 0.1, t0=0, t1=4), face(2, 0.6, t0=4.033, t1=9)], cuts=[4.0333])
+    old, new = x.analysis.tracks
+    assert x._same_shot(old, 3.9) and not x._same_shot(old, 4.1)
+    assert x._same_shot(new, 4.05) and not x._same_shot(new, 3.9)       # the cut and the first look round differently
