@@ -25,7 +25,7 @@ function verdicts(q) {
   if (!q.clips_checked) return h("p", { class: "soft" }, "No clip has been checked yet.");
   const fails = Object.entries(q.failed_checks), said = Object.entries(q.answers_by_people);
   return h("div", { class: "two" }, h("div", null, h("ul", { class: "count" }, Object.entries(q.verdicts).map(([k, n]) => h("li", null, h("b", null, n), ` ${VERDICT[k].toLowerCase()}`))), q.degraded_results > 0 && h("p", { class: "soft" }, `${cap(many(q.degraded_results, "time"))} something was missing while it worked.`)),
-    h("div", null, fails.length > 0 && [h("h3", null, "What goes wrong most"), h("ul", { class: "count" }, fails.map(([k, n]) => h("li", null, `${wrong(k)}, ${many(n, "time")}`)))], said.length > 0 && [h("h3", null, "What you answered"), h("ul", { class: "count" }, said.map(([k, n]) => h("li", null, h("b", null, n), ` ${k}`)))]));
+    h("div", null, fails.length > 0 && [h("h3", null, "What goes wrong most"), h("ul", { class: "count" }, fails.map(([k, n]) => h("li", null, `${wrong(k)}, ${many(n, "time")}`)))], said.length > 0 && [h("h3", null, "What you answered"), h("ul", { class: "count" }, said.map(([k, n]) => h("li", null, h("b", null, n), ` ${k === "revoked" ? "taken back" : k}`)))]));
 }
 
 function helpers(d) {

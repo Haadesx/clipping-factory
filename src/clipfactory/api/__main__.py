@@ -24,6 +24,7 @@ def bind(own: ApiSettings, port: int | None = None) -> socket.socket:
     s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
     try:
         s.bind((own.host, port))
+        s.listen(128)                                    # from here on nobody who has the address is turned away, only made to wait
     except OSError as e:
         s.close()
         raise CannotListen(f"port {port} on {own.host} cannot be used: {e.strerror or e}") from None

@@ -59,7 +59,7 @@ def test_a_refused_file_stays_on_the_list_until_it_comes_in(factory, talk):
     assert row["file"] == str(talk) and row["blocked_by"] == r["blocked_by"] and row["can_retry"]
     (event,) = factory.events.tail(kinds=["ingest.refused"])
     assert event.data["file"] == "talk.mp4" and str(talk.parent) not in json.dumps(event.data)
-    assert factory.status(row["id"])["state"] == "refused" and factory.retry(row["id"])["ok"] is False
+    assert factory.status(row["id"])["state"] == "blocked" and factory.retry(row["id"])["ok"] is False
     fk.allow(factory)
     again = factory.retry(row["id"])
     assert again["state"] == "added" and again["data"]["title"] == "My talk"

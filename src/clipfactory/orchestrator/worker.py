@@ -31,7 +31,6 @@ from clipfactory.core.events import Events
 from clipfactory.core.models import Job
 
 from . import procs, resources
-from .alive import is_running as is_running
 from .alive import run_dir as run_dir
 from .child import write_json
 from .pipeline import HEAVY, LIGHT
@@ -56,6 +55,18 @@ def lock(cfg: Config) -> int | None:
     except BlockingIOError:
         os.close(fd)
         return None
+
+
+def is_running(cfg: Config) -> bool:
+    """Certain, because it tries the lock. For one question before something is changed, such as an upgrade; whoever looks
+    again and again asks ``alive.is_running``, which cannot get in a starting worker's way."""
+    if not (run_dir(cfg) / "worker.lock").exists():
+        return False
+    fd = lock(cfg)
+    if fd is None:
+        return True
+    os.close(fd)
+    return False
 
 
 @dataclass

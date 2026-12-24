@@ -249,7 +249,7 @@ class Factory:
         if job := self._pending_ingest(id):
             return self._job_status(job)
         if a := self._refused_add(id):
-            return answer(False, "refused", {"id": id, "file": a["path"], "at": a["at"]}, a["blocked_by"], [f"clipfactory retry {id}"] if a["asked"] else [])
+            return answer(False, "blocked", {"id": id, "file": a["path"], "at": a["at"]}, a["blocked_by"], [f"clipfactory retry {id}"] if a["asked"] else [])
         if uses := self.store.list(SourceUse, source_id=id):
             return answer(True, "several_uses", {"source_id": id, "uses": [{"use_id": u.id, "campaign_id": u.campaign_id, "grant_id": u.grant_id} for u in uses]},
                           next=[f"clipfactory status {uses[0].id}"])

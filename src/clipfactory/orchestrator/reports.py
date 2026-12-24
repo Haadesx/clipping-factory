@@ -22,9 +22,9 @@ from clipfactory.core.models import (
 )
 
 from . import resources
+from .alive import is_running
 from .records import Provenance
 from .revise import history
-from .worker import is_running
 
 if TYPE_CHECKING:
     from clipfactory.service import Factory
