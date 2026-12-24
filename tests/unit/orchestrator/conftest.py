@@ -2,7 +2,6 @@ import json
 import os
 import subprocess
 import sys
-import time
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -70,15 +69,6 @@ class Rig:
         added = self.f.add(media, creator_id="c1", grant_id="g1")
         assert added["ok"], json.dumps(added)
         return added["data"]["use_id"], self.f.run(added["data"]["use_id"], clips=clips)["data"]["job_id"]
-
-
-def until(condition, timeout: float = 30.0, what: str = "it"):
-    end = time.monotonic() + timeout
-    while time.monotonic() < end:
-        if got := condition():
-            return got
-        time.sleep(0.03)
-    raise AssertionError(f"{what} did not happen within {timeout} s")
 
 
 @pytest.fixture

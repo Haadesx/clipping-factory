@@ -184,6 +184,15 @@ def video(dest: Path, seconds: float = 60, *, sound: bool = True, picture: bool 
     return dest
 
 
+def until(condition, timeout: float = 30.0, what: str = "it"):
+    end = time.monotonic() + timeout
+    while time.monotonic() < end:
+        if got := condition():
+            return got
+        time.sleep(0.03)
+    raise AssertionError(f"{what} did not happen within {timeout} s")
+
+
 CHILD = (sys.executable, str(Path(__file__).resolve()))
 
 if __name__ == "__main__":

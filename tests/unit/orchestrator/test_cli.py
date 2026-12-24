@@ -61,7 +61,7 @@ def test_wait(shell, talk):
     p = shell("run", use_id, "--wait")                   # nobody works: do not hang
     assert p.returncode == 3 and json.loads(p.stdout)["state"] == "stopped"
     w = shell.rig.worker("", "--forever")
-    from conftest import until
+    from orch_fakes import until
 
     from clipfactory.orchestrator.worker import is_running
     until(lambda: is_running(shell.rig.cfg))
@@ -100,7 +100,7 @@ def test_worker_command(shell):
     p = shell("worker", "--until-idle")
     assert p.returncode == 0 and json.loads(p.stdout)["state"] == "stopped"
     w = shell.rig.worker("", "--forever")
-    from conftest import until
+    from orch_fakes import until
 
     from clipfactory.orchestrator.worker import is_running
     until(lambda: is_running(shell.rig.cfg))

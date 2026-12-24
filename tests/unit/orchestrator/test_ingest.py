@@ -162,7 +162,7 @@ def test_worker_takes_a_watched_file_all_the_way(rig, talk, tmp_path):
     inbox.mkdir()
     r = rig(pipeline={"settle_s": 0.0, "watch": [{"path": str(inbox), "creator_id": "c1", "grant_id": "g1", "run": True}]})
     shutil.copy(talk, inbox / "b.mp4")
-    from conftest import until
+    from orch_fakes import until
 
     from clipfactory.core.models import Clip, ClipState
     w = r.worker("", "--forever")
