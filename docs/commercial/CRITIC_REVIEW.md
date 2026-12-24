@@ -143,6 +143,16 @@ None of these needs money, an account, a post or a message.
 
 E4 settles the most for the least. It asks whether WWE's $1.37 is typical of campaigns a stranger can enter. If it is, model B is dead without a single clip posted.
 
+**First reading, 2026-12-24. A one-day snapshot, not the four-week log; the due dates stand.** Working and sources: `docs/research/demand_evidence.md`.
+
+| # | Bar | Snapshot | Reading |
+|---|---|---|---|
+| E4 | Median $5 per submission, unscreened | $30.08 over 13 campaigns ($1.38 to $73.68) | Passes as written, but does not answer the question. Views per post match the screened group, so these are not small pages. Where the clipper makes the clip: $11.89 over 3, and WWE $1.38 |
+| E5 | Median 7 days to 80% spent | 3 days to fully spent, 16 campaigns | Fails. If the log agrees, kill criterion 3 closes model B on this alone |
+| E6 | 20 distinct buyers | 37; 20 without full-time and staff jobs; 14 at $15 a clip | Passes as written, with no margin once jobs are removed |
+
+WWE is therefore not typical of campaigns without stated screening. It is the lowest of the three where the clipper does the clipping. From here the log should also record views per post, who cuts the clips, and whether a buyer wants an employee.
+
 **What these cannot settle:** real reach on a new page, and whether a buyer pays. Both need a live pilot, which waits for the operator's yes.
 
 ## 9. Go or no-go

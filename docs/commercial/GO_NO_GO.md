@@ -8,7 +8,7 @@ Decided 2026-12-23 from the research in this folder, a simulation with sourced i
 |---|---|
 | Clip popular streamers onto our own accounts and earn ad money | **NO-GO.** No major Western streamer we checked licenses it, and platforms pay $0 for it even with permission |
 | Automated factory for paid campaigns | **NO-GO as a business.** Middle case about $170 received in 180 days at 10 clips a day. One capped pilot later, only if the free tests in `CRITIC_REVIEW.md` section 8 pass |
-| Flat-fee clipping service for creators and businesses | **TEST NEXT.** The best paid route. Its open question is whether buyers exist at $15 a clip |
+| Flat-fee clipping service for creators and businesses | **TEST NEXT.** The best paid route. A one-day read on 2026-12-24 found 14 buyers at $15 or more a clip, 20 when part-time monthly work is added. The open question is now whether a stranger wins against about 60 bids |
 | Clip engine on owned, public-domain and openly licensed footage | **GO.** No rights problem, no reused-content problem, feeds the existing original channel |
 | Selling the software | **NO-GO as a product, GO as open source** |
 
@@ -38,7 +38,7 @@ One million views pays a new account $0 from every platform, and about $200 to $
 
 **7. Can campaign pay and ad revenue be combined?** On YouTube only, for a channel already in the Partner Program whose video also passes the originality test. Not on TikTok, by secondary sources. Assume no.
 
-**8. Strongest risk-adjusted model?** The flat-fee service, narrowly: clean rights, a paying customer, no platform dependence, limited by human hours. Its lead rests on thin sales evidence.
+**8. Strongest risk-adjusted model?** The flat-fee service, narrowly: clean rights, a paying customer, no platform dependence, limited by human hours. Its lead rests on thin sales evidence: buyers advertise at the price, but 17 of the 37 found want an employee (`docs/research/demand_evidence.md`).
 
 **9. More profitable than the existing original-content factory?** Neither earns in 180 days in the middle case. Campaigns have a small chance of earlier cash. Original content keeps an owned library and a long-form route at roughly $3 per 1,000 views. Moving hours from original content to campaigns costs little cash and builds nothing owned.
 
@@ -48,10 +48,12 @@ One million views pays a new account $0 from every platform, and about $200 to $
 
 Two campaigns on one marketplace, read the same day. One asked clippers to cut their own clips and paid about **$1.37 per post**. The other handed out finished clips, accepted only established niche pages, and paid **$42.78 per post**. Different brands and rates, so not a controlled test, but it matches the rest: the money goes to audience and trust. Editing is the abundant part.
 
+**One-day snapshot, 2026-12-24, 26 campaigns, not the four-week log.** Campaigns that state no page screening paid a median of $30.08 per submission, screened ones $57.22. The first figure does not show that small pages earn it: views per post are the same in both groups, at about 30,000. The three campaigns where the clipper must make the clip paid $1.38, $11.89 and $16.13. Spent budgets lasted a median of 3 days. The verdict on campaigns stands. `docs/research/demand_evidence.md`
+
 ## What would change this verdict
 
 The tests, dates and stop rules are in `CRITIC_REVIEW.md` sections 8 and 11. The first four need no money, accounts or posts.
 
 ## What is least certain
 
-Rejection rates are published by one marketplace only. Most campaign briefs are hidden until sign-up. No data exists on buyers for a new solo service. Policy quotes were read through a page-reading tool, some from stored copies: re-read the live page before relying on one.
+Rejection rates are published by one marketplace only. Most campaign briefs are hidden until sign-up. Public posts show buyers for a small service, but no post shows that a new solo seller was hired. Policy quotes were read through a page-reading tool, some from stored copies: re-read the live page before relying on one.
