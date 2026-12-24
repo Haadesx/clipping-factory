@@ -3,10 +3,13 @@ import json
 import pytest
 from build import ana, cand, face, say, src, tr, used
 
-from clipfactory.core.models import EditPlan
+from clipfactory.core.models import Box, EditPlan
 from clipfactory.editing import PlanError, build_plan, check, load_profile, load_style, names, validate
+from clipfactory.editing.captions import anchor_at, place
+from clipfactory.editing.framing import faces_on_screen
+from clipfactory.editing.plan import _inked, label_size
 from clipfactory.editing.styles import root
-from clipfactory.editing.timeline import output_fps, rational_fps
+from clipfactory.editing.timeline import Timeline, output_fps, rational_fps
 
 TEXT = "The pump squeezes the gas until it reaches 80 degrees. Nothing else in the kitchen gets that hot on its own today."
 
@@ -49,14 +52,7 @@ def test_one_file_gets_the_label_of_its_use():
 
 def test_every_page_knows_its_place():
     p = make()
-    assert all(0 < c.y < 1 and c.align == "bottom" for c in p.captions)
-
-
-def test_hook_and_disclosure_do_not_collide():
-    p = make(use=used(disclosure="Ad"))
-    h = next(o for o in p.overlays if o.style.get("role") == "hook").box
-    d = next(o for o in p.overlays if o.kind == "disclosure").box
-    assert h.y * 1920 - 50 >= (d.y + d.h) * 1920
+    assert all(0 < c.y < 1 and c.align in ("top", "middle", "bottom") for c in p.captions)
 
 
 def test_cards_show_the_number_with_its_unit():
@@ -64,14 +60,36 @@ def test_cards_show_the_number_with_its_unit():
     assert "80 degrees" in cards
 
 
+def apart(a: Box, b: Box) -> bool:
+    return a.x + a.w <= b.x + 1e-6 or b.x + b.w <= a.x + 1e-6 or a.y + a.h <= b.y + 1e-6 or b.y + b.h <= a.y + 1e-6
+
+
 @pytest.mark.parametrize("style", names("styles"))
-@pytest.mark.parametrize("profile", ["shorts", "square", "longform"])
-def test_the_ad_label_is_never_covered(style, profile):
+@pytest.mark.parametrize("profile", ["shorts", "square", "longform", "tiktok"])
+def test_the_ad_label_has_clear_space_of_its_own(style, profile):
+    """Off every title, card, caption and head for the whole clip, inside the safe area, and never moving."""
     p = make(style, profile, text="It starts slowly and quietly enough at first. " + TEXT, use=used(disclosure="Ad"))
-    d = next(o for o in p.overlays if o.kind == "disclosure").box
+    st, pr, an, tl = load_style(style, load_profile(profile).aspect), load_profile(profile), ana(tracks=[face(0, 0.45)]), Timeline(p.cuts, p.fps)
+    (d,) = [o for o in p.overlays if o.kind == "disclosure"]
+    assert (d.out_start, d.out_end) == (0, pytest.approx(p.out_duration))
+    b = d.box
+    assert b.y * pr.height >= pr.safe.top - 1 and (b.y + b.h) * pr.height <= pr.height - pr.safe.bottom + 1
+    assert b.x * pr.width >= pr.safe.left - 1 and (b.x + b.w) * pr.width <= pr.width - pr.safe.right + 1
     for o in p.overlays:
-        if o.kind == "text":
-            assert o.box.y >= d.y + d.h - 1e-6, o
+        assert o.kind != "text" or apart(b, _inked(o, st, pr)), o
+    for g in p.captions:
+        q = place(g, st, pr, anchor_at(p, st, g))
+        assert apart(b, Box(x=q.x0 / pr.width, y=q.y0 / pr.height, w=(q.x1 - q.x0) / pr.width, h=(q.y1 - q.y0) / pr.height)), g
+    for f in faces_on_screen(p.layouts, an, tl, 0.0, tl.duration):
+        assert apart(b, Box(x=max(0, f.x), y=max(0, f.y - 0.1 * f.h), w=f.w, h=min(1.1 * f.h, 1 - max(0, f.y - 0.1 * f.h))))
+
+
+def test_the_ad_label_is_big_enough_to_read():
+    for profile in names("profiles"):
+        pr = load_profile(profile)
+        for style in names("styles"):
+            _, h = label_size("Ad", load_style(style, pr.aspect), pr)
+            assert h / min(pr.width, pr.height) >= 0.04, (style, profile)
 
 
 def broken(edit) -> set[str]:
@@ -157,8 +175,8 @@ def test_style_colours_are_readable(name):
     """WCAG 2.2 SC 1.4.3: 4.5:1 for text, 3:1 for large text. Every text colour against what it sits on."""
     s = load_style(name)
     pal = s.palette
-    ground = pal["paper"] if s.captions.mode == "karaoke" else pal["ink"]
-    ink = pal["ink"] if s.captions.mode == "karaoke" else pal["text"]
+    ground = pal["paper"] if s.captions.mode == "marker" else pal["ink"]
+    ink = pal["ink"] if s.captions.mode == "marker" else pal["text"]
     assert _contrast(ink, ground) >= 7
     assert _contrast(pal["accent"], ground) >= 3.5 and _contrast(pal["accent2"], ground) >= 3.5
 

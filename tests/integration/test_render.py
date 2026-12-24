@@ -18,6 +18,8 @@ from build import ana, cand, face, say, tr, used  # noqa: E402
 
 from clipfactory.core.models import Box, CropKey, Cut, EditPlan, LayoutSpan, Overlay, Panel, Source  # noqa: E402
 from clipfactory.editing import PlanError, ass, build_plan, fonts, load_profile, load_style, names  # noqa: E402
+from clipfactory.editing.compose import Composer, split_planes  # noqa: E402
+from clipfactory.editing.framing import crop_at  # noqa: E402
 from clipfactory.editing.sheet import contact_sheet  # noqa: E402
 from clipfactory.editing.timeline import Timeline  # noqa: E402
 from clipfactory.media import encoders  # noqa: E402
@@ -304,3 +306,61 @@ def test_nvenc_on_the_rig(tmp_path, enc):
     src = make_source(tmp_path / "s.mkv", Fraction(30), 4, [1.0])
     r = R.render(wide_plan(src, [(0, 90)]), src, tmp_path / "o", {"encoder": enc, "hwaccel": "cuda"})
     assert r.encoder == enc and numbers(frames(r.path)) == list(range(90))
+
+
+@pytest.mark.parametrize("push,seconds", [(1.03, 5), (1.05, 5), (1.12, 4)])
+def test_a_slow_push_is_smooth_below_a_quarter_pixel_and_never_steps_back(push, seconds):
+    """Soft dots, located to a hundredth of a pixel in the composed frames, before the encoder adds noise of its own."""
+    w, h, W, H, n = 1920, 1080, 1080, 1920, seconds * 30
+    a = Box(x=0.35, y=0, w=0.31640625, h=1)
+    b = Box(x=a.x + (a.w - a.w / push) / 2, y=(1 - 1 / push) * 0.36, w=a.w / push, h=1 / push)
+    keys = [CropKey(out_t=0, box=a, ease="linear"), CropKey(out_t=seconds, box=b, ease="hold")]
+    src = Source(id="s", path="x", title="", creator_id="c", acquisition_method="self_made", sha256="0" * 64, duration_s=seconds, width=w, height=h, fps=30)
+    p = EditPlan(id="p", candidate_id="c", source_id="s", style="podcast_clean", profile="shorts", out_width=W, out_height=H, fps=30, cuts=[Cut(start=0, end=seconds)],
+                 layouts=[LayoutSpan(out_start=0, out_end=seconds, layout="single", panels=[Panel(dest=Box(x=0, y=0, w=1, h=1), keys=keys)])])
+    at = [(x, y) for x in (780.3, 960.0, 1130.7) for y in (200.4, 540.0, 880.9)]
+    yy, xx = np.mgrid[0:h, 0:w]
+    im = np.full((h, w), 60.0)
+    for x, y in at:
+        im += 150 * np.exp(-((xx - x) ** 2 + (yy - y) ** 2) / (2 * 4.0 ** 2))
+    planes = split_planes(np.concatenate([np.round(im).astype(np.uint8).ravel(), np.full(w * h // 2, 128, np.uint8)]).tobytes(), w, h)
+    comp, got, want, r = Composer(p, src, load_style("podcast_clean")), [], [], 24
+    g = np.arange(-r, r + 1)
+    for f in range(n):
+        y8, box = comp.frame(f, planes)[0], crop_at(keys, f / 30)
+        for x, y in at:
+            ex, ey = (x + 0.5 - box.x * w) / (box.w * w) * W - 0.5, (y + 0.5 - box.y * h) / (box.h * h) * H - 0.5
+            i, j = round(ex), round(ey)
+            c = np.clip(y8[j - r:j + r + 1, i - r:i + r + 1].astype(float) - 68, 0, None)
+            got.append((i + (c.sum(0) * g).sum() / c.sum(), j + (c.sum(1) * g).sum() / c.sum()))
+            want.append((ex, ey))
+    got, want = (np.array(k).reshape(n, len(at), 2) for k in (got, want))
+    e = got - want
+    e -= e.mean(0)
+    step, true = np.diff(got, axis=0), np.diff(want, axis=0)
+    print("worst error px", np.abs(e).max())
+    assert np.abs(e).max() < 0.25
+    assert not ((np.sign(step) != np.sign(true)) & (np.abs(step) > 0.01) & (np.abs(true) > 0.01)).any()
+
+
+def test_a_line_replayed_in_front_is_shown_from_its_own_frames(tmp_path):
+    """The cold open is the one cut that is out of source order. Picture and sound both come from there."""
+    beeps = [1.0, 7.0]
+    src = make_source(tmp_path / "s.mkv", Fraction(30), 9, beeps)
+    p = wide_plan(src, [(195, 240), (20, 80)])
+    p.cuts[0].reason = "cold_open"
+    r = R.render(p, src, tmp_path / "o", FAST)
+    assert numbers(frames(r.path)) == [*range(195, 240), *range(20, 80)]
+    assert np.allclose(onsets(sound(r.path)), [0.5, 1.5 + 1 / 3], atol=0.005)
+    p.cuts[0].reason = None
+    with pytest.raises(PlanError, match="cut_overlap"):
+        R.render(p, src, tmp_path / "o", FAST)
+
+
+def test_a_panel_that_leaves_room_is_carried_on_without_a_hard_edge(tmp_path):
+    src = make_source(tmp_path / "s.mkv", Fraction(30), 2, [])
+    p = wide_plan(src, [(0, 6)], [CropKey(out_t=0, box=Box(x=0.35, y=0.2, w=0.3, h=0.3 * 16 / 9 / 1.125), ease="hold")])      # the plain grey part
+    p.out_width, p.out_height, p.profile = 1080, 1920, "shorts"
+    p.layouts[0].panels[0].dest = Box(x=0, y=0.25, w=1, h=0.5)
+    fr = frames(R.render(p, src, tmp_path / "o", FAST).path, 270, 480)[3].astype(int)
+    assert np.abs(np.diff(fr[:, 135])).max() <= 24 and fr[118, 135] > 60 and fr[2, 135] < fr[240, 135]

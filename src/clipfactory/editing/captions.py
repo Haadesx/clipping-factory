@@ -118,7 +118,7 @@ def break_lines(words: Sequence[CaptionWord], bond: Sequence[bool], style: Style
         if cost >= INF:
             continue
         if cut < n and flat:
-            cost += 4.0
+            cost += 9.0
         if cut < n and not forced:
             at = seams[cut - 1] if seams else seam([_as_word(w) for w in words], cut - 1)
             cost += 0.4 + (30 if bond[cut - 1] else 0) + at * 0.7

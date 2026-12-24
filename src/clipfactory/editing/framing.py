@@ -42,7 +42,7 @@ WINDOW_TRIM = 0.006           # a webcam window is found to within a pixel of 32
 STEP_S = 0.1
 WEBCAM_SLACK = 1.8            # a webcam is small in the source: a soft face beats showing the desktop around it
 GAME_BUSY = 0.5               # a screen that moves in more than half of the looks is a game, whatever it was called
-CAM_PAD = 0.02                # clear of the webcam's border and of the line beside it
+CAM_PAD = 0.026               # clear of the webcam's border and of the line beside it
 
 
 @dataclass

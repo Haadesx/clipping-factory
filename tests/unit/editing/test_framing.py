@@ -1,8 +1,9 @@
 import pytest
 from build import ana, cand, face, say, seen, src, tr
 
-from clipfactory.core.models import Cut
+from clipfactory.core.models import Box, Cut
 from clipfactory.editing import build_plan, validate
+from clipfactory.editing.activity import Activity, Event, below_cut_lines
 from clipfactory.editing.captions import anchor_at, place
 from clipfactory.editing.framing import box_at, face_cover, faces_on_screen, shots
 from clipfactory.editing.styles import load_profile, load_style
@@ -100,10 +101,11 @@ def test_facecam_stack_does_not_show_the_camera_twice():
 
 def test_screen_share_keeps_the_whole_width():
     cam = face(0, 0.9, y=0.05, w=0.05, h=0.12)
-    p = plan(say(LONG), ana(tracks=[cam]), style="classroom_cards")
+    p = plan(say(LONG), seen("screen_share", (0.86, 0.02, 0.13, 0.22), tracks=[cam]), style="classroom_cards")
     s = p.layouts[0]
-    assert s.layout == "stack_content"
-    assert s.panels[1].keys[0].box.w > 0.97
+    assert s.layout == "stack_screen"
+    screen = next(q for q in s.panels if q.role == "content")
+    assert screen.keys[0].box.w > 0.97 and screen.dest.w > 0.85
 
 
 def test_no_face_goes_letterbox():
@@ -206,7 +208,7 @@ def test_the_slide_is_shown_without_the_webcam_beside_it():
 
 def test_a_photo_on_the_slide_is_not_a_second_speaker():
     p = plan(say(LONG), seen("screen_share", INSET, SLIDE, tracks=[face(1, 0.17, y=0.37, w=0.05, h=0.11), face(0, 0.84, y=0.45, w=0.07, h=0.16)]), style="gaming_stack")
-    assert p.layouts[0].layout == "stack_content" and p.layouts[0].panels[0].track_id == 0
+    assert p.layouts[0].layout == "stack_screen" and p.layouts[0].panels[0].track_id == 0
 
 
 def test_a_small_face_in_a_corner_is_a_facecam_only_when_the_shot_is_not_known_to_be_something_else():
@@ -227,3 +229,91 @@ def test_turns_from_the_analysis_name_the_speakers_of_a_plain_transcript():
     p = plan(w + x, ana(tracks=[face(0, 0.15, speaker="A"), face(1, 0.75, speaker="B")], turns=turns))
     assert [s.panels[0].track_id for s in p.layouts] == [0, 1] and [s.panels[0].role for s in p.layouts] == ["speaker"] * 2
     assert p.layouts[1].panels[0].keys[0].cause == "speaker"
+
+
+# ---------------------------------------------------------------- what a picture editor would insist on
+
+@pytest.mark.parametrize("style", ["podcast_clean", "kinetic_bold", "documentary_subtle", "gaming_stack"])
+@pytest.mark.parametrize("y,h", [(0.1, 0.45), (0.2, 0.3), (0.3, 0.2)])
+def test_a_single_is_no_closer_than_a_head_and_shoulders(style, y, h):
+    """House rule: the face (brow to chin, as the tracker sees it) stays under 38 % of the frame with room above the hair."""
+    an = ana(tracks=[face(0, 0.45, y=y, h=h, w=h * 0.42)])
+    p = plan(say(LONG), an, style=style)
+    tl = Timeline(p.cuts, p.fps)
+    for t in (0.5, 3.0, 5.5):
+        for f in faces_on_screen(p.layouts, an, tl, t, t + 0.1):
+            assert f.h < 0.38 and f.y > 0.12 and 0.2 < f.y + 0.42 * f.h < 0.5, (t, f)
+
+
+def test_under_the_title_the_picture_is_looser_and_the_change_back_is_a_cut():
+    an = ana(tracks=[face(0, 0.45)])
+    p = plan(say(LONG), an, hook="A title of our own")
+    title = next(o for o in p.overlays if o.style.get("role") == "hook")
+    tl = Timeline(p.cuts, p.fps)
+    under, after = (faces_on_screen(p.layouts, an, tl, t, t + 0.05)[0] for t in (title.out_end - 0.2, title.out_end + 0.1))
+    assert under.h < after.h * 0.95 and title.box.y + title.box.h < under.y + 0.3 * under.h
+    assert any(abs(s.out_start - title.out_end) < 1e-6 for s in p.layouts) and all(k.ease == "hold" for k in p.layouts[0].panels[0].keys)
+
+
+def test_a_switch_lands_two_to_four_frames_before_the_voice():
+    for style in ("podcast_clean", "kinetic_bold", "documentary_subtle"):
+        p, x = two(style)
+        lead = round((Timeline(p.cuts, p.fps).to_out(x[0].start) - next(s.out_start for s in p.layouts if s.panels[0].track_id == 1)) * p.fps)
+        assert 2 <= lead <= 4, (style, lead)
+
+
+def test_the_listener_is_shown_while_the_room_laughs():
+    a = say("This is the first of us telling a story for a good long time and it ends like this.", speaker="A")
+    b = say("Well, I never would have done that.", start=a[-1].end + 2.4, speaker="B")
+    an = ana(tracks=[face(0, 0.15, speaker="A"), face(1, 0.75, speaker="B")], silences=[(50.0, 51.0)])   # silence was measured, and this gap is not silent
+    p = plan(a + b, an)
+    t = Timeline(p.cuts, p.fps).to_out(a[-1].end + 0.9)
+    shown = next(s for s in p.layouts if s.out_start <= t < s.out_end)
+    assert t is not None and shown.panels[0].track_id == 1
+
+
+def test_the_game_panel_keeps_the_width_and_never_shows_the_webcam():
+    cam = (0.0125, 0.7074, 0.2708, 0.2704)
+    p = plan(say(LONG), seen("gameplay_facecam", cam, tracks=[face(0, 0.05, y=0.75, w=0.06, h=0.14)]), style="gaming_stack")
+    top, game = p.layouts[0].panels
+    k = game.keys[0].box
+    assert k.w > 0.68 and k.y < 0.02 and k.h > 0.6                 # the score along the top edge is in
+    assert k.x >= cam[0] + cam[2] or k.y + k.h <= cam[1]
+    assert 1 - game.dest.y - game.dest.h < load_profile("shorts").safe.bottom / 1920      # only the platform's own buttons sit under it
+    assert game.dest.w == 1 and abs(top.dest.h + game.dest.h - 0.92) < 0.03
+
+
+def test_a_shared_screen_goes_in_on_the_line_that_is_new_and_cuts_no_line(monkeypatch):
+    rows = tuple(0.5 if i % 20 < 8 else 0.0 for i in range(360))
+    act = Activity(events=[Event(4.0, Box(x=0.05, y=0.62, w=0.35, h=0.03), False, rows)], busy=0.05, ink=Box(x=0.05, y=0.05, w=0.5, h=0.8), rows=rows)
+    monkeypatch.setattr("clipfactory.editing.framing.scan", lambda *a, **k: act)
+    p = plan(say(LONG), seen("screen_share", INSET, SLIDE, tracks=[face(0, 0.84, y=0.45, w=0.07, h=0.16)]), style="podcast_clean")
+    keys = next(q for q in p.layouts[0].panels if q.role == "content").keys
+    first, last = keys[0].box, keys[-1].box
+    assert last.w < first.w * 0.9 and last.x <= 0.05 and last.x + last.w >= 0.4 and last.y <= 0.62 and last.y + last.h >= 0.65
+    assert [k.ease for k in keys] == ["hold", "smooth", "hold"]
+    assert rows[min(359, round(last.y * 360))] == 0 or rows[round(last.y * 360) - 1] == 0
+    act.events[:] = [Event(4.0, Box(x=0.0, y=0.0, w=0.7, h=0.8), True, rows)]      # a new slide is shown whole
+    p = plan(say(LONG), seen("screen_share", INSET, SLIDE, tracks=[face(0, 0.84, y=0.45, w=0.07, h=0.16)]), style="podcast_clean")
+    assert len(next(q for q in p.layouts[0].panels if q.role == "content").keys) == 1
+
+
+def test_the_top_edge_never_runs_through_a_line_of_text():
+    rows = tuple(0.5 if 10 <= i < 20 or 30 <= i < 40 else 0.0 for i in range(100))
+    assert below_cut_lines(rows, 0.15, 2.0) == 0.20 and below_cut_lines(rows, 0.25, 2.0) == 0.25
+    assert below_cut_lines(tuple(0.9 if i < 25 else 0.3 if i % 10 < 5 else 0.0 for i in range(100)), 0.0, 0.8) == 0.25
+
+
+def test_speaker_changes_make_no_page_that_stays_at_the_old_height():
+    ws, t = [], 0.5
+    for i, s in enumerate(["This is a good long turn for the first of us to have.", "Did you see it?", "No I did not.", "It was right there.", "I was not looking.", "That is not fair."]):
+        got = say(s, start=t, speaker="AB"[i % 2])
+        ws += got
+        t = got[-1].end + 0.15
+    p = plan(ws, ana(tracks=[face(0, 0.15, speaker="A"), face(1, 0.75, speaker="B")]))
+    st = load_style("podcast_clean")
+    at = lambda s: st.captions.anchor_y.get(s.layout, st.captions.anchor_y["single"])  # noqa: E731
+    jumps = [b.out_start for a, b in zip(p.layouts, p.layouts[1:], strict=False) if abs(at(a) - at(b)) > 0.012]
+    assert jumps and {s.layout for s in p.layouts} >= {"single", "split2"}
+    for j in jumps:
+        assert not any(g.out_start < j - 1e-6 and g.out_end > j + 1.5 / p.fps for g in p.captions), j
