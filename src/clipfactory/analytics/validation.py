@@ -28,6 +28,7 @@ import numpy as np
 from .stats import median_until, wilson
 
 CLIPS, PASS_AS_IS, STOP_AS_IS = 100, 73, 62
+BASELINE = 30                                            # clips for comparison beside them; the plan of day 5 to 9
 MINUTES_MEDIAN, MINUTES_P90, MINUTES_STOP = 10.0, 20.0, 15.0
 USD_PER_SUBMISSION, DAYS_TO_80, BUYERS = 5.0, 7.0, 20
 USD_PER_CLIP, USD_PER_MONTH = 15.0, 300.0

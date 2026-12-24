@@ -10,6 +10,7 @@ import hmac
 import json
 import logging
 import mimetypes
+import tempfile
 import threading
 import time
 from collections.abc import AsyncIterator, Callable, Mapping
@@ -17,10 +18,10 @@ from pathlib import Path
 from typing import Annotated, Any, Literal
 from urllib.parse import urlsplit
 
-from fastapi import Depends, FastAPI, Request
+from fastapi import Depends, FastAPI, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, Response, StreamingResponse
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
@@ -42,6 +43,7 @@ log = logging.getLogger(__name__)
 PAGES = Path(__file__).resolve().parents[1] / "dashboard"
 FONTS = {"text-500": "bevietnampro/BeVietnamPro-Medium.ttf", "text-600": "bevietnampro/BeVietnamPro-SemiBold.ttf", "slate-700": "barlowcondensed/BarlowCondensed-Bold.ttf"}
 BODY_LIMIT = 64 * 1024
+TABLE_LIMIT = 3 * 1024 * 1024                            # a table with view counts, and nothing else, may be bigger
 MAX_STREAMS = 16
 PULSE_S = 5.0
 STATUS = {"not_found": 404, "usage": 400, "bad_config": 500, "needs_person": 403, "changed": 409}
@@ -92,8 +94,9 @@ class Wall:
             await PlainTextResponse("This name is not one this page answers to. See docs/DASHBOARD.md, allowed_hosts.", 421)(scope, receive, out)
             return
         size, bodyless = 0, scope["method"] in ("GET", "HEAD", "OPTIONS")
+        most = TABLE_LIMIT if scope["path"] == "/api/numbers" else BODY_LIMIT
         for k, v in scope["headers"]:
-            if k == b"content-length" and (not v.isdigit() or int(v) > (0 if bodyless else BODY_LIMIT)):
+            if k == b"content-length" and (not v.isdigit() or int(v) > (0 if bodyless else most)):
                 await PlainTextResponse("Too big.", 413)(scope, receive, out)
                 return
 
@@ -101,7 +104,7 @@ class Wall:
             nonlocal size
             message = await receive()
             size += len(message.get("body", b""))
-            return {"type": "http.disconnect"} if size > BODY_LIMIT else message
+            return {"type": "http.disconnect"} if size > most else message
 
         try:
             await self.app(scope, bounded, out)
@@ -157,7 +160,7 @@ class One(Body):
 class Decide(Body):
     outcome: Literal["approve", "reject", "revoke"]
     render_sha256: Sha                                   # what was on the screen; without it nobody can know what was approved
-    reasons: list[Reason] = Field(default_factory=list, max_length=7)
+    reasons: list[Reason] = Field(default_factory=list, max_length=8)
     note: str | None = None
     seconds: float | None = Field(default=None, ge=0, le=86400)
 
@@ -170,6 +173,52 @@ class Revise(Body):
     hook: str | None = None
     title: str | None = None
     seed: int | None = None
+    crop_side: Literal["left", "right"] | None = None
+    reasons: list[Reason] = Field(default_factory=list, max_length=8)
+    note: str | None = None
+    seconds: float | None = Field(default=None, ge=0, le=86400)
+
+
+class OnePlatform(Body):
+    platform: Id | None = None
+
+
+class Text(Body):
+    platform: Id
+    text_hash: Annotated[str, Field(min_length=8, max_length=128)]   # the words that were on the screen
+
+
+class Posted(Body):
+    platform: Id
+    url: str = Field(min_length=8)
+    account: str = Field(default="", max_length=100)
+    posted_at: AwareDatetime | None = None
+    privacy: Literal["private", "unlisted", "public"] | None = None
+
+
+class Numbers(Body):
+    text: str = Field(min_length=1, max_length=TABLE_LIMIT)
+    format: dict[str, str | None] = Field(max_length=30)
+    captured_at: AwareDatetime | None = None
+
+
+class Received(Body):
+    amount: str = Field(min_length=1, max_length=20)
+    evidence: str = Field(min_length=3, max_length=300)
+    source: str = Field(min_length=1, max_length=100)
+    clip_id: Id | None = None
+    campaign_id: Id | None = None
+    on: AwareDatetime | None = None
+    note: str | None = None
+
+
+class Prefer(Body):
+    winner: Id
+    loser: Id
+
+
+class Nothing(Body):
+    pass
 
 
 class Kind(Body):
@@ -358,7 +407,9 @@ def create_app(cfg: Config, *, factory: Factory | None = None) -> FastAPI:
     @app.post("/api/add")
     def add(body: Add, me: Verb) -> JSONResponse:
         if me.role == "agent" and not allowed_folder(body.path):
-            return act(me, "add", None, lambda: refuse("file", "the agent may only add files from the hand-over folders", "Put the file there, or name the folder under stages.api.agent_folders in the config."))
+            no = refuse("file", "the agent may only add files from the hand-over folders", "Put the file there, or name the folder under stages.api.agent_folders in the config.")
+            f.note_refused(body.path, no["blocked_by"])   # without what was asked for, so that nobody can bring it in by "try again"
+            return act(me, "add", None, lambda: no, file=Path(body.path).name)
         return act(me, "add", body.grant_id, lambda: f.add(body.path, **body.model_dump(exclude={"path"})), file=Path(body.path).name)
 
     @app.post("/api/run")
@@ -374,12 +425,12 @@ def create_app(cfg: Config, *, factory: Factory | None = None) -> FastAPI:
     def decide(clip_id: str, body: Decide, me: Person) -> JSONResponse:
         if body.outcome == "reject" and not body.reasons:
             return answer(refuse("reason", "a rejection needs a reason, because the reasons are what the factory learns from", "Choose at least one.", state="usage"))
-        return act(me, body.outcome, clip_id, lambda: f.decide(clip_id, body.outcome, credential=me.credential, reasons=[r.value for r in body.reasons], note=body.note, render_sha256=body.render_sha256),
+        return act(me, body.outcome, clip_id, lambda: f.decide(clip_id, body.outcome, credential=me.credential, reasons=[r.value for r in body.reasons], note=body.note, render_sha256=body.render_sha256, seconds=body.seconds),
                    render=body.render_sha256, reasons=[r.value for r in body.reasons], seconds=body.seconds)
 
     @app.post("/api/clips/{clip_id}/revise")
     def revise(clip_id: str, body: Revise, me: Person) -> JSONResponse:
-        changes = body.model_dump(exclude_none=True, exclude={"trim"})
+        changes = body.model_dump(exclude_none=True, exclude={"trim", "reasons", "note", "seconds"})
 
         def go() -> dict[str, Any]:
             if body.trim is not None:
@@ -390,9 +441,63 @@ def create_app(cfg: Config, *, factory: Factory | None = None) -> FastAPI:
                     changes["start"], changes["end"] = trimmed(f.store, clip, body.trim)
                 except (ReviewError, ConflictError) as e:
                     return refuse("trim", str(e), "Take off less, or reject the clip and say that the moment is wrong.", state="usage")
-            return f.revise(clip_id, changes)
+            return f.revise(clip_id, changes, credential=me.credential, reasons=[x.value for x in body.reasons], note=body.note, seconds=body.seconds)
 
         return act(me, "revise", clip_id, go, changes=body.model_dump(mode="json", exclude_none=True))
+
+    @app.post("/api/dismiss")
+    def dismiss(body: One, me: Person) -> JSONResponse:
+        return act(me, "dismiss", body.id, lambda: f.dismiss(body.id))
+
+    # -------------------------------------------------------------- after the approval: people only
+    @app.post("/api/clips/{clip_id}/export")
+    def export(clip_id: str, body: OnePlatform, me: Person) -> JSONResponse:
+        return act(me, "export", clip_id, lambda: f.export(clip_id, body.platform), platform=body.platform)
+
+    @app.post("/api/clips/{clip_id}/text")
+    def approve_text(clip_id: str, body: Text, me: Person) -> JSONResponse:
+        return act(me, "approve_text", clip_id, lambda: f.approve_text(clip_id, body.platform, credential=me.credential, text_hash=body.text_hash), platform=body.platform)
+
+    @app.post("/api/clips/{clip_id}/posted")
+    def posted(clip_id: str, body: Posted, me: Person) -> JSONResponse:
+        return act(me, "posted", clip_id, lambda: f.posted(clip_id, body.platform, body.url.strip(), credential=me.credential, account=body.account.strip(), posted_at=body.posted_at, privacy=body.privacy),
+                   platform=body.platform)
+
+    @app.post("/api/numbers")
+    def numbers(body: Numbers, me: Person) -> JSONResponse:
+        """View counts from a table. The file goes away again; what was read stays."""
+        def go() -> dict[str, Any]:
+            with tempfile.TemporaryDirectory(prefix="numbers-") as d:
+                path = Path(d) / "table.csv"
+                path.write_text(body.text, encoding="utf-8", newline="")
+                return f.import_metrics(path, {k: v for k, v in body.format.items() if v}, captured_at=body.captured_at)
+        reply = act(me, "numbers", None, go)
+        if reply.status_code == 409 and json.loads(reply.body)["state"] == "partly_imported":
+            reply.status_code = 200                      # some rows went in; which did not is in the answer
+        return reply
+
+    @app.post("/api/money/received")
+    def received(body: Received, me: Person) -> JSONResponse:
+        return act(me, "received", body.clip_id or body.campaign_id, lambda: f.received(body.amount.strip().removeprefix("$"), evidence=body.evidence.strip(), source=body.source.strip(), credential=me.credential,
+                                                                                    clip_id=body.clip_id, campaign_id=body.campaign_id, on=body.on, note=body.note), amount=body.amount, evidence=body.evidence)
+
+    @app.post("/api/prefer")
+    def prefer(body: Prefer, me: Person) -> JSONResponse:
+        blind = not {body.winner, body.loser} & views.answered(me.name)       # we know what this person has seen; the page need not say
+        return act(me, "prefer", body.winner, lambda: f.prefer(body.winner, body.loser, credential=me.credential, blind=blind), over=body.loser, blind=blind)
+
+    @app.post("/api/rating-pack")
+    def rating_pack(body: Nothing, me: Person) -> JSONResponse:
+        return act(me, "rating_pack", None, lambda: f.rating_pack(credential=me.credential))
+
+    @app.get("/api/rating-sheet.csv")
+    def rating_sheet(_: Looker) -> Response:
+        """Numbers and empty cells. Which clip is which stands in key.json, and that file is not given out."""
+        try:
+            text = (f.rating_folder / "rating_sheet.csv").read_text(encoding="utf-8")
+        except OSError:
+            raise HTTPException(404) from None
+        return Response(text, media_type="text/csv; charset=utf-8", headers={"content-disposition": 'attachment; filename="rating_sheet.csv"'})
 
     @app.post("/api/pause")
     def pause(body: Kind, me: Person) -> JSONResponse:
@@ -431,6 +536,15 @@ def create_app(cfg: Config, *, factory: Factory | None = None) -> FastAPI:
     def one_clip(clip_id: str, _: Looker) -> JSONResponse:
         found = views.clip(clip_id)
         return send(found) if found else send(refuse("clip", "there is no clip with this id", "Go back to the list.", state="not_found"), 404)
+
+    @app.get("/api/view/post/{clip_id}")
+    def one_post(clip_id: str, _: Looker) -> JSONResponse:
+        found = views.post(clip_id)
+        return send(found) if found else send(refuse("clip", "there is no clip with this id", "Go back to the list.", state="not_found"), 404)
+
+    @app.get("/api/view/compare")
+    def compare(me: Looker, skip: Annotated[str, Query(max_length=4000)] = "") -> JSONResponse:
+        return send(views.compare(me.name, skip.split(",") if skip else ()))
 
     @app.get("/api/view/{name}")
     def page(name: str, _: Looker) -> JSONResponse:

@@ -17,9 +17,10 @@ from pathlib import Path
 from typing import Any
 
 from clipfactory.analytics.metrics import latest
-from clipfactory.core import host
 from clipfactory.core.artifacts import ArtifactError
+from clipfactory.core.ids import content_hash
 from clipfactory.core.models import (
+    Approval,
     Campaign,
     Candidate,
     Check,
@@ -28,16 +29,20 @@ from clipfactory.core.models import (
     Creator,
     Job,
     LedgerEntry,
+    Preference,
+    PublishPackage,
     RightsGrant,
     Source,
     SourceUse,
 )
-from clipfactory.distribution import publications
+from clipfactory.distribution import package_hash, platform, publications
+from clipfactory.distribution import settings as posting
 from clipfactory.distribution.review import Reason
 from clipfactory.editing.styles import names, root
 from clipfactory.intelligence.evals import with_measured
 from clipfactory.orchestrator import resources
-from clipfactory.orchestrator.worker import run_dir
+from clipfactory.orchestrator import revise as edits
+from clipfactory.orchestrator.alive import note_of
 from clipfactory.qa.limits import fix_words, limit_source
 from clipfactory.service import Factory
 
@@ -74,16 +79,11 @@ def clean(value: Any, data_dir: Path) -> Any:
 
 
 def worker_signs(f: Factory) -> dict[str, Any]:
-    """The worker's own note, written every second. Read instead of trying its lock, which would keep a starting worker
-    out for a moment if we did it all the time."""
-    try:
-        seen = json.loads((run_dir(f.cfg) / "worker.json").read_text())
-        age = max(0.0, time.time() - seen["at"])
-    except (OSError, ValueError, KeyError):
+    """The worker's own note, written every second. For a page that is live, half a minute without one means nobody is there."""
+    seen = note_of(f.cfg)
+    if seen is None or seen["age_s"] > 30:
         return {"running": False, "doing": [], "waiting": None}
-    if age > 30 or not host.alive(seen.get('pid')):
-        return {"running": False, "doing": [], "waiting": None}
-    return {"running": True, "doing": seen["doing"], "waiting": seen.get("waiting"), "fix": seen.get("fix"), "age_s": round(age)}
+    return {"running": True, "doing": seen["doing"], "waiting": seen.get("waiting"), "fix": seen.get("fix"), "age_s": round(seen["age_s"])}
 
 
 class Kept:
@@ -151,11 +151,11 @@ class Views:
         d, out = seen["data"], []
         waiting = sum(v.get("queued", 0) for v in d["jobs"].values()) - len(d["blocked_jobs"])
         if waiting > 0 and not d["worker"]["running"]:
-            out.append({"kind": "worker", "title": f"Nothing is running, and {waiting} {'job waits' if waiting == 1 else 'jobs wait'}", "why": "The worker is not running, so nothing in the queue moves.",
+            out.append({"kind": "worker", "title": f"Nothing is running, and {waiting} {'thing waits' if waiting == 1 else 'things wait'}", "why": "The factory is switched off, so nothing moves.",
                         "fix": "Start it in a terminal on the factory's machine.", "act": {"do": "command", "line": "clipfactory worker"}, "level": "stop"})
         for a in d["alarms"]:
             if a["what"] == "worker":
-                out.append({"kind": "worker", "title": "The worker has gone quiet", "why": a["why"] + ".", "fix": "Look at the last log in the data folder under run/logs, then restart the worker.", "act": None, "level": "stop"})
+                out.append({"kind": "worker", "title": "The factory has gone quiet", "why": "It has not given a sign of life for more than two minutes.", "fix": "Stop it and start it again. The reason is in the newest file under run/logs in the data folder.", "act": None, "level": "stop"})
         groups: dict[tuple[str, str], dict[str, Any]] = {}
         for j in d["blocked_jobs"]:
             for b in j["blocked_by"]:
@@ -165,17 +165,28 @@ class Views:
             n = len(g["jobs"])
             step = self._step(g["block"], kind="blocked", level="stop")
             job = self.store.job(g["jobs"][0]["job_id"])
-            title = f"“{self._title(job)}” is blocked" if n == 1 and job else f"{n} jobs wait for one thing from you"
+            title = f"“{self._title(job)}” cannot go on" if n == 1 and job else f"{n} things wait for one answer from you"
             out.append(step | {"title": title, "jobs": [j["job_id"] for j in g["jobs"]]})
         for x in d["failed"]:
             job = self.store.job(x["job_id"])
             fix = "Try it again. What was finished stays finished."
             if str(x["why"]).startswith("no valid edit"):
                 fix = "Give the moment other edges, or leave it out. Trying again will not help."
-            out.append({"kind": "failed", "level": "stop", "title": f"“{self._title(job)}” failed after {x['tries']} {'try' if x['tries'] == 1 else 'tries'}" if job else "A job failed", "why": x["why"], "fix": fix,
+            out.append({"kind": "failed", "level": "stop", "title": f"“{self._title(job)}” failed after {x['tries']} {'try' if x['tries'] == 1 else 'tries'}" if job else "Something failed", "why": x["why"], "fix": fix,
                         "act": {"do": "retry", "id": x["clip_id"] or x["job_id"]}, "clip_id": x["clip_id"]})
         for q in d["quarantined"]:
-            out.append({"kind": "file", "level": "stop", "title": f"“{Path(q['file']).name}” cannot be used", "why": q["why"], "fix": q["fix"], "act": {"do": "retry", "id": q["id"]}})
+            out.append({"kind": "file", "level": "stop", "title": f"“{Path(q['file']).name}” cannot be used", "why": q["why"], "fix": q["fix"], "act": {"do": "retry", "id": q["id"], "dismiss": True}})
+        return out + self.refused()
+
+    def refused(self) -> list[dict[str, Any]]:
+        """Files that somebody wanted to add and could not, each with what was in the way."""
+        out = []
+        for a in self.f.status()["data"]["refused_adds"]:
+            first = a["blocked_by"][0]
+            act = self._step(first).get("act") if first.get("rule") else None
+            again = {"do": "retry", "id": a["id"], "dismiss": True} if a["can_retry"] else {"do": "dismiss", "id": a["id"]}
+            out.append({"kind": "refused", "level": "stop", "title": f"“{Path(a['file']).name}” was not added", "why": first["why"], "fix": "" if "clipfactory " in first["fix"] else first["fix"], "at": a["at"],
+                        "act": act or again, "also": again if act else None, "id": a["id"]})
         return out
 
     # -------------------------------------------------------------- now
@@ -223,15 +234,15 @@ class Views:
                 row |= {"why": "This kind of work is paused.", "group": "waiting"}
             elif first:
                 other = self.store.job(first["id"])
-                row |= {"why": f"Waits until “{self._title(other)}” is finished." if other else "Waits for another job.", "group": "waiting"}
+                row |= {"why": f"Waits until “{self._title(other)}” is finished." if other else "Waits for something else to finish.", "group": "waiting"}
             elif not signs["running"]:
-                row |= {"why": "The worker is not running.", "group": "waiting"}
+                row |= {"why": "The factory is switched off.", "group": "waiting"}
             elif job.run_after > now + 1:
                 row |= {"why": f"{(job.error or 'It did not finish').rstrip('.')}. Next try in {_span(job.run_after - now)}.", "group": "waiting"}
             elif signs.get("waiting"):
                 row |= {"why": f"{_cap(signs['waiting'])}. {signs.get('fix') or ''}".strip(), "group": "waiting"}
             else:
-                row |= {"why": "Waits for its turn. One heavy job runs at a time.", "group": "waiting"}
+                row |= {"why": "Waits for its turn. One big piece of work runs at a time.", "group": "waiting"}
             rows.append(row)
         over = [self._job(j, why=(j.error or None) if j.state != "done" else None) for r in
                 c.execute("SELECT id FROM jobs WHERE state IN ('done', 'dead', 'cancelled') ORDER BY updated_at DESC LIMIT 25") if (j := self.store.job(r["id"]))]
@@ -251,7 +262,7 @@ class Views:
         cand, source = self.store.get(Candidate, clip.candidate_id), self.store.get(Source, clip.source_id)
         quality = d.get("quality") or None
         jobs = [self._job(j) for j in self.f._jobs_of("clip_id", clip_id) if j.state in ("queued", "running")]
-        return self._card(d | self.f._verdict(clip)) | {
+        return self._card(d | self.f._verdict(clip)) | {"changes": self.changes(clip), "posts": d.get("posts", []),
             "checks": [self._check(Check.model_validate(c)) for c in quality["checks"]] if quality else [], "words": d.get("words"), "why_this_moment": d.get("why_this_moment"), "hook": cand.hook if cand else None, "summary": cand.summary if cand else None,
             "risks": cand.risk_flags if cand else [], "decision": d.get("decision"), "packages": d.get("packages", []), "versions": self.versions(clip), "jobs": jobs,
             "source_seconds": source.duration_s if source else None, "wants": self.store.get_setting(f"clip:{clip_id}", {}), "blocked": [self._step(b) for b in self.f.status(clip_id)["blocked_by"]]}
@@ -261,6 +272,15 @@ class Views:
         """The parts of a check that are for people."""
         detail = re.sub(r"\s*\[limit: [^\]]*\]$", "", c.detail or "") or None
         return {"name": c.name, "status": c.status, "hard": c.hard, "value": c.value, "limit": c.limit, "limit_from": limit_source(c), "detail": detail, "at": c.out_start, "until": c.out_end, "fix": fix_words(c)}
+
+    def changes(self, clip: Clip) -> list[dict[str, Any]]:
+        """Every edit of this clip that was judged or asked for, oldest first: who asked, what for, and what came of it."""
+        out = []
+        for r in edits.history(self.store, clip.id):
+            sha = r.get("render_sha256")
+            out.append({"at": r.get("at"), "by": r.get("by"), "changes": r.get("changes") or {}, "verdict": r.get("verdict"), "score": r.get("score"), "failed": r.get("failed") or [],
+                        "style": (r.get("wants") or {}).get("style"), "current": bool(sha) and sha == clip.render_sha256, "watch": f"/media/{sha}" if sha and self.there(sha) else None})
+        return out
 
     def versions(self, clip: Clip) -> list[dict[str, Any]]:
         """Every render of this clip in order. Older files may be gone: only the current one is protected from cleaning up."""
@@ -292,6 +312,79 @@ class Views:
                 looks.append({"id": name, "name": name})
         return {"ready": self.cards(_S.AWAITING_APPROVAL), "held": self.cards(_S.QA_FAILED), "styles": looks, "reasons": [r.value for r in Reason]}
 
+    # -------------------------------------------------------------- posting by hand
+    def post(self, clip_id: str) -> dict[str, Any] | None:
+        """All that a person needs to post one clip: the words, the files, the checklist, and what is still in the way."""
+        clip = self.store.get(Clip, clip_id)
+        if clip is None:
+            return None
+        refs, approval = self.f.artifacts.refs(clip.id), self.store.approval(clip.id)
+        posts = {p.platform: p for p in publications.everything(self.store, clip_id=clip_id) if p.state != "failed"}
+        kits = []
+        for p in self.store.list(PublishPackage, clip_id=clip_id):
+            spec = platform(p.platform, posting(self.f.cfg).platforms_dir)
+            kits.append(self._kit(clip, p, spec) | {"platform": p.platform, "name": spec.name, "post": self._post(posts[p.platform]) if p.platform in posts else None})
+        return self._card(self.f._clip_row(clip) | self.f._verdict(clip)) | {
+            "srt": f"/media/{refs['captions'].sha256}" if "captions" in refs else None, "kits": kits,
+            "other_posts": [self._post(p) for k, p in posts.items() if k not in {x["platform"] for x in kits}],
+            "approved_by": approval.actor.name if approval and approval.outcome == "approved" else None}
+
+    @staticmethod
+    def _post(p: Any) -> dict[str, Any]:
+        return {"platform": p.platform, "state": p.state, "url": web(p.url), "at": p.posted_at.timestamp() if p.posted_at else None, "by": p.recorded_by, "privacy": p.privacy}
+
+    def _kit(self, clip: Clip, p: PublishPackage, spec: Any) -> dict[str, Any]:
+        """The words as they are now, and the folder when it was made for exactly these words and this video."""
+        from clipfactory.distribution import post_text
+        from clipfactory.distribution.review import text_approved
+        approval = self.store.approval(clip.id)
+        name = f"{clip.id}-{(clip.render_sha256 or '')[:8]}/{p.platform}"
+        folder, facts, steps = self.f.cfg.paths.data_dir / "export" / name, {}, ""
+        try:
+            facts, steps = json.loads((folder / "post.json").read_text(encoding="utf-8")), (folder / "CHECKLIST.md").read_text(encoding="utf-8")
+        except (OSError, ValueError):
+            pass
+        fresh = facts.get("text_hash") == package_hash(p) and facts.get("render_sha256") == clip.render_sha256
+        good = approval is not None and approval.outcome == "approved" and approval.render_sha256 == clip.render_sha256
+        return {"title": None if spec.one_text else p.title, "text": post_text(p, spec), "text_hash": package_hash(p), "text_approved": bool(good and approval and text_approved(self.store, p, approval)),
+                "clip_approved": good, "folder": f"export/{name}" if fresh else None, "stale": bool(facts) and not fresh, "checklist": checklist(steps) if fresh else [], "missing": facts.get("missing_files", []) if fresh else [],
+                "paid": p.paid_label, "ad_label": p.disclosure, "privacy": p.privacy, "notes": p.notes}
+
+    # -------------------------------------------------------------- which of two
+    def rated(self, name: str) -> list[Preference]:
+        return [p for p in self.store.list(Preference, limit=100_000) if p.rater.name == name]
+
+    def answered(self, name: str) -> set[str]:
+        """Clips this person already said something about. About those the next answer is not a blind one."""
+        return {r[0] for r in self.store.conn.execute("SELECT DISTINCT clip_id FROM approvals WHERE approver=?", (name,))}
+
+    def compare(self, name: str, skip: Sequence[str] = ()) -> dict[str, Any]:
+        """Two clips side by side and nothing about how they were made. Clips of one recording first, since only the
+        moment and the edit differ there; then those seen least."""
+        done = {frozenset((p.winner, p.loser)) for p in self.rated(name)}
+        shown = (_S.AWAITING_APPROVAL, _S.APPROVED, _S.REJECTED, _S.PUBLISHED, _S.SUBMITTED, _S.QA_FAILED)
+        clips = [c for s in shown for c in self.store.list(Clip, state=s, limit=300) if c.render_sha256 and self.there(c.render_sha256)]
+        times = {c.id: sum(c.id in pair for pair in done) for c in clips}
+        pairs = [(a, b) for i, a in enumerate(clips) for b in clips[i + 1:] if frozenset((a.id, b.id)) not in done]
+        left = [x for x in pairs if pair_id(x[0].id, x[1].id) not in skip]
+        out: dict[str, Any] = {"answers": len(done), "left": len(left), "clips": len(clips), "pair": None, "test": self.rating_test()}
+        if left:
+            a, b = min(left, key=lambda x: (x[0].source_id != x[1].source_id, times[x[0].id] + times[x[1].id], pair_id(x[0].id, x[1].id)))
+            if int(pair_id(a.id, b.id)[:2], 16) % 2:     # the side says nothing about age or method, and stays the same on a refresh
+                a, b = b, a
+            seconds, still = {c.id: self.f._clip_row(c).get("seconds") for c in (a, b)}, {c.id: self.f.artifacts.refs(c.id).get("thumbnail") for c in (a, b)}
+            out |= {"pair": [{"clip_id": c.id, "watch": f"/media/{c.render_sha256}", "seconds": seconds[c.id],
+                              "thumbnail": f"/media/{still[c.id].sha256}" if still[c.id] else None} for c in (a, b)], "id": pair_id(a.id, b.id), "blind": not {a.id, b.id} & self.answered(name)}
+        return out
+
+    def rating_test(self) -> dict[str, Any]:
+        """The test with 100 clips: how far we are, or that the clips are dealt."""
+        from clipfactory.analytics.validation import BASELINE, CLIPS
+        dealt = (self.f.rating_folder / "rating_sheet.csv").is_file()
+        pool = {} if dealt else self.f.rating_pool()
+        return {"dealt": dealt, "folder": "validation/e1" if dealt else None, "have": len(pool.get("engine", [])), "need": CLIPS, "have_plain": len(pool.get("comparison", [])), "need_plain": BASELINE,
+                "recordings": len({i.source for i in pool.get("engine", [])})}
+
     # -------------------------------------------------------------- sources and rights
     def sources(self) -> dict[str, Any]:
         registry, today = self.f.gate.registry, self.f._today()
@@ -312,7 +405,8 @@ class Views:
                          "blocks": [self._step(b) for b in (study.blocked_by or make.blocked_by or post.blocked_by)], "soon": study.stale})
         grants = [self._grant(g, due) | {"owner": people[g.creator_id].name if g.creator_id in people else g.creator_id, "used": g.id in used} for g in registry.repo.list_grants()]
         grants.sort(key=lambda g: (not g["used"], g["confirmed"], g["permission"] not in CONFIRMABLE, g["owner"].lower()))
-        return {"sources": rows, "permissions": grants, "refused_files": [{"id": q["id"], "file": Path(q["file"]).name, "why": q["why"], "fix": q["fix"]} for q in self.f.status()["data"]["quarantined"]]}
+        return {"sources": rows, "permissions": grants, "refused": [
+            {"title": f"“{Path(q['file']).name}” cannot be used", "why": q["why"], "fix": q["fix"], "act": {"do": "retry", "id": q["id"], "dismiss": True}} for q in self.f.status()["data"]["quarantined"]] + self.refused()}
 
     @staticmethod
     def _grant(g: RightsGrant, due: set[str]) -> dict[str, Any]:
@@ -343,8 +437,9 @@ class Views:
         no = []
         for card in self.cards(_S.REJECTED, 100):
             last = self.store.approval(card["clip_id"])
-            no.append(card | {"note": last.note if last else None, "rejected_at": last.created_at if last else None})
-        return {"clips": rows, "rejected": no}
+            no.append(card | said_no(last) | { "rejected_by": last.actor.name if last else None, "rejected_at": last.created_at if last else None})
+        posted = sum(any(p["state"] == "posted" for p in r["posts"]) for r in rows)
+        return {"clips": rows, "rejected": no, "posted": posted}
 
     # -------------------------------------------------------------- money
     def money(self) -> dict[str, Any]:
@@ -352,7 +447,8 @@ class Views:
         entries = [LedgerEntry.model_validate_json(r[0]) for r in rows]
         by_source = {r["source"]: r["m"] for r in self.store.conn.execute("SELECT source, sum(amount_micros) m FROM ledger WHERE kind='cost' GROUP BY source ORDER BY m DESC")}
         count = {r["kind"]: r["n"] for r in self.store.conn.execute("SELECT kind, count(*) n FROM ledger GROUP BY kind")}
-        return {"micros": self.f.report("money")["data"]["micros"], "entries_per_kind": count, "costs": self.f.report("costs")["data"], "cost_by_source": by_source,
+        shown = [c for s in (_S.PUBLISHED, _S.SUBMITTED, _S.APPROVED) for c in self.cards(s, 100)]
+        return {"clips": [{"clip_id": c["clip_id"], "title": c["title"]} for c in shown], "micros": self.f.report("money")["data"]["micros"], "entries_per_kind": count, "costs": self.f.report("costs")["data"], "cost_by_source": by_source,
                 "entries": [{"kind": e.kind.value, "micros": e.amount_micros, "source": e.source, "at": e.occurred_at.timestamp(), "memo": e.memo, "clip_id": e.clip_id, "evidence": e.evidence} for e in entries if e.kind != "cost"],
                 "approved_clips": self.store.conn.execute("SELECT count(DISTINCT clip_id) FROM approvals WHERE outcome='approved'").fetchone()[0], "switch": self.f.cfg.operator.commercial_activation}
 
@@ -411,6 +507,36 @@ def to_vtt(srt: str) -> str:
     """The captions file in the form browsers read."""
     body = re.sub(r"(\d\d:\d\d:\d\d),(\d\d\d)", r"\1.\2", srt.replace("\r\n", "\n").lstrip("\ufeff"))
     return "WEBVTT\n\n" + body
+
+
+def said_no(last: Approval | None) -> dict[str, Any]:
+    """Why a clip was turned down. Answers from before the reasons had a place of their own kept them in the note."""
+    if last is None:
+        return {"why_not": [], "note": None}
+    parts, known = (last.note or "").split("; "), {r.value for r in Reason}
+    if last.reasons or not any(p in known for p in parts):
+        return {"why_not": last.reasons, "note": last.note}
+    return {"why_not": [p for p in parts if p in known], "note": "; ".join(p for p in parts if p not in known) or None}
+
+
+def pair_id(a: str, b: str) -> str:
+    return content_hash(sorted((a, b)))[:12]
+
+
+def checklist(text: str) -> list[dict[str, Any]]:
+    """The checklist of an export folder as steps with a heading each. Beside the page's own buttons the files have other names."""
+    for file, here in (("from `post.txt`", "from this page"), ("`thumbnail.jpg` is a finished picture", "“Save the picture” gives you a finished one"), ("`clip.mp4`", "the video")):
+        text = text.replace(file, here)
+    out: list[dict[str, Any]] = []
+    part = ""
+    for line in text.splitlines():
+        if line.startswith("## "):
+            part = line[3:].strip()
+        elif line.startswith("- [ ] "):
+            out.append({"part": part, "text": re.sub(r"[`*]", "", line[6:])})
+        elif line.startswith("      ") and out:
+            out[-1]["text"] += " " + line.strip()
+    return out
 
 
 def visible(kinds: Sequence[str], sha: str, f: Factory) -> Path | None:

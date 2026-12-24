@@ -55,7 +55,7 @@ export async function open(hash = "", { modules, phone = false } = {}) {
   globalThis.addEventListener = w.addEventListener.bind(w);
   globalThis.dispatchEvent = w.dispatchEvent.bind(w);
   globalThis.scrollTo = () => {};
-  globalThis.matchMedia = () => ({ matches: false });
+  globalThis.matchMedia = (q) => ({ matches: phone && q.includes("max-width: 760px") });
   globalThis.fetch = http;
   w.EventSource = Source;
   const D = w.HTMLDialogElement.prototype;
@@ -87,4 +87,8 @@ export const button = (label, root = document) => [...root.querySelectorAll("but
 export const press = (key) => document.body.dispatchEvent(new window.KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
 export const type = (sel, value) => { const i = $(sel); i.value = value; i.dispatchEvent(new window.Event("input", { bubbles: true })); };
 export const submit = (sel) => $(sel).dispatchEvent(new window.Event("submit", { bubbles: true, cancelable: true }));
+export const choose = (label, root = document) => { const f = [...root.querySelectorAll("label.field")].find((x) => x.firstChild.textContent === label); assertField(f, label); return f.querySelector("input, select"); };
+const assertField = (f, label) => { if (!f) throw new Error(`no field called ${label}`); };
+/** jsdom has no way to pick a file by hand; this is what the page sees after somebody did. */
+export const file = (input, name, body) => { Object.defineProperty(input, "files", { configurable: true, value: [{ name, size: body.length, text: async () => body }] }); input.dispatchEvent(new window.Event("change", { bubbles: true })); };
 export const go = (hash) => { location.hash = hash; };

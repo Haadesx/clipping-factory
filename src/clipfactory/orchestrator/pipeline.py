@@ -204,6 +204,7 @@ class Pipeline:
         p = job.payload
         source, use = self._load(p["use_id"])
         run = self._runner(job)
+        self.gate.require("render", use.id, source=source, use=use)      # before hours of listening for clips that nobody may make
         self._disk(source)
         source, transcript, analysis, facts, missing = self.understand(run, source, use)
         self._fingerprints(source, use, facts, accepted=bool(p.get("accept_duplicate")))

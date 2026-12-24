@@ -302,6 +302,30 @@ def worker(until_idle: Annotated[bool, typer.Option("--until-idle", help="stop w
 
 
 @cli.command(rich_help_panel=MORE)
+def serve(port: Annotated[int | None, typer.Option(min=0, max=65535, help="left out: the one in the config, 8710")] = None) -> None:
+    """Open the dashboard: prints its address and runs until it is told to stop (SIGTERM or Ctrl-C)."""
+    from clipfactory.service import answer, refuse
+    try:
+        from clipfactory.api.__main__ import CannotListen
+        from clipfactory.api.__main__ import serve as go
+    except ModuleNotFoundError as e:
+        emit(refuse("dashboard", f"a part of the dashboard is not installed ({e.name})", "Install it: pip install 'clipfactory[api]'", state="bad_config"))
+    cfg = Config.load(_Out.config)
+
+    def ready(address: str) -> None:
+        steps = [] if (cfg.approval.credential_file or cfg.paths.data_dir / "operator" / "approval.json").exists() else ["clipfactory operator set-passphrase --name YOUR_NAME"]
+        if _Out.as_json:
+            print(json.dumps(answer(True, "serving", {"address": address}, next=steps)), flush=True)
+        else:
+            print(f"Dashboard: {address}\nStop it with Ctrl-C." + ("\nNobody can sign in yet. In another terminal: " + steps[0] if steps else ""), flush=True)
+
+    try:
+        go(cfg, port, ready=ready)
+    except CannotListen as e:
+        emit(refuse("port", str(e), "Stop the other program, or choose another port: clipfactory serve --port 8711", state="busy"))
+
+
+@cli.command(rich_help_panel=MORE)
 def demo(video: Annotated[Path | None, typer.Option(help="your own video; left out, one is drawn")] = None, out: Path = Path("build/demo"), clips: int = 3) -> None:
     """Make clips from one self-made video with no network, GPU or language model."""
     from clipfactory.orchestrator.demo import demo as go

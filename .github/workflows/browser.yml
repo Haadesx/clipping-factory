@@ -1,0 +1,76 @@
+name: Browser
+on:
+  push:
+    branches: [main]
+    paths: [src/clipfactory/dashboard/**, src/clipfactory/api/**, src/clipfactory/service.py, tests/e2e/**, tests/unit/api/**, .github/workflows/browser.yml]
+  pull_request:
+    paths: [src/clipfactory/dashboard/**, src/clipfactory/api/**, src/clipfactory/service.py, tests/e2e/**, tests/unit/api/**, .github/workflows/browser.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: browser-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  UV_VERSION: "0.11.32"
+  UV_PYTHON: "3.12"
+  PLAYWRIGHT: "1.66.1"
+
+jobs:
+  page:
+    name: The page in ${{ matrix.browser }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chrome, firefox, webkit]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with: {python-version: "3.12"}
+      - name: ffmpeg
+        run: sudo apt-get update -q && sudo apt-get install -yq --no-install-recommends ffmpeg
+      - run: pip install "uv==$UV_VERSION"
+      - name: Install the locked versions, and Playwright beside them
+        run: |
+          uv sync --locked --extra media --extra asr-onnx --extra api
+          uv pip install "playwright==$PLAYWRIGHT"
+      - name: Chrome is on the machine and plays H.264; the others are fetched
+        env:
+          BROWSER: ${{ matrix.browser }}
+        run: |
+          if [ "$BROWSER" = chrome ]; then google-chrome --version; else uv run --no-sync playwright install --with-deps "$BROWSER"; fi
+      - name: Sign in, watch, judge, change, post, in both themes, at a desk and on a phone
+        env:
+          CLIPFACTORY_BROWSER: ${{ matrix.browser }}
+          SHOTS: ${{ runner.temp }}/shots
+        run: uv run --no-sync pytest -q -rs tests/e2e/browser
+      - name: Pictures of every page
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: pages-${{ matrix.browser }}
+          path: ${{ runner.temp }}/shots
+          retention-days: 14
+          if-no-files-found: warn
+
+  walk:
+    name: The page without a browser
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with: {python-version: "3.12"}
+      - name: ffmpeg
+        run: sudo apt-get update -q && sudo apt-get install -yq --no-install-recommends ffmpeg
+      - run: pip install "uv==$UV_VERSION"
+      - run: uv sync --locked --extra media --extra asr-onnx --extra api
+      - run: npm install --prefix tests/e2e --ignore-scripts --no-audit --no-fund
+      - run: uv run --no-sync pytest -q -rs tests/e2e/test_page.py

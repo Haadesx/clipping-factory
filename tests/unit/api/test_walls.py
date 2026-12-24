@@ -15,9 +15,11 @@ from clipfactory.core.models import Clip, ClipState
 from .conftest import HOME, PHRASE, Browser, fk
 
 LOOKS = ["/api/status", "/api/status/x", "/api/review", "/api/review/x", "/api/doctor", "/api/report/money", "/api/opportunities", "/api/view/now", "/api/view/review", "/api/view/queue", "/api/view/sources",
-         "/api/view/library", "/api/view/money", "/api/view/opportunities", "/api/view/engine", "/api/view/health", "/api/view/clip/x", "/api/events", f"/media/{'a' * 64}", f"/media/{'a' * 64}/captions.vtt"]
+         "/api/view/library", "/api/view/money", "/api/view/opportunities", "/api/view/engine", "/api/view/health", "/api/view/clip/x", "/api/view/post/x", "/api/view/compare", "/api/rating-sheet.csv", "/api/events", f"/media/{'a' * 64}", f"/media/{'a' * 64}/captions.vtt"]
 PEOPLE = [("/api/clips/x/decide", {"outcome": "approve", "render_sha256": "a" * 64}), ("/api/clips/x/revise", {"style": "auto"}), ("/api/pause", {}), ("/api/resume", {}), ("/api/cancel", {"id": "x"}),
-          ("/api/permissions/confirm", {"ids": ["g1"], "note": "read it"}), ("/api/exceptions", {"rule": "r", "subject": "g1", "reason": "fine"}), ("/api/terms", {"campaign_id": "k1"})]
+          ("/api/permissions/confirm", {"ids": ["g1"], "note": "read it"}), ("/api/exceptions", {"rule": "r", "subject": "g1", "reason": "fine"}), ("/api/terms", {"campaign_id": "k1"}), ("/api/dismiss", {"id": "x"}),
+          ("/api/clips/x/export", {}), ("/api/clips/x/text", {"platform": "youtube", "text_hash": "a" * 16}), ("/api/clips/x/posted", {"platform": "youtube", "url": "https://youtu.be/abcdefgh"}),
+          ("/api/numbers", {"text": "a,b", "format": {}}), ("/api/money/received", {"amount": "1", "evidence": "line 1", "source": "campaign"}), ("/api/prefer", {"winner": "x", "loser": "y"}), ("/api/rating-pack", {})]
 VERBS = [("/api/add", {"path": "/x.mp4", "creator_id": "c1", "grant_id": "g1"}), ("/api/run", {"use_id": "x"}), ("/api/retry", {"id": "x"})]
 
 
@@ -40,7 +42,8 @@ def test_nobody_changes_anything_without_signing_in(anyone, factory, path, body)
 
 def test_every_route_was_covered(app):
     known = {p.replace("/x", "/{id}").replace("a" * 64, "{sha}") for p in LOOKS} | {p.replace("/x/", "/{id}/") for p, _ in PEOPLE + VERBS} | {"/api/session", "/{name:path}"}
-    known |= {"/api/status/{some_id:path}", "/api/review/{clip_id}", "/api/report/{kind}", "/api/view/{name}", "/api/view/clip/{clip_id}", "/api/clips/{clip_id}/decide", "/api/clips/{clip_id}/revise"}
+    known |= {"/api/status/{some_id:path}", "/api/review/{clip_id}", "/api/report/{kind}", "/api/view/{name}", "/api/view/clip/{clip_id}", "/api/clips/{clip_id}/decide", "/api/clips/{clip_id}/revise", "/api/view/post/{clip_id}",
+              "/api/clips/{clip_id}/export", "/api/clips/{clip_id}/text", "/api/clips/{clip_id}/posted"}
     assert {r.path for r in app.routes if hasattr(r, "path")} <= known, "a new route needs a line in this file"
 
 
@@ -78,6 +81,11 @@ def test_the_agent_adds_only_from_the_hand_over_folder(agent, factory, talk, tmp
     for path in (talk, tmp_path / "inbox" / ".." / "data" / "x.mp4", "/etc/passwd", link):
         r = agent.post("/api/add", json=body | {"path": str(path)})
         assert r.status_code == 409 and "hand-over" in r.json()["blocked_by"][0]["why"], path
+    kept = factory.status()["data"]["refused_adds"]
+    assert len(kept) == 3 and not any(k["can_retry"] for k in kept)                      # a trace a person sees, and no way round by "try again"
+    for k in kept:
+        assert agent.post("/api/retry", json={"id": k["id"]}).status_code == 403
+    assert factory.status()["data"]["sources"] == 0
     inside = tmp_path / "inbox" / "talk.mp4"
     inside.write_bytes(talk.read_bytes())
     assert agent.post("/api/add", json=body | {"path": str(inside)}).json()["state"] == "added"
@@ -101,6 +109,7 @@ def test_a_person_approves_and_it_is_on_record(person, made):
     assert (a.actor.name, a.actor.kind, a.method, a.render_sha256) == ("Test Person", "human", "web_session", c.render_sha256)
     (e,) = audits(f, "audit.approve")
     assert e.data | {"by": "Test Person", "ok": True, "seconds": 31} == e.data and e.subject == c.id
+    assert a.seconds == 31                               # the service keeps it too: time spent is part of what a clip costs
 
 
 def test_an_approval_is_for_the_file_on_the_screen(person, made):
@@ -116,7 +125,10 @@ def test_a_rejection_needs_a_known_reason(person, made):
     assert person.post(url, body).status_code == 400
     assert person.post(url, body | {"reasons": ["because"]}).status_code == 400
     assert person.post(url, body | {"reasons": ["framing", "audio"], "note": "too close"}).status_code == 200
-    assert f.store.approval(clips[0].id).note == "framing; audio; too close"
+    a = f.store.approval(clips[0].id)
+    assert (a.reasons, a.note) == (["framing", "audio"], "too close")
+    r = person.post(f"/api/clips/{clips[1].id}/decide", {"outcome": "reject", "render_sha256": clips[1].render_sha256, "reasons": ["other"], "note": "seen it before"})
+    assert r.status_code == 200 and f.store.approval(clips[1].id).reasons == ["other"]
 
 
 def test_an_old_sign_in_may_look_but_not_change(person, made, app):
