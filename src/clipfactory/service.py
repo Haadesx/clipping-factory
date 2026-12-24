@@ -37,6 +37,7 @@ from clipfactory.core.models import (
 )
 from clipfactory.orchestrator import reports
 from clipfactory.orchestrator import revise as edits
+from clipfactory.orchestrator.alive import is_running, note_of
 from clipfactory.orchestrator.approval import Authority, NotAuthorised
 from clipfactory.orchestrator.gate import Blocked, Gate, blocker
 from clipfactory.orchestrator.ingest import Ingest, Quarantined, StillChanging
@@ -44,12 +45,12 @@ from clipfactory.orchestrator.operator import Operator
 from clipfactory.orchestrator.pipeline import DECIDED, KINDS, start
 from clipfactory.orchestrator.records import SqliteLedger
 from clipfactory.orchestrator.tools import OLD_NAMES, SELECTORS
-from clipfactory.orchestrator.worker import is_running, run_dir
 from clipfactory.rights import RightsError
 
 S = ClipState
 Reply = dict[str, Any]
 PAUSABLE = {"all": "*", "sources": "source", "clips": "clip", "packages": "package", "ingest": "ingest"} | {k: k for k in KINDS} | {"*": "*"}
+REFUSED_ADDS = "adds.refused"                            # setting: files nobody could bring in, newest last
 _CHANGES = {"style", "start", "end", "words", "hook", "title", "profile", "seed", "crop_side", "tweaks"}
 _NO_WORKER = blocker("worker", "no worker is running, so nothing in the queue moves", "Start it: clipfactory worker")
 
@@ -107,11 +108,58 @@ class Factory:
     @_polite
     def add(self, path: str | Path, *, creator_id: str, grant_id: str, campaign_id: str | None = None, title: str | None = None, niche: str | None = None,
             url: str | None = None, paid: bool = False) -> Reply:
-        """Bring in a file. Small files are checked at once; bigger ones by the worker, under the id given back now."""
-        if paid and not campaign_id:
+        """Bring in a file. Small files are checked at once; bigger ones by the worker, under the id given back now.
+        A refusal stays on the list of ``status`` until the file comes in or a person takes it off the list."""
+        asked = {"creator_id": creator_id, "grant_id": grant_id, "campaign_id": campaign_id, "title": title, "niche": niche, "url": url, "paid": paid}
+        reply = self._add(path, asked)
+        if reply["ok"] or reply["state"] == "quarantined":   # a file in quarantine has a record of its own
+            self._forget_adds(lambda r: r["path"] == str(Path(path).expanduser().resolve()))
+        elif reply["blocked_by"]:
+            self.note_refused(path, reply["blocked_by"], asked)
+        return reply
+
+    @_polite
+    def _add(self, path: str | Path, asked: Mapping[str, Any]) -> Reply:
+        if asked["paid"] and not asked["campaign_id"]:
             return refuse("campaign", "paid work needs the campaign that pays, because it decides the label viewers see", "Give the campaign with --campaign.")
-        ticket = self._ingest.ticket(path, creator_id=creator_id, grant_id=grant_id, campaign_id=campaign_id, title=title, niche=niche, url=url)
-        return self._bring_in(ticket)
+        return self._bring_in(self._ingest.ticket(path, **{k: v for k, v in asked.items() if k != "paid"}))
+
+    # -------------------------------------------------------------- files that were refused
+    def note_refused(self, path: str | Path, blocked_by: Sequence[Mapping[str, str]], asked: Mapping[str, Any] | None = None) -> str:
+        """Keep a refused file where a person will see it. Without ``asked`` it can be read and dismissed, but not tried again."""
+        real = str(Path(path).expanduser().resolve())
+        row = {"id": "add_" + content_hash([real, bool(asked), (asked or {}).get("campaign_id")])[:16], "path": real, "blocked_by": [dict(b) for b in blocked_by],
+               "asked": dict(asked) if asked else None, "at": round(self.store.clock(), 1)}
+        with self.store.tx():
+            rows = self.store.get_setting(REFUSED_ADDS, [])
+            before = next((r for r in rows if r["id"] == row["id"]), None)
+            self.store.set_setting(REFUSED_ADDS, [*(r for r in rows if r["id"] != row["id"]), row][-50:])
+        if before is None or before["blocked_by"] != row["blocked_by"]:
+            self.events.emit("ingest.refused", row["id"], level="warning", file=Path(real).name, why=row["blocked_by"][0]["why"])
+        return row["id"]
+
+    def _forget_adds(self, which: Callable[[dict[str, Any]], bool]) -> int:
+        with self.store.tx():
+            rows = self.store.get_setting(REFUSED_ADDS, [])
+            left = [r for r in rows if not which(r)]
+            if len(left) < len(rows):
+                self.store.set_setting(REFUSED_ADDS, left)
+        return len(rows) - len(left)
+
+    def _refused_add(self, some_id: str) -> dict[str, Any] | None:
+        return next((r for r in self.store.get_setting(REFUSED_ADDS, []) if r["id"] == some_id), None)
+
+    @_polite
+    def dismiss(self, id: str) -> Reply:  # noqa: A002
+        """Take a file that was refused off the list. The event about it stays, and so does the file itself."""
+        if self._refused_add(id):
+            self._forget_adds(lambda r: r["id"] == id)
+        elif self._ingest.ticket_of(id):
+            self._ingest.forget(id)
+        else:
+            return self._unknown(id)
+        self.events.emit("ingest.dismissed", id)
+        return answer(True, "dismissed", {"id": id}, next=["clipfactory status"])
 
     def _bring_in(self, ticket: dict[str, Any]) -> Reply:
         if not self._ingest.inline(ticket):
@@ -154,9 +202,10 @@ class Factory:
         else:
             use_id = use.id
             source = self.store.get(Source, use.source_id)
-            answered = self.gate.ask("process", self.gate.context(source=source, use=use))
-            if not answered.ok:
-                return answer(False, "blocked", {"use_id": use_id}, answered.blocked_by)
+            for step in ("process", "render"):           # hours of listening are wasted when no clip may be made afterwards
+                answered = self.gate.ask(step, self.gate.context(source=source, use=use))
+                if not answered.ok:
+                    return answer(False, "blocked", {"use_id": use_id}, answered.blocked_by)
         job_id = start(self.store, use_id, clips=clips, style=style, profile=profile, selector=selector, depends_on=waits)
         return answer(True, "queued", {"job_id": job_id, "use_id": use_id}, self._worker_note(), [f"clipfactory status {job_id}"])
 
@@ -197,20 +246,19 @@ class Factory:
             return answer(False, "quarantined", {"id": id, "file": t["path"], "at": t["at"]}, [blocker("file", t["why"], t["fix"])], [f"clipfactory retry {id}"])
         if job := self._pending_ingest(id):
             return self._job_status(job)
+        if a := self._refused_add(id):
+            return answer(False, "refused", {"id": id, "file": a["path"], "at": a["at"]}, a["blocked_by"], [f"clipfactory retry {id}"] if a["asked"] else [])
         if uses := self.store.list(SourceUse, source_id=id):
             return answer(True, "several_uses", {"source_id": id, "uses": [{"use_id": u.id, "campaign_id": u.campaign_id, "grant_id": u.grant_id} for u in uses]},
                           next=[f"clipfactory status {uses[0].id}"])
         return self._unknown(id)
 
     def _worker_state(self) -> dict[str, Any]:
-        if not is_running(self.cfg):
+        seen = note_of(self.cfg)
+        if seen is None:
             return {"running": False}
-        try:
-            seen = json.loads((run_dir(self.cfg) / "worker.json").read_text())
-        except (OSError, ValueError):
-            return {"running": True, "doing": []}
         busy = {r["id"] for r in self.store.conn.execute("SELECT id FROM jobs WHERE state='running'")}   # the file may be a second old
-        return {"running": True, "doing": [d for d in seen["doing"] if d["job"] in busy], "waiting": seen["waiting"], "seconds_since_sign_of_life": round(max(0.0, time.time() - seen["at"]), 1)}
+        return {"running": True, "doing": [d for d in seen["doing"] if d["job"] in busy], "waiting": seen["waiting"], "seconds_since_sign_of_life": round(seen["age_s"], 1)}
 
     def _overview(self) -> Reply:
         jobs = self.store.queue_counts()
@@ -228,7 +276,9 @@ class Factory:
         paused = self.store.get_setting("queue.paused", [])
         quarantined = self._ingest.quarantined()
         data = {"worker": worker, "jobs": jobs, "paused": ["everything" if p == "*" else p for p in paused], "clips": clips, "sources": len(self.store.list(SourceUse, limit=100_000)),
-                "alarms": alarms, "failed": failed, "quarantined": quarantined[-20:], "blocked_jobs": blocked[:20],
+                "alarms": alarms, "failed": failed, "quarantined": quarantined[-20:],
+                "refused_adds": [{"id": r["id"], "file": r["path"], "at": r["at"], "can_retry": bool(r["asked"]), "blocked_by": r["blocked_by"]} for r in self.store.get_setting(REFUSED_ADDS, [])[-20:]],
+                "blocked_jobs": blocked[:20],
                 "look_soon": [f"permission {g.id} was last checked too long ago; packaging waits for a new check" for g in self.gate.registry.revalidation_due(self._today())]}
         to_review = clips.get("awaiting_approval", 0)
         steps = (["clipfactory worker"] if waiting_jobs and not worker["running"] else []) + (["clipfactory review"] if to_review else []) + (
@@ -358,7 +408,8 @@ class Factory:
             "quality": report.model_dump(mode="json", exclude_none=True, exclude={"schema_version"}) if report else None, "packages": self._packages(clip),
             "words": cand.transcript_text[:2000] if cand else None, "why_this_moment": [p.model_dump(mode="json", exclude_none=True) for p in cand.parts] if cand else [],
             "edits": self._edits(clip), "posts": [p.public() for p in self._posts(clip.id)],
-            "decision": {"outcome": last.outcome, "by": last.actor.name, "for_this_render": last.render_sha256 == clip.render_sha256} if last else None}
+            "decision": {"outcome": last.outcome, "by": last.actor.name, "for_this_render": last.render_sha256 == clip.render_sha256,
+                         "reasons": last.reasons, "note": last.note, "seconds": last.seconds, "at": last.created_at} if last else None}
         steps = {S.AWAITING_APPROVAL: [f"clipfactory decide {clip.id} approve", f"clipfactory decide {clip.id} reject --reason WHY"],
                  S.QA_FAILED: [f"clipfactory revise {clip.id} --style STYLE"]}.get(clip.state, [])
         return answer(True, clip.state.value, data, next=steps)
@@ -552,6 +603,50 @@ class Factory:
         kept = self.store.put(Preference(id="pref_" + content_hash([winner, loser, person.name, at.isoformat()])[:16], winner=winner, loser=loser, rater=person, reasons=list(reasons), blind=blind, created_at=at))
         return answer(True, "recorded", {"preference_id": kept.id, "winner": winner, "loser": loser, "blind": blind}, next=["clipfactory report learning"])
 
+    # -------------------------------------------------------------- the test with 100 clips (docs/commercial/VALIDATION_30_DAYS.md, E1)
+    def rating_pool(self) -> dict[str, list[Any]]:
+        """Clips that may go into the blind test: finished ones that reached a person, as the factory made them. What a
+        person changed by hand is left out, because the test asks what the factory can do alone."""
+        from clipfactory.analytics.validation import Item
+        from clipfactory.orchestrator.windows import METHOD
+        shown = (S.AWAITING_APPROVAL, S.APPROVED, S.REJECTED, S.PUBLISHED, S.SUBMITTED)
+        pool: dict[str, list[Any]] = {"engine": [], "comparison": []}
+        for clip in (c for state in shown for c in self.store.list(Clip, state=state, limit=10_000)):
+            cand, path = self.store.get(Candidate, clip.candidate_id), self._file(clip.render_sha256)
+            if cand is None or path is None or any(r.get("by") not in (None, "factory") for r in edits.history(self.store, clip.id)):
+                continue
+            plain = cand.method == METHOD                # picked by sound and picture alone; the nearest thing here to a random window
+            pool["comparison" if plain else "engine"].append(Item(clip.id, Path(path), METHOD if plain else "engine", clip.source_id))
+        return pool
+
+    @property
+    def rating_folder(self) -> Path:
+        return self.cfg.paths.data_dir / "validation" / "e1"
+
+    @_polite
+    def rating_pack(self, *, credential: str | None) -> Reply:
+        """Numbered copies and an empty sheet for two raters. Made once, so that nobody can deal again."""
+        from random import SystemRandom
+
+        from clipfactory.analytics import validation as v
+        self.authority.person(credential)
+        if (self.rating_folder / "clips").exists():
+            return refuse("test", "the clips for the test are already dealt", "Use the sheet that is there. A second deal would let somebody choose the better one.", state="changed")
+        pool, need = self.rating_pool(), {"engine": v.CLIPS, "comparison": v.BASELINE}
+        if short := {k: n - len(pool[k]) for k, n in need.items() if len(pool[k]) < n}:
+            kinds = {"engine": "chosen by the factory", "comparison": "picked by the simple rule, for comparison"}
+            return refuse("clips", "the test needs " + " and ".join(f"{n} more clips {kinds[k]}" for k, n in short.items()),
+                          "Make more clips first. For the second kind: clipfactory run USE_ID --selector windows", state="not_enough")
+        dice = SystemRandom()
+        chosen = [i for k, n in need.items() for i in dice.sample(pool[k], n)]
+        try:
+            v.make_pack(chosen, self.rating_folder, seed=dice.randrange(2**32))
+            v.write_sheets(self.rating_folder.parent)
+        except (v.SheetError, OSError) as e:
+            return refuse("test", str(e), "Remove the folder validation/e1 from the data folder and try again.", state="failed")
+        self.events.emit("validation.pack_made", "e1", clips=len(chosen))
+        return answer(True, "made", {"clips": len(chosen), "recordings": len({i.source for i in chosen})})
+
     # -------------------------------------------------------------- revise
     @_polite
     def revise(self, clip_id: str, changes: Mapping[str, Any], *, credential: str | None = None, reasons: Sequence[str] = (), note: str | None = None,
@@ -628,6 +723,10 @@ class Factory:
             elif reply["data"].get("id"):
                 self._ingest.forget(id)                  # the new try left its own record
             return reply
+        if a := self._refused_add(id):
+            if not a["asked"]:
+                return refuse("file", "this file came from a folder that nobody opened to the factory, so it is not tried again", "Add it yourself under Videos, or name its folder under stages.api.agent_folders.", state="needs_person")
+            return self.add(a["path"], **a["asked"])
         job = self.store.job(id)
         if job is not None:
             if self.store.retry_job(id) or self._wake([job]):

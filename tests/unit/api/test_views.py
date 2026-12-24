@@ -81,7 +81,7 @@ def test_a_broken_file_and_a_missing_worker_are_said_once(person, factory, talk,
     stuck = person.get("/api/view/now").json()["stuck"]
     assert [(x["kind"], x["act"]["do"]) for x in stuck] == [("worker", "command"), ("file", "retry")] and str(tmp_path) not in json.dumps(stuck)
     (row,) = person.get("/api/view/queue").json()["waiting"]
-    assert row["why"] == "The worker is not running." and row["title"] == "talk"
+    assert row["why"] == "The factory is switched off." and row["title"] == "talk"
 
 
 def test_the_queue_says_why(person, factory, talk):
@@ -144,8 +144,11 @@ def test_the_library_follows_a_clip(person, made):
     (c,) = d["clips"]
     assert (c["approved_by"], c["folders"], c["posts"], c["numbers"]) == ("Test Person", ["youtube"], [], [])     # numbers belong to a post, and there is none
     assert "/srv/secret" not in json.dumps(d)
-    person.post(f"/api/clips/{clips[1].id}/decide", {"outcome": "reject", "render_sha256": clips[1].render_sha256, "reasons": ["taste"]})
-    assert person.get("/api/view/library").json()["rejected"][0]["note"] == "taste"
+    person.post(f"/api/clips/{clips[1].id}/decide", {"outcome": "reject", "render_sha256": clips[1].render_sha256, "reasons": ["taste", "audio"], "note": "a hum", "seconds": 9})
+    (no,) = person.get("/api/view/library").json()["rejected"]
+    assert (no["why_not"], no["note"], no["rejected_by"]) == (["taste", "audio"], "a hum", "Test Person")
+    said = person.get(f"/api/view/clip/{clips[1].id}").json()["decision"]
+    assert (said["reasons"], said["note"], said["seconds"]) == (["taste", "audio"], "a hum", 9)
 
 
 def test_campaigns_come_with_a_name_a_reason_and_a_safe_link(person, factory):

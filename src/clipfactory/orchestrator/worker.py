@@ -31,6 +31,8 @@ from clipfactory.core.events import Events
 from clipfactory.core.models import Job
 
 from . import procs, resources
+from .alive import is_running as is_running
+from .alive import run_dir as run_dir
 from .child import write_json
 from .pipeline import HEAVY, LIGHT
 
@@ -41,10 +43,6 @@ SLOW_STAGES = ("select", "qa", "package")                # may wait for a langua
 
 class AlreadyRunning(RuntimeError):
     pass
-
-
-def run_dir(cfg: Config) -> Path:
-    return cfg.paths.data_dir / "run"
 
 
 def lock(cfg: Config) -> int | None:
@@ -58,16 +56,6 @@ def lock(cfg: Config) -> int | None:
     except BlockingIOError:
         os.close(fd)
         return None
-
-
-def is_running(cfg: Config) -> bool:
-    if not (run_dir(cfg) / "worker.lock").exists():
-        return False
-    fd = lock(cfg)
-    if fd is None:
-        return True
-    os.close(fd)
-    return False
 
 
 @dataclass
@@ -113,6 +101,7 @@ class Worker:
         if threading.current_thread() is threading.main_thread():
             old = {s: signal.signal(s, lambda *_: self.stop.set()) for s in (signal.SIGTERM, signal.SIGINT)}
         try:
+            self._say()                                  # others learn from this note that we are here; cleaning up can take a while
             self.sweep()
             self.config_file = self.dir / "config.json"
             write_json(self.config_file, json.loads(self.cfg.model_dump_json()))

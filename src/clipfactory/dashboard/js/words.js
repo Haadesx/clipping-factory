@@ -36,7 +36,7 @@ export function money(micros) {
 export const size = (bytes) => (bytes >= 1e9 ? `${(bytes / 1e9).toFixed(bytes >= 1e10 ? 0 : 1)} GB` : `${Math.round(bytes / 1e6)} MB`);
 
 export const STAGE = {
-  ingest: "Copying the file in", prepare: "Preparing", transcribe: "Listening", analyse: "Watching", select: "Choosing moments",
+  ingest: "Copying the file in", prepare: "Getting ready", transcribe: "Listening", analyse: "Watching", select: "Choosing moments",
   plan: "Planning the edit", render: "Making the video", qa: "Checking it", package: "Writing the post text",
 };
 
@@ -55,7 +55,7 @@ export const PERMISSION = {
 
 export const REASON = {
   selection: "Not a moment worth watching", framing: "The picture is framed badly", captions: "The captions are wrong", context: "It misleads or needs context",
-  audio: "The sound is bad", rights: "We may not use this", taste: "Just not good",
+  audio: "The sound is bad", rights: "We may not use this", taste: "Just not good", other: "Something else",
 };
 
 export const VERDICT = { pass: "Passed the check", human_review: "The check was not sure", revise: "Needs a repair", reject: "Failed the check" };
@@ -89,7 +89,39 @@ const WRONG = {
   "narrative.removed_words": "Words taken out change what is said", "narrative.context": "What comes around it says otherwise",
 };
 export const wrong = (name) => WRONG[name] || `Not right: ${check(name)}`;
-/** Details are written by the checker; the name of its speech engine helps nobody who watches. */
+const pct = (v) => `${Math.round(100 * v)}%`;
+const sec = (ms) => `${(Math.abs(ms) / 1000).toFixed(Math.abs(ms) < 95 ? 2 : 1)} seconds`;
+const word = (d) => /["'“]([^"'”]+)["'”]/.exec(d || "")?.[1];
+const long = (v) => `${Number(v).toFixed(1)} seconds`;
+/** What a finding means to someone who watches. The checker's own words and numbers stay one click away. */
+const MEANS = {
+  "captions.text": (v, d) => {
+    const [, n, all] = /(\d+) of (\d+) words/.exec(d) || [], pair = [...d.matchAll(/shown "([^"]*)", heard "([^"]*)"/g)].find((m) => m[1] && m[2]);
+    return `${n ? `${n} of ${all} words are not what a second listen heard` : "Some words are not what a second listen heard"}${pair ? `. It shows “${pair[1]}” where “${pair[2]}” may have been said` : ""}`;
+  },
+  "captions.speed": () => "In the fastest place there is hardly time to read along",
+  "captions.timing": (v, d) => `The words come ${sec(v)} too ${/late/.test(d) ? "late" : "early"}`, "captions.drift": (v) => `By the end the words are ${sec(v)} away from the sound`,
+  "captions.burned": () => "In some places the words are not in the picture", "captions.contrast": (v, d) => (word(d) ? `“${word(d)}” is the hardest one to see` : "Some words are hard to see against the picture"),
+  "captions.safe_area": () => "Some letters sit where the app puts its own buttons", "captions.over_face": (v) => `Letters cover ${pct(v)} of a face`, "captions.over_text": () => "Captions lie on top of other writing",
+  "framing.content_cut": (v) => `${pct(v)} of what is on the shared screen is outside the picture`, "framing.face_cut": (v) => `A face is cut off by the edge for ${long(v)}`, "framing.headroom": (v) => `A face sits too high or too low for ${pct(v)} of the time`,
+  "framing.jitter": () => "The picture trembles", "framing.speaker_visible": (v) => `For ${pct(v)} of the time you hear someone you cannot see`,
+  "technical.av_sync": (v) => `Lips and sound are ${sec(v)} apart`, "technical.black": (v) => `The picture is black for ${long(v)}`, "technical.clipping": () => "Loud places sound harsh", "technical.dropouts": (v) => `The sound is gone for ${long(v)}`,
+  "technical.duration": (v) => `It is ${long(v)} long`, "technical.frozen": (v) => `The picture stands still for ${long(v)}`, "technical.long_silence": (v) => `Nothing is heard for ${long(v)}`, "technical.loudness": (v, d) => (/^-(\d+(\.\d+)?)/.test(d) && parseFloat(d) < -14 ? "It is quieter than other videos in the app" : "It is louder than other videos in the app"),
+  "technical.sharpness": () => "Fine detail got lost", "technical.upscale": (v) => `The original is blown up ${Number(v).toFixed(1)} times here, so it looks soft`, "technical.repeated_frames": () => "Movement is not smooth", "technical.bitrate": () => "The file is heavier than it needs to be",
+  "technical.file_size": (v) => `The file has ${Math.round(v)} MB, which is too much to post`, "technical.picture_matches": () => "Parts of the picture are not from the original", "technical.audio_matches": () => "Parts of the sound are not from the original",
+  "technical.true_peak": () => "The loudest place may crackle on some phones", "technical.stream_lengths": () => "One of sound and picture stops before the other", "technical.decodes": () => "The file does not play to the end",
+  "technical.format": () => "The app may not take this kind of file", "technical.size": () => "The picture does not have the shape a phone shows", "technical.fps": () => "The movement may look wrong in the app", "technical.same_file": () => "The video was changed after it was made",
+  "narrative.word_edges": (v, d) => (word(d) ? `The cut goes through the word “${word(d)}”` : "A cut goes through a word"), "integrity.duplicate": (v) => `${pct(v)} of it is already in another clip`,
+};
+export const means = (c) => {
+  try { return MEANS[c.name]?.(c.value, c.detail || "") || c.detail || ""; } catch { return c.detail || ""; }
+};
+/** What a person can do about it here. */
+const HELP = { captions: "Try another look under Change.", framing: "Try another look under Change, or say no.", technical: "Make it again, or say no.", narrative: "Move the start or the end under Change." };
+const HELPS = { "captions.text": "If the caption is wrong, correct the word under Change.", "narrative.removed_words": "Say no if it now means something else.", "narrative.context": "Make it longer at that end, or say no.", "narrative.opening": "Move the start under Change, or say no.",
+  "technical.duration": "Make it longer or shorter under Change.", "technical.long_silence": "", "technical.bitrate": "", "technical.upscale": "Look at it and decide. The original has no more detail.", "technical.clipping": "Listen to it and decide." };
+export const helps = (c) => HELPS[c.name] ?? HELP[c.name.split(".")[0]] ?? c.fix ?? "";
+/** The checker's own line, without the name of its speech engine. */
 export const plain = (detail) => (detail || "").replace(/\S+:\S+ hears/g, "the checker hears");
 export const check = (name) => CHECK[name] || cap(name.split(".").pop().replaceAll("_", " "));
 
@@ -97,18 +129,40 @@ export const PLATFORM = { youtube: "YouTube", tiktok: "TikTok", instagram: "Inst
 export const platform = (p) => PLATFORM[p] || cap(p || "");
 export const style = (id) => ({ podcast_clean: "Clean podcast", classroom_cards: "Classroom cards", gaming_stack: "Gaming stack", kinetic_bold: "Kinetic bold", documentary_subtle: "Documentary subtle", auto: "Chosen by the factory" })[id] || cap((id || "").replaceAll("_", " "));
 
-const KIND = { "job.failed": "A job failed", "job.died": "A job was cut short", "worker.started": "The worker started", "worker.stopped": "The worker stopped", "worker.swept": "Cleaned up after a crash",
-  "worker.waiting": "Waited for the machine", "alarm.idle_blocked": "Nothing could go on" };
+/** What was asked for when a clip was changed, as a list of plain phrases. */
+export function asked(changes, before = null) {
+  const out = [], c = changes || {};
+  if (c.style) out.push(`look “${style(c.style)}”`);
+  if (c.start !== undefined && c.end !== undefined) out.push("new start and end"); else if (c.start !== undefined) out.push("new start"); else if (c.end !== undefined) out.push("new end");
+  if (c.title) out.push(`title “${c.title}”`);
+  if (c.hook) out.push(`opening line “${c.hook}”`);
+  for (const [a, b] of Object.entries(c.words || {})) out.push(`caption “${a}” to “${b}”`);
+  if (c.crop_side) out.push(`show the ${c.crop_side} side`);
+  const t = c.tweaks || {};
+  if (t.caption_shift_ms) out.push(`captions ${sec(t.caption_shift_ms)} ${t.caption_shift_ms > 0 ? "later" : "earlier"}`);
+  if (t.caption_bed) out.push("darker behind the captions");
+  if (t.caption_y) out.push("captions moved");
+  if (t.calm) out.push("fewer words at a time");
+  if (t.loose) out.push("a wider picture");
+  if (t.quality) out.push("a finer picture");
+  if (t.keep?.length) out.push("words kept that were cut");
+  if (!out.length && c.seed !== undefined) out.push("another version of the same look");
+  return out;
+}
+
+const KIND = { "job.failed": "Something failed", "job.died": "Work was cut short", "worker.started": "The factory was switched on", "worker.stopped": "The factory was switched off", "worker.swept": "Cleaned up after a crash",
+  "worker.waiting": "Waited because the machine was busy", "alarm.idle_blocked": "Nothing could go on" };
 export const happened = (kind) => KIND[kind] || cap(kind.replaceAll(/[._]/g, " "));
 
 /** The health check speaks to a terminal. These are the lines that need other words, or a page instead of a command, here. */
 const HEALTH = { ffmpeg: "Video tools", "video encoder": "Making videos", gpu: "Graphics card", "speech recognition": "Listening", "model files": "Model files", rules: "Permission rules", disk: "Disk", database: "Database",
-  provenance: "Where each clip came from", worker: "Worker", approval: "Who can approve", permissions: "Permissions to read", "permission checks": "Permissions to read again", "language models": "Language models", publishing: "Posting" };
-const SAY = { ffmpeg: "The video tools are installed.", "video encoder": "A test picture was made.", gpu: "Videos are made on the processor." };
+  provenance: "Where each clip came from", worker: "Switched on", approval: "Who can approve", permissions: "Permissions to read", "permission checks": "Permissions to read again", "language models": "Writing help", publishing: "Posting" };
+const SAY = { ffmpeg: "The video tools are installed.", "video encoder": "A test picture was made.", gpu: "Videos are made without a graphics card, which is slower." };
 export function healthLine(c) {
   const ids = (c.why.split(": ")[1] || "").split(", ").filter(Boolean).length;
   const out = { title: HEALTH[c.what] || cap(c.what), why: c.why, fix: c.fix || "" };
   if (c.status === "good" && SAY[c.what] && !/nvenc/.test(c.why)) out.why = SAY[c.what];
+  if (c.what === "worker") return { ...out, why: c.why.startsWith("no ") ? "The factory is switched off, so nothing moves." : "The factory is switched on." };
   if (c.what === "permissions" && c.status !== "good") return { ...out, why: "Some permissions on file were never read by a person. They count for nothing until then.", fix: "", go: ["#/sources/permissions", "Read them"] };
   if (c.what === "permission checks" && c.status !== "good") return { ...out, why: `${cap(many(ids, "permission"))} ${ids === 1 ? "was" : "were"} last read too long ago. Clips can be made; posting waits.`, fix: "", go: ["#/sources/permissions", "Read again"] };
   return out;
