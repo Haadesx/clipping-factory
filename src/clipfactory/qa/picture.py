@@ -97,7 +97,7 @@ class PictureFacts:
     frames: int
     black: list[bool] = field(default_factory=list)
     change: list[float] = field(default_factory=list)    # largest change of any tile since the frame before
-    shake: list[tuple[int, float, float, int, int]] = field(default_factory=list)   # frame, dx, dy, patch corner; output px
+    shake: list[tuple[int, float, float, int, int, int]] = field(default_factory=list)   # frame, dx, dy, patch corner, camera run; output px
     letters: list[LetterFacts] = field(default_factory=list)
     faces: list[tuple[int, list[Face]]] = field(default_factory=list)
     kept: dict[int, np.ndarray] = field(default_factory=dict, repr=False)   # luma of the frames to compare
@@ -236,7 +236,7 @@ def watch(path: str, size: tuple[int, int], fps: float, plan: EditPlan, looks: S
             if last_patch is not None:
                 (dx, dy), sure = cv2.phaseCorrelate(last_patch, patch, hann)
                 if sure > 0.25:
-                    out.shake.append((f, 2 * dx, 2 * dy, *corner))
+                    out.shake.append((f, 2 * dx, 2 * dy, *corner, run))
             last_patch = patch
     out.video_hash = hasher.result()
     return out
@@ -296,7 +296,7 @@ def _back_and_forth(steps: np.ndarray) -> float:
     return worst
 
 
-def shaky_seconds(shake: Sequence[tuple[int, float, float, int, int]], fps: float, over: float) -> list[tuple[float, int, int]]:
+def shaky_seconds(shake: Sequence[tuple[int, float, float, int, int, int]], fps: float, over: float) -> list[tuple[float, int, int]]:
     """(px, first index, last index + 1) of one-second windows above ``over``, worst first, without overlaps."""
     win, found = max(8, round(fps)), []
     for a in range(0, len(shake) - 8, max(1, win // 2)):
@@ -312,35 +312,52 @@ def shaky_seconds(shake: Sequence[tuple[int, float, float, int, int]], fps: floa
     return out
 
 
-def own_shake(shake: Sequence[tuple[int, float, float, int, int]], a: int, b: int, plan: EditPlan, source: Source, letterbox_y: float, threads: int = 2) -> float:
-    """Shake in steps a..b that the source and the planned camera path do not explain.
+def moving_seconds(shake: Sequence[tuple[int, float, float, int, int, int]], plan: EditPlan, fps: float) -> list[tuple[int, int]]:
+    """Up to two one-second windows of ``shake`` in which the plan moves the camera: slow moves are where steps show."""
+    out: list[tuple[int, int]] = []
+    win = max(8, round(fps))
+    for a in range(0, len(shake) - win, win):
+        f = shake[a][0]
+        if shake[a][3:] != shake[a + win - 1][3:]:
+            continue
+        ks = main_panel(layout_at(plan, f / fps).panels).keys
+        if crop_at(ks, f / fps) != crop_at(ks, shake[a + win - 1][0] / fps) and all(k.ease != "hold" for k in ks if f / fps <= k.out_t < shake[a + win - 1][0] / fps):
+            out.append((a, a + win))
+    return out[:: max(1, len(out) // 2)][:2]
 
-    The same patch is taken from the source along the planned path and its movement is subtracted, so animation drawn
-    on every second frame, a hand-held camera or a game that shakes on purpose is not held against the crop."""
+
+def own_shake(path: str, shake: Sequence[tuple[int, float, float, int, int, int]], a: int, b: int, plan: EditPlan, source: Source, letterbox_y: float, threads: int = 2) -> float:
+    """Shake of the finished picture against the planned camera path, over the frames of steps a..b.
+
+    Each finished frame is laid over the same patch taken from the source along the planned path. Both hold the same
+    picture, so what moves in it (a head, a game, a hand-held camera) does not matter; only a crop that is not where
+    it should be does."""
     tl = Timeline(plan.cuts, plan.fps)
     fps = float(tl.fps)
-    f0, f1, (cx, cy) = shake[a][0] - 1, shake[b - 1][0], shake[a][3:]
-    piece = next((p for p in tl.pieces if p.f0 <= f0 + 1 < p.f1), tl.pieces[-1])
+    f0, f1, (cx, cy) = shake[a][0], shake[b - 1][0], shake[a][3:5]
+    piece = next((p for p in tl.pieces if p.f0 <= f0 < p.f1), tl.pieces[-1])
     n0 = round((piece.src0 + (f0 - piece.f0) / fps * piece.speed) * fps)
-    p = main_panel(layout_at(plan, (f0 + 1.5) / fps).panels)
+    p = main_panel(layout_at(plan, (f0 + 0.5) / fps).panels)
     hann = cv2.createHanningWindow((PATCH // 2, PATCH // 2), cv2.CV_32F)
-    want: dict[int, tuple[float, float]] = {}
-    prev = None
-    h = source.height // 2 * 2
-    for i, (_, img) in enumerate(ff.video_frames(source.path, width=source.width // 2 * 2, height=h, fps=fps, start_s=max(0.0, (n0 - 0.25) / fps), duration_s=(f1 - f0 + 1.5) / fps, threads=threads)):
-        f = f0 + i
-        if f > f1:
+    W, H, h = plan.out_width, plan.out_height, source.height // 2 * 2
+    secs = (f1 - f0 + 1.5) / fps
+    ours = ff.video_frames(path, width=W, height=H, fps=fps, start_s=max(0.0, (f0 - 0.25) / fps), duration_s=secs, threads=threads)
+    theirs = ff.video_frames(source.path, width=source.width // 2 * 2, height=h, fps=fps, start_s=max(0.0, (n0 - 0.25) / fps), duration_s=secs, threads=threads)
+    off = []
+    for i, ((_, y), (_, img)) in enumerate(zip(ours, theirs, strict=False)):
+        if f0 + i > f1:
             break
-        c = crop_at(p.keys, f / fps)
-        x0, y0, w, hh = picture_px(p, c, source, plan.out_width, plan.out_height, letterbox_y)
+        c = crop_at(p.keys, (f0 + i) / fps)
+        x0, y0, w, hh = picture_px(p, c, source, W, H, letterbox_y)
         part = Box(x=c.x + (cx - x0) / w * c.w, y=c.y + (cy - y0) / hh * c.h, w=PATCH / w * c.w, h=PATCH / hh * c.h)
-        now = take_crop(img[:h], part, PATCH // 2, PATCH // 2).astype(np.float32)
-        if prev is not None:
-            (dx, dy), _ = cv2.phaseCorrelate(prev, now, hann)
-            want[f] = (2 * dx, 2 * dy)
-        prev = now
-    rest = np.array([(x[1] - want[x[0]][0], x[2] - want[x[0]][1]) for x in shake[a:b] if x[0] in want], float)
-    return _back_and_forth(rest) if len(rest) >= 8 else 0.0
+        want = take_crop(img[:h], part, PATCH // 2, PATCH // 2).astype(np.float32)
+        real = cv2.resize(y[cy:cy + PATCH, cx:cx + PATCH], (PATCH // 2, PATCH // 2), interpolation=cv2.INTER_AREA).astype(np.float32)
+        (dx, dy), sure = cv2.phaseCorrelate(want, real, hann)
+        if sure > 0.2 and max(abs(dx), abs(dy)) < 12:
+            off.append((2 * dx, 2 * dy))
+    ours.close()                                         # type: ignore[attr-defined]
+    theirs.close()                                       # type: ignore[attr-defined]
+    return _back_and_forth(np.diff(np.array(off), axis=0)) if len(off) >= 9 else 0.0
 
 
 # ---------------------------------------------------------------- against the source
@@ -466,10 +483,12 @@ def _detail(y: np.ndarray, source: Source, plan: EditPlan, p: Panel, crop: Box, 
         for x0 in range(reach, a.shape[1] - size - reach, size):
             if m[y0 - reach:y0 + size + reach, x0 - reach:x0 + size + reach].all():
                 spots.append((float(np.sum(a[y0:y0 + size, x0:x0 + size] ** 2)), y0, x0))
+    # Starved encoders drop soft texture (hair, cloth) long before hard edges, so blocks of middling detail tell most.
+    soft = sorted(x for x in spots if 1.0 <= x[0] / size ** 2 < 10.0)
+    if len(soft) < 3:
+        soft = sorted(x for x in spots if x[0] / size ** 2 >= 1.0)
     kept = []
-    for power, y0, x0 in sorted(spots, reverse=True)[:12]:
-        if power < 4.0 * size * size * 0.25:
-            break                                        # nothing fine to lose
+    for power, y0, x0 in soft[:: max(1, -(-len(soft) // 16))]:
         c = cv2.matchTemplate(b[y0 - reach:y0 + size + reach, x0 - reach:x0 + size + reach], a[y0:y0 + size, x0:x0 + size], cv2.TM_CCORR)
         kept.append(float(c.max()) / power)              # the detail that agrees with the source; noise and blocks do not count
     return float(np.clip(np.median(kept), 0, 1.5)) if len(kept) >= 3 else None
@@ -490,21 +509,37 @@ def inside(box: tuple[float, float, float, float], area: tuple[int, int, int, in
     return w * h / max((x1 - x0) * (y1 - y0), 1e-6)
 
 
-def ink_outside(source: Source, region: Box, crop: Box, src_t: float, threads: int = 2) -> float | None:
-    """Share of a shared screen's drawing and lettering that lies outside the crop, measured on the source frame."""
+def screen_ink(source: Source, region: Box, src_t: float, threads: int = 2) -> np.ndarray | None:
+    """Where a shared screen has drawing or lettering at a source time: a small map of the whole frame, 1 at edges."""
     w = 960
     h = round(source.height * w / source.width / 2) * 2
     frame = next(iter(ff.video_frames(source.path, width=w, height=h, fps=10, start_s=src_t, duration_s=0.2, threads=threads)), None)
     if frame is None:
         return None
-    g = frame[1][:h]
-    e = (cv2.morphologyEx(g, cv2.MORPH_GRADIENT, np.ones((3, 3), np.uint8)) > 28).astype(np.uint8)
+    e = (cv2.morphologyEx(frame[1][:h], cv2.MORPH_GRADIENT, np.ones((3, 3), np.uint8)) > 28).astype(np.uint8)
     pad = 0.012                                          # a window's own border is not content
-    rx0, ry0, rx1, ry1 = (region.x + pad) * w, (region.y + pad) * h, (region.x + region.w - pad) * w, (region.y + region.h - pad) * h
-    a = e[max(0, math.floor(ry0)):math.ceil(ry1), max(0, math.floor(rx0)):math.ceil(rx1)]
-    total = int(np.count_nonzero(a))
-    if total < 200:
-        return None
-    cx0, cy0, cx1, cy1 = max(rx0, crop.x * w), max(ry0, crop.y * h), min(rx1, (crop.x + crop.w) * w), min(ry1, (crop.y + crop.h) * h)
-    seen = int(np.count_nonzero(e[round(cy0):round(cy1), round(cx0):round(cx1)])) if cx1 > cx0 and cy1 > cy0 else 0
-    return 1 - seen / total
+    keep = np.zeros_like(e)
+    keep[max(0, math.floor((region.y + pad) * h)):math.ceil((region.y + region.h - pad) * h), max(0, math.floor((region.x + pad) * w)):math.ceil((region.x + region.w - pad) * w)] = 1
+    return e * keep
+
+
+def _part(ink: np.ndarray, b: Box) -> np.ndarray:
+    h, w = ink.shape
+    return ink[max(0, round(b.y * h)):max(0, round((b.y + b.h) * h)), max(0, round(b.x * w)):max(0, round((b.x + b.w) * w))]
+
+
+def ink_outside(ink: np.ndarray, crop: Box) -> float | None:
+    """Share of a shared screen's drawing and lettering that lies outside the crop."""
+    total = int(np.count_nonzero(ink))
+    return None if total < 200 else 1 - np.count_nonzero(_part(ink, crop)) / total
+
+
+def ink_under(ink: np.ndarray, crop: Box, area: tuple[int, int, int, int], box: tuple[int, int, int, int]) -> float:
+    """How densely the screen itself is written on beneath a block of our lettering (output pixels)."""
+    x0, y0, x1, y1 = max(box[0], area[0]), max(box[1], area[1]), min(box[2], area[0] + area[2]), min(box[3], area[1] + area[3])
+    if x1 <= x0 or y1 <= y0:
+        return 0.0
+    kx, ky = crop.w / area[2], crop.h / area[3]
+    part = _part(ink, Box(x=crop.x + (x0 - area[0]) * kx, y=crop.y + (y0 - area[1]) * ky, w=(x1 - x0) * kx, h=(y1 - y0) * ky))
+    share = (x1 - x0) * (y1 - y0) / max(1, (box[2] - box[0]) * (box[3] - box[1]))
+    return float(part.mean()) * share if part.size else 0.0

@@ -16,10 +16,14 @@ from ..media.asr import AsrConfig, Transcriber, make_transcriber, transcribe_wor
 from ..media.audio import extract_pcm
 
 _ONES = {w: i for i, w in enumerate("zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split())}
+_ONES |= {"nought": 0, "naught": 0}
 _TENS = {w: 10 * i for i, w in enumerate("twenty thirty forty fifty sixty seventy eighty ninety".split(), 2)}
 _BIG = {"hundred": 100, "thousand": 1000, "million": 10**6, "billion": 10**9}
 _SAME = {"okay": "ok", "'cause": "because", "cause": "because", "cuz": "because", "gonna": "goingto", "wanna": "wantto", "mum": "mom", "colour": "color",
          "%": "percent", "alright": "allright", "til": "until", "till": "until", "yeah": "yes", "yep": "yes", "nope": "no", "ohh": "oh", "whoah": "whoa"}
+
+
+_MONEY = {"$": "dollars", "\u20ac": "euros", "\u00a3": "pounds"}
 
 
 @dataclass
@@ -43,7 +47,7 @@ def tokens(words: Sequence[str]) -> list[Token]:
     for i, w in enumerate(words):
         w = w.lower().replace("\u2019", "'").replace("%", " percent").replace("&", " and ")
         w = re.sub(r"(?<=\d),(?=\d{3})", "", w)
-        w = re.sub(r"[$\u20ac\u00a3](\d[\d.]*)", r"\1 dollars", w)
+        w = re.sub(r"([$\u20ac\u00a3])(\d[\d.]*)", lambda m: f" {m[2]} {_MONEY[m[1]]} ", w)
         for part in re.split(r"[\s\-\u2010-\u2015/]+", w):
             part = re.sub(r"^[^\w]+|[^\w]+$", "", re.sub(r"[^\w'.]", "", part))
             part = part.replace("'", "") if part not in ("'cause",) else part
@@ -66,6 +70,11 @@ def _numbers(flat: list[Token]) -> list[Token]:
             t = flat[k].text
             if t == "and" and flat[k - 1].text in _BIG and k + 1 < len(flat) and _is_number(flat[k + 1].text):
                 pass
+            elif t == "point" and k > first and k + 1 < len(flat) and _is_number(flat[k + 1].text):
+                if now is not None:
+                    groups.append(str(total + now))
+                total, now = 0, None
+                groups.append(".")
             elif t == "hundred" and now is not None:
                 now *= 100
             elif t in _BIG and now is not None:

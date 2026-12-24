@@ -63,7 +63,7 @@ checks:
   technical.picture_matches:
     {hard: true, low: [0.80, 0.60], source: house rule, note: "likeness of the picture to the planned crop of the source, captions left out; the plan's geometry is only trusted after this"}
   technical.sharpness:
-    {hard: true, low: [0.80, 0.65], source: house rule, note: "fine detail kept, against the same crop taken from the source; low values are blur or starved encoding"}
+    {hard: true, low: [0.84, 0.78], source: house rule, note: "fine detail kept, against the same crop taken from the source; low values are blur or starved encoding. The fail line is half-way between the worst good dev clip (0.86) and one starved at 180 kbit/s (0.72); drawn footage only"}
   technical.upscale:
     {hard: false, unit: x, high: [2.2, 3.6], source: house rule, note: how far the crop is enlarged; webcams are small so this only warns early}
 
@@ -83,7 +83,9 @@ checks:
   captions.safe_area:
     {hard: true, unit: px, high: [2, 8], source: config/profiles, note: how far lettering goes outside the area free of app buttons}
   captions.over_face:
-    {hard: false, unit: share, high: [0.25, 0.50], source: house rule, note: "weighted share of a face hidden by lettering; eyes and mouth count full, hair hardly"}
+    {hard: false, unit: share, high: [0.15, 0.35], source: house rule, note: "weighted share of a face hidden by lettering; eyes and mouth count full, hair hardly"}
+  captions.over_text:
+    {hard: true, unit: share, high: [0.04, 0.08], source: house rule, note: "how densely a shared screen is written on right under the captions, middle page"}
 
   # ------------------------------------------------------------ framing
   framing.speaker_visible:
@@ -93,9 +95,9 @@ checks:
   framing.headroom:
     {hard: false, unit: share, high: [0.10, 0.35], source: house rule, note: share of looks with the face glued to the top or sunk below the middle, with: {top: 0.03, eyes_low: 0.66}}
   framing.content_cut:
-    {hard: false, unit: share, high: [0.06, 0.20], source: house rule, note: share of the drawing and lettering of a shared screen that the crop leaves out}
+    {hard: true, unit: share, high: [0.04, 0.10], source: house rule, note: share of the drawing and lettering of a shared screen that the crop leaves out}
   framing.jitter:
-    {hard: true, unit: px, high: [0.35, 0.8], source: house rule, note: "back-and-forth shake of the picture, worst second"}
+    {hard: true, unit: px, high: [0.25, 0.35], source: house rule, note: "back-and-forth of the crop against its planned path, worst second. Measured on dev: good clips up to 0.17, a slow pan in whole-pixel steps 0.44, the same pan done smoothly 0.0"}
 
   # ------------------------------------------------------------ narrative
   narrative.word_edges:

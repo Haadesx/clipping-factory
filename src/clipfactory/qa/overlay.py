@@ -100,6 +100,13 @@ def _words_at(placed: PlacedPage | None, ys: np.ndarray, xs: np.ndarray) -> np.n
     return out
 
 
+def _lines_at(solid: np.ndarray, *rows: np.ndarray) -> list[np.ndarray]:
+    """Which line of a title or label each pixel row belongs to: two lines may have opposite colours."""
+    full = np.flatnonzero(np.diff(np.concatenate([[0], solid.any(axis=1).astype(np.int8), [0]])))
+    mids = (full[::2] + full[1::2]) / 2
+    return [np.abs(r[:, None] - mids[None]).argmin(axis=1) if len(mids) else np.full(len(r), -1) for r in rows]
+
+
 def draw(plan: EditPlan, style: Style, profile: Profile, looks: Sequence[Look], *, threads: int = 2) -> list[Look]:
     """Fill in ``letters`` for every look."""
     looks = sorted(looks, key=lambda x: x.frame)
@@ -144,7 +151,8 @@ def _letters(group: str, alpha: np.ndarray, luma: np.ndarray, placed: PlacedPage
     ry, rx = np.nonzero(cv2.dilate(some, oval(15)) & ~cv2.dilate(some, oval(5)) & 1)
     k = _pick(ry, rx, _POINTS)
     ry, rx = ry[k] + y0, rx[k] + x0
-    return Letters(group, (x, y, x + w, y + h), ys, xs, luma[ys, xs].astype(np.int16), _words_at(placed, ys, xs), ry, rx, _words_at(placed, ry, rx))
+    mine, near = (_words_at(placed, ys, xs), _words_at(placed, ry, rx)) if group == "caption" else _lines_at(solid, ys - y0, ry - y0)
+    return Letters(group, (x, y, x + w, y + h), ys, xs, luma[ys, xs].astype(np.int16), mine, ry, rx, near)
 
 
 def plan_looks(plan: EditPlan, fps: float, total: int, most: int) -> list[Look]:

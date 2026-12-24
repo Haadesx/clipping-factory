@@ -60,10 +60,25 @@ ENC = ["-c:v", "libx264", "-preset", "veryfast", "-crf", "16", "-pix_fmt", "yuv4
 AAC = ["-c:a", "aac", "-b:a", "192k", "-ar", "48000"]
 
 
+def _spoken(case: Case) -> float:
+    """Start of the longest stretch of speech in the middle half: a hole in a pause would harm nobody."""
+    ws = [w for p in case.plan.captions for ln in p.lines for w in ln]
+    d, best = case.plan.out_duration, (0.0, case.plan.out_duration / 2)
+    for i, w in enumerate(ws):
+        end = w.out_end
+        for v in ws[i + 1:]:
+            if v.out_start - end > 0.05:
+                break
+            end = v.out_end
+        if d / 4 < w.out_start < 0.7 * d:
+            best = max(best, (min(end - w.out_start, 2.0), w.out_start))
+    return best[1]
+
+
 def filtered(name: str, *, v: str | None = None, a: str | None = None, enc: list[str] | None = None, graph: str | None = None) -> Callable[[Case, Path], Case]:
     def make(case: Case, work: Path) -> Case:
         out = work / f"{case.clip.id}-{name}.mp4"
-        mid = case.plan.out_duration / 2
+        mid = _spoken(case)
         fps = case.plan.fps
         fill = lambda s: s.format(t0=mid, t1=mid + 0.3, t2=mid + 0.4, f0=round(mid * fps), f1=round((mid + 2) * fps))  # noqa: E731
         args = ["-i", case.render.path]
@@ -180,6 +195,33 @@ def truncated(case: Case, work: Path) -> Case:
     return _file(case, "truncated", out)
 
 
+def _slow_pan(p: EditPlan) -> EditPlan:
+    """A smooth 14 px/s drift of the first long span, as a push or follow would make it."""
+    s = max(p.layouts, key=lambda s: s.out_end - s.out_start)
+    q = s.panels[0]
+    k = max((k for k in q.keys), key=lambda k: k.out_t if k.out_t <= s.out_start + 0.1 else -1)
+    w, room = k.box.w * 0.94, k.box.w * 0.06
+    box = k.box.model_copy(update={"w": w, "h": k.box.h * 0.94})
+    q.keys = [k.model_copy(update={"out_t": s.out_start, "box": box, "ease": "linear"}), k.model_copy(update={"out_t": s.out_end, "box": box.model_copy(update={"x": box.x + room}), "ease": "hold"})]
+    return p
+
+
+def stepping_pan(case: Case, work: Path) -> Case:
+    """The slow pan above as plain ffmpeg ``crop`` would do it: the window can only stand on whole source pixels."""
+    import clipfactory.media.render as R
+    smooth, real = R.crop_chain, R._px
+    def steps(m, dw, dh, sw, sh, interp):   # type: ignore[no-untyped-def]
+        if m.ease == "hold":
+            return smooth(m, dw, dh, sw, sh, interp)
+        w, h, x, y = real(m.a, sw, sh)
+        return f"crop={w}:{h}:x='floor({m.a.x * sw:.4f}+{(m.b.x - m.a.x) * sw:.4f}*n/{m.f1 - m.f0})':y={y},scale={dw}:{dh}:flags=lanczos"
+    R.crop_chain = steps
+    try:
+        return replanned("stepping_pan", lambda p, _: _slow_pan(p))(case, work)
+    finally:
+        R.crop_chain = smooth
+
+
 SHAKE = "crop=iw-16:ih-16:x='8+3*(mod(n,2)*2-1)':y='8+2*(mod(n,2)*2-1)',scale=iw+16:ih+16:flags=bicubic"
 
 # name -> (how it is made, the check that must fail, needs a paid use)
@@ -204,6 +246,7 @@ PLANTED: dict[str, tuple[Callable[[Case, Path], Case], str, bool]] = {
     "low_bitrate": (filtered("low_bitrate", enc=["-c:v", "libx264", "-preset", "veryfast", "-b:v", "180k", "-maxrate", "180k", "-bufsize", "360k", *ENC[6:]]), "technical.sharpness", False),
     "blurred": (filtered("blurred", v="gblur=sigma=3"), "technical.sharpness", False),
     "shaking": (filtered("shaking", v=SHAKE), "framing.jitter", False),
+    "stepping_pan": (stepping_pan, "framing.jitter", False),
     "truncated": (truncated, "technical.decodes", False),
 }
 

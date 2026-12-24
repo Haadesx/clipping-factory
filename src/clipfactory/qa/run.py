@@ -129,7 +129,7 @@ class _Run:
             self._part(self.sync, "technical.av_sync")
             self._part(self.caption_words, "captions.text", "captions.timing", "captions.drift")
             self._part(self.caption_pixels, "captions.burned", "captions.speed", "captions.contrast", "captions.safe_area", "captions.over_face")
-            self._part(self.framing, "framing.speaker_visible", "framing.face_cut", "framing.headroom", "framing.content_cut", "framing.jitter")
+            self._part(self.framing, "framing.speaker_visible", "framing.face_cut", "framing.headroom", "framing.content_cut", "captions.over_text", "framing.jitter")
         self._part(self.narrative, *(n for n in self.cfg.limits.checks if n.startswith("narrative.")))
         self._part(self.records, "integrity.rights", "integrity.flags", "integrity.forbidden_topics", "integrity.campaign")
         self._part(self.disclosure, "integrity.disclosure")
@@ -551,8 +551,10 @@ class _Run:
 
     def _same_shot(self, track: Track, src_t: float) -> bool:
         """A track says nothing about the time after a camera cut, however close."""
-        a, b = track.points[0].t, track.points[-1].t
-        return a <= src_t <= b or not any(min(src_t, b) - 1e-3 <= c <= max(src_t, a) + 1e-3 for c in self.analysis.camera_cuts)
+        near = [p.t for p in track.points if abs(p.t - src_t) <= 1.0]
+        before, after = max((t for t in near if t <= src_t), default=None), min((t for t in near if t >= src_t), default=None)
+        a, b = before if before is not None else src_t, after if after is not None else src_t
+        return (before is not None or after is not None) and not any(a < c <= b for c in self.analysis.camera_cuts)
 
     def _near(self, src_t: float) -> int:
         import bisect
@@ -607,8 +609,9 @@ class _Run:
         self._content()
         limit = s.limit("framing.jitter").high[0]            # type: ignore[index]
         v, at = 0.0, 0.0
-        for seen, a, b in picture.shaky_seconds(x.shake, self.fps, limit)[:3]:
-            own = min(seen, picture.own_shake(x.shake, a, b, self.plan, self.source, self.style.framing.letterbox_y, self.cfg.threads))
+        spans = [(a, b) for _, a, b in picture.shaky_seconds(x.shake, self.fps, limit)[:2]] + picture.moving_seconds(x.shake, self.plan, self.fps)
+        for a, b in spans:
+            own = picture.own_shake(self.render.path, x.shake, a, b, self.plan, self.source, self.style.framing.letterbox_y, self.cfg.threads)
             if own > v:
                 v, at = own, x.shake[a][0] / self.fps
         s.add("framing.jitter", round(v, 2), f"{len(x.shake)} steps measured.", at=(at, at + 1.0) if v > limit else None, fix=fix("rerender", "Render the camera move with sub-pixel steps, or hold the crop still.", out_t=at))
@@ -649,26 +652,46 @@ class _Run:
             s.add("framing.headroom", round(len(bad) / looks, 2), f"{looks} looks.", at=(min(bad), max(bad)) if bad else None, fix=fix("reframe", "Put the eyes about a third of the way down.", out_start=min(bad), out_end=max(bad)) if bad else None)
 
     def _content(self) -> None:
-        s, rows = self.sheet, []
-        for sp in self.plan.layouts:
+        """Is a shared screen whole, and do our letters stay off its own?"""
+        s, rows, under = self.sheet, [], []
+        game = "gam" in (self.source.niche or "").lower()  # the analyser can take a game for a screen (docs/FIXTURES.md)
+        for sp in self.plan.layouts if not game else ():
             t = (sp.out_start + sp.out_end) / 2
             src_t = self.tl.to_src(t)
             r = self.analysis.region("screen", src_t - 0.2, src_t + 0.2)
             if r is None:
                 continue
+            shown = []
             for p in sp.panels:
                 c = crop_at(p.keys, t)
                 over = max(0.0, min(c.x + c.w, r.box.x + r.box.w) - max(c.x, r.box.x)) * max(0.0, min(c.y + c.h, r.box.y + r.box.h) - max(c.y, r.box.y))
-                if p.role in ("speaker", "facecam") or over < 0.35 * r.box.w * r.box.h:
-                    continue                             # a close view of a person, not of the screen
-                v = picture.ink_outside(self.source, r.box, c, src_t, self.cfg.threads)
-                if v is not None:
-                    rows.append((v, sp))
-        if not rows:
-            s.none("framing.content_cut", "no shared screen is shown")
-            return
-        v, sp = max(rows, key=lambda q: q[0])
-        s.add("framing.content_cut", round(v, 3), "", at=(sp.out_start, sp.out_end), fix=fix("reframe", "Show the whole screen, for example with classroom_cards.", out_start=sp.out_start, out_end=sp.out_end, content_fit="contain"))
+                if p.role not in ("speaker", "facecam") and over >= 0.35 * r.box.w * r.box.h:
+                    shown.append((c, picture.picture_px(p, c, self.source, self.plan.out_width, self.plan.out_height, self.style.framing.letterbox_y)))
+            if not shown:
+                continue                                 # a close view of a person, not of the screen
+            looks = [f for f in (self.pic.letters if self.pic else ()) if f.group == "caption" and f.when == "late" and f.present >= 0.6 and sp.out_start <= f.frame / self.fps < sp.out_end]
+            looks = looks[:: max(1, -(-len(looks) // 5))]
+            for at, f in [(t, None), *((f.frame / self.fps, f) for f in looks)]:
+                ink = picture.screen_ink(self.source, r.box, self.tl.to_src(at), self.cfg.threads)
+                if ink is None:
+                    continue
+                for c, area in shown:
+                    if f is not None:
+                        under.append((picture.ink_under(ink, c, area, f.box), f))
+                    elif (v := picture.ink_outside(ink, c)) is not None:
+                        rows.append((v, sp))
+        why = "a game may lose its edges" if game else "no shared screen is shown"
+        if rows:
+            v, sp = max(rows, key=lambda q: q[0])
+            s.add("framing.content_cut", round(v, 3), "", at=(sp.out_start, sp.out_end), fix=fix("reframe", "Show the whole screen, for example with classroom_cards.", out_start=sp.out_start, out_end=sp.out_end, content_fit="contain"))
+        else:
+            s.none("framing.content_cut", why)
+        if under:
+            v = float(np.median([q[0] for q in under]))
+            f = max(under, key=lambda q: q[0])[1]
+            s.add("captions.over_text", round(v, 3), f"{len(under)} pages looked at.", at=(f.frame / self.fps - 0.1, f.frame / self.fps + 0.1), fix=fix("move_text", "Move the captions off the screen's own lettering.", group="caption", out_t=f.frame / self.fps))
+        else:
+            s.none("captions.over_text", why)
 
     # -------------------------------------------------------------- narrative
     def narrative(self) -> None:

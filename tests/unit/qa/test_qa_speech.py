@@ -10,6 +10,7 @@ def t(*words):
 @pytest.mark.parametrize("said,digits", [
     ("seventeen fifty two", "1752"), ("in fifteen eighty two", "in 1582"), ("minus twenty-six Celsius", "minus 26 Celsius"), ("one hundred and twenty eight years", "128 years"),
     ("sixteen hundred years", "1,600 years"), ("five thousand two hundred", "5,200"), ("two million", "2,000,000"), ("fifty percent", "50%"), ("five dollars", "$5"),
+    ("two thousand pounds", "\u00a32,000"), ("nought point two", "0.2"), ("nought point three three three", "0.333"), ("the point is two", "the point is 2"),
     ("eighty seven notes", "87 notes"), ("the twenty third", "the 20 third"), ("three hundred and sixty five", "365")])
 def test_numbers_are_the_same_however_they_are_written(said, digits):
     assert t(*said.split()) == t(*digits.split())

@@ -52,7 +52,7 @@ def test_still_runs_and_longest():
 
 
 def steps(dx):
-    return [(i + 1, float(v), 0.0, 100, 100) for i, v in enumerate(dx)]
+    return [(i + 1, float(v), 0.0, 100, 100, 0) for i, v in enumerate(dx)]
 
 
 def test_a_smooth_pan_is_not_shake_and_a_stepping_one_is():
@@ -62,6 +62,11 @@ def test_a_smooth_pan_is_not_shake_and_a_stepping_one_is():
     assert P.shaky_seconds(steps(smooth), 30, 0.35) == []
     v, a, b = P.shaky_seconds(steps(stepping), 30, 0.35)[0]
     assert v > 0.7 and b - a == 30
+
+
+def test_a_window_never_crosses_an_edit_join():
+    d = [(*x[:5], int(i > 15)) for i, x in enumerate(steps(np.where(np.arange(32) % 2, 0.0, 1.6)))]
+    assert P.shaky_seconds(d, 30, 0.35) == []
 
 
 def test_one_jump_is_not_shake():
