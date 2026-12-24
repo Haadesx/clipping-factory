@@ -129,11 +129,3 @@ checks:
   integrity.duplicate:
     {hard: true, reject: true, unit: share, high: [0.35, 0.60], source: house rule, note: "share of the shorter clip that an earlier clip already used. Another platform's version of the same moment is not a duplicate"}
 
-platforms:                     # profile.platform -> name used in rights and campaign records
-  youtube_shorts: youtube
-  youtube: youtube
-  instagram_reels: instagram
-  tiktok: tiktok
-  snapchat_spotlight: snapchat
-  x: x
-  feed_square: instagram

@@ -122,10 +122,6 @@ class Ingest:
             info = probe(copy)
             facts = source_facts(info)
             end = decodable_until(info)
-            if end < info.duration_s - 1.0:              # it can stop looking early in files with rare key frames
-                index = info.video.index if info.video else 0
-                rest = ff.ffprobe_json(copy, ["-select_streams", str(index), "-show_entries", "packet=pts_time", "-read_intervals", f"{info.start_s + end:.3f}%"], timeout=300)
-                end = max([end, *(float(p["pts_time"]) - info.start_s for p in rest.get("packets", []) if p.get("pts_time") not in (None, "N/A"))])
         except ff.ToolMissing:
             raise
         except ff.NoStream:

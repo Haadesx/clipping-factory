@@ -1,4 +1,4 @@
-"""Stage contracts, version 2. Every pipeline stage reads and writes these and nothing else.
+"""Stage contracts, version 2.1. Every pipeline stage reads and writes these and nothing else.
 
 Rules:
 - Times are seconds (float) on the *source* clock unless a field name says ``out_``.
@@ -32,7 +32,7 @@ from pydantic import (
 )
 
 MICRO = 1_000_000
-SCHEMA_VERSION = "2.0"
+SCHEMA_VERSION = "2.1"
 
 
 def now() -> datetime:
@@ -134,6 +134,21 @@ class Evidence(M):
     confidence: Literal["high", "medium", "low"]
 
 
+class Attribution(M):
+    """The credit a licence asks for: https://creativecommons.org/licenses/by/4.0/legalcode.en section 3(a)."""
+    creator: str = Field(min_length=1)
+    title: str | None = None
+    url: str = Field(pattern=r"^https?://\S+$")
+    license: str = Field(min_length=2)                   # "CC BY 4.0"
+    license_url: str = Field(pattern=r"^https?://\S+$")
+    changes: str = Field(default="Changed: cut, cropped and captioned", min_length=3)
+    notice: str | None = None                            # a copyright or warranty notice the licensor supplied
+
+    def text(self) -> str:
+        work = f'"{self.title}" by {self.creator}' if self.title else self.creator
+        return " ".join(x for x in (f"Footage: {work}, {self.url}. Licence: {self.license}, {self.license_url}. {self.changes}.", self.notice) if x)
+
+
 class RightsGrant(Stored):
     """One permission, from one rights holder, for a stated scope."""
     id: str
@@ -152,6 +167,7 @@ class RightsGrant(Stored):
     expires_on: date | None = None
     revalidate_after_days: int = 30
     human_confirmed: bool = False                        # an operator read the evidence
+    attribution: Attribution | None = None               # the credit every post must carry; None: read it from the evidence
 
 
 class Creator(Stored):
@@ -355,6 +371,8 @@ class Region(Span):
     kind: Literal["facecam", "content", "screen"]        # content: a game or video; screen: slides, a desktop
     box: Box
     conf: float = Field(default=1.0, ge=0, le=1)
+    busy: float | None = Field(default=None, ge=0, le=1)   # share of the looks at which something moved in it; None: not measured
+    is_game: bool | None = None                          # a picture that moves by itself, not a screen somebody writes on
 
 
 class Analysis(Stored):
@@ -453,11 +471,29 @@ class Candidate(Stored, Span):
 
 
 # ---------------------------------------------------------------- editing
+COLD_OPEN = "cold_open"
+CUT_REASONS: dict[str, str] = {                          # Cut.reason: why the source just before the piece was taken out
+    COLD_OPEN: "a later line played first; the one piece that may be out of source order, and only as the first",
+    "pause": "dead air was shortened",
+    "filler": "an 'um' was taken out",
+    "stutter": "a word said twice was taken out",
+}
+
+
 class Cut(Span):
-    """A kept piece of source. Output time is the running sum of kept pieces / speed."""
+    """A kept piece of source. Output time is the running sum of kept pieces / speed.
+
+    ``start`` and ``end`` are where the *sound* is cut. ``picture_lead_s`` moves only the picture's side of the join into
+    this piece: 0.1 shows it 0.1 s before it is heard (an L cut), -0.1 lets the piece before run on under the first 0.1 s
+    of this one's sound (a J cut). Both sides stay in step with their own source, and the length does not change."""
     speed: float = Field(default=1.0, gt=0)
-    reason: str | None = None                            # why the source just before it was taken out
+    reason: str | None = None                            # see CUT_REASONS; None: nothing was taken out
     audio_fade_ms: float | None = Field(default=None, ge=0)   # crossfade into this piece; None: AudioPlan.crossfade_ms
+    picture_lead_s: float = Field(default=0.0, ge=-1.0, le=1.0)
+
+    @property
+    def cold(self) -> bool:
+        return self.reason == COLD_OPEN
 
 
 class CropKey(M):
@@ -570,7 +606,9 @@ class Check(M):
     detail: str | None = None
     out_start: float | None = None                       # where in the clip, when it is not the whole clip
     out_end: float | None = None
-    fix: str | None = None                               # what a revision should change
+    fix: str | None = None                               # what a revision should change, in words
+    source: str | None = None                            # where the limit comes from: a page, a file or "house rule"
+    action: Extra | None = None                          # the same as ``fix`` for a program: {"do": "shift_captions", "by_ms": -345}
 
 
 class QAReport(Stored):
@@ -646,6 +684,9 @@ class Approval(M):
     actor: Actor
     method: Literal["web_session", "api_token", "cli", "unrecorded"]   # how the actor was authenticated
     note: str | None = None
+    reasons: list[str] = Field(default_factory=list)     # distribution.review.Reason codes
+    seconds: float | None = Field(default=None, ge=0)    # how long the person looked at the clip
+    text_hashes: dict[str, str] = Field(default_factory=dict)   # platform -> hash of the words that were shown with the clip
     created_at: float
 
     @model_validator(mode="after")
@@ -658,6 +699,7 @@ class Approval(M):
 class PublishPackage(Stored):
     clip_id: str
     platform: str
+    render_sha256: Sha256 | None = None                  # the file these words were written for
     title: str
     description: str
     hashtags: list[str] = Field(default_factory=list)
@@ -668,6 +710,36 @@ class PublishPackage(Stored):
     thumbnail_t: float | None = None
     scheduled_for: datetime | None = None
     campaign_submission: Extra = Field(default_factory=dict)
+    copy_source: Literal["model", "plain"] | None = None   # who wrote title and body
+    schedule_basis: str | None = None                    # what the suggested time rests on
+    notes: list[str] = Field(default_factory=list)       # what a person should look at
+
+
+class Publication(Stored):
+    """What left this machine, once per clip, platform and account. Written before anything is sent, never removed."""
+    id: str
+    clip_id: str
+    platform: str
+    account: str = ""
+    adapter: str                                         # youtube, or "by_hand" when a person told us
+    render_sha256: Sha256
+    package_hash: str
+    privacy: Literal["private", "unlisted", "public"] | None = None   # as the platform reported it, else as sent
+    state: Literal["claimed", "uploading", "posted", "failed", "uncertain"] = "claimed"
+    session_url: str | None = None                       # lets a retry ask about the first attempt; treat it as a secret
+    session_for: str | None = None                       # the text and file that session was opened for
+    unsure: bool = False                                 # bytes were sent and we have not heard what became of them
+    starts: list[float] = Field(default_factory=list)    # times an upload was opened; each one costs quota
+    remote_id: str | None = None
+    url: str | None = None
+    error: str | None = None
+    posted_at: datetime | None = None
+    recorded_by: str | None = None
+    updated_at: float = 0.0
+
+    def public(self) -> dict[str, Any]:
+        """Without the session address."""
+        return self.model_dump(mode="json", exclude={"session_url", "session_for", "starts", "schema_version"})
 
 
 class Submission(Stored):

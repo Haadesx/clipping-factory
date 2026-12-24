@@ -28,6 +28,7 @@ from ..core.models import (
     Track,
     Transcript,
 )
+from ..core.platforms import canonical
 from ..editing.captions import anchor_at, display, place
 from ..editing.framing import box_at, crop_at, face_cover, faces_on_screen
 from ..editing.plan import DISCLOSURE
@@ -41,7 +42,7 @@ from ..media.faces import FaceConfig
 from ..media.fingerprint import audio_fingerprint
 from ..providers.base import NoProvider, TaskInputError
 from . import integrity, overlay, picture, sound, speech, story
-from .limits import Limits, Sheet, fix, load_limits
+from .limits import Fix, Limits, Sheet, fix, load_limits
 
 log = logging.getLogger(__name__)
 VERSION = "1"
@@ -726,7 +727,7 @@ class _Run:
         self._say("narrative.context", got, at=(max(0, self.dur - 1), self.dur),
                   fix=fix("rebound", "Include the correction, or drop the moment.", end_s=got.to) if got.to else fix("rebound", "Start earlier, where it is said whose words these are, or drop the moment.", start_s=got.at[0] if got.at else None), judge="context")
 
-    def _say(self, name: str, got: story.Finding, *, at: tuple[float, float] | None = None, fix: str | None = None, judge: str | None = None) -> None:
+    def _say(self, name: str, got: story.Finding, *, at: tuple[float, float] | None = None, fix: Fix | None = None, judge: str | None = None) -> None:
         quote = f" \"{_short(got.quote)}\"" if got.quote and got.state != "ok" else ""
         text = f"{got.why[0].upper()}{got.why[1:]}.{quote}"
         if got.state != "doubt":
@@ -779,7 +780,7 @@ class _Run:
         elif self.store is None:
             s.unsure("integrity.rights", "There was no record store to ask, so the permission was not checked.")
         else:
-            platform = self.cfg.limits.platforms.get(self.profile.platform, self.profile.platform)
+            platform = canonical(self.profile.platform)
             ruling, steps, self.campaign = integrity.ask_rights(self.use, self.source, self.clip, self.store, platform, self.cfg.rules_dir)
             why = " ".join(ruling.decision.reasons)[:400]
             todo = "; ".join(f"{x.do} ({x.who})" for x in steps)[:300]

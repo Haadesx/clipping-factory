@@ -10,6 +10,7 @@ from typing import Any
 
 from clipfactory.core.db import Store
 from clipfactory.core.models import Creator, RightsGrant
+from clipfactory.rights.provenance import GENESIS
 from clipfactory.rights import Clearance, ProvenanceChain, ProvenanceError, ProvenanceRecord, RightsEvent
 
 _CLEARANCES = "rights.clearances"
@@ -73,14 +74,25 @@ class SqliteProvenanceRepo:
         self.store = store
 
     def append(self, record: ProvenanceRecord) -> None:
-        with self.store.tx() as c:
-            if record.seq != c.execute("SELECT count(*) FROM events WHERE kind=?", (_PROVENANCE,)).fetchone()[0]:
+        with self.store.tx():
+            last = self.last()
+            if (record.seq, record.prev_hash) != ((last.seq + 1, last.hash) if last else (0, GENESIS)):
                 raise ProvenanceError(f"sequence {record.seq} is taken or out of order")
             _append(self.store, _PROVENANCE, f"{record.kind}:{record.subject_id}", record.model_dump_json())
 
     def all(self) -> list[ProvenanceRecord]:
         return [ProvenanceRecord.model_validate_json(r[0])
                 for r in self.store.conn.execute("SELECT json FROM events WHERE kind=? ORDER BY id", (_PROVENANCE,))]
+
+    def last(self) -> ProvenanceRecord | None:
+        return self._one("kind=?", _PROVENANCE)
+
+    def latest(self, kind: str, subject_id: str) -> ProvenanceRecord | None:
+        return self._one("kind=? AND subject=?", _PROVENANCE, f"{kind}:{subject_id}")
+
+    def _one(self, where: str, *args: str) -> ProvenanceRecord | None:
+        row = self.store.conn.execute(f"SELECT json FROM events WHERE {where} ORDER BY id DESC LIMIT 1", args).fetchone()
+        return ProvenanceRecord.model_validate_json(row[0]) if row else None
 
 
 class Provenance:
@@ -93,8 +105,8 @@ class Provenance:
     def add(self, kind: str, subject: str, payload: dict[str, Any], parent: str | None = None) -> None:
         """Once per fact: doing the same work again after a crash adds nothing."""
         body = json.loads(json.dumps(payload))
-        with self.store.tx() as c:
-            row = c.execute("SELECT json FROM events WHERE kind=? AND subject=? ORDER BY id DESC LIMIT 1", (_PROVENANCE, f"{kind}:{subject}")).fetchone()
-            if row and json.loads(row[0])["payload"] == body:
+        with self.store.tx():
+            known = self.chain.repo.latest(kind, subject)
+            if known and known.payload == body:
                 return
             self.chain.append(kind, subject, body, parent)  # type: ignore[arg-type]

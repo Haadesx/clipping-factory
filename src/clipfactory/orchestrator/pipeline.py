@@ -44,6 +44,8 @@ from clipfactory.core.models import (
     load,
 )
 
+from clipfactory.core.platforms import canonical
+
 from .gate import Blocked, Gate, blocker
 from .ingest import Ingest
 from .records import Provenance
@@ -428,13 +430,9 @@ class Pipeline:
 
     # -------------------------------------------------------------- package
     def platforms(self, profile: str) -> list[str]:
-        """The configured platforms, or the one the profile is made for, under the name permissions and rules use:
-        the profile says ``youtube_shorts``, a permission says ``youtube``."""
+        """The configured platforms, or the one the profile is made for."""
         from clipfactory.editing import load_profile
-        if self.cfg.pipeline.platforms:
-            return self.cfg.pipeline.platforms
-        name = load_profile(profile).platform
-        return [next((p for p in self.gate.engine.rules.limits if name == p or name.startswith(f"{p}_")), name)]
+        return list(dict.fromkeys(canonical(p) for p in self.cfg.pipeline.platforms or [load_profile(profile).platform]))
 
     def package_jobs(self, clip: Clip, profile: str, *, run: str, priority: int = 0) -> None:
         for platform in self.platforms(profile):

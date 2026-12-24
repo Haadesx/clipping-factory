@@ -103,6 +103,8 @@ def check(store: Store, engine: RuleEngine, cfg: Config, clip_id: str, platform_
     own = settings(cfg)
     spec = platform(platform_id, own.platforms_dir)
     package = store.get(PublishPackage, clip_id, platform_id)
+    if package and package.render_sha256 and package.render_sha256 != clip.render_sha256:
+        stop("text", "The post text was written for an earlier version of the video.", "Write the post text again.", "the factory")
     use = store.get(SourceUse, clip.use_id) if clip.use_id else None
     campaign = store.get(Campaign, use.campaign_id) if use and use.campaign_id else None
 
@@ -225,7 +227,7 @@ def _rules(store: Store, engine: RuleEngine, cfg: Config, clip: Clip, spec: Plat
         if f.effect != "allow" and not f.cleared_by:
             seen.add(f.rule)
             stop(*_args(blocker(f)))
-    skip = {_ONLY_API} if money else {_ONLY_API, "operator.commercial_activation"}
+    skip = {_ONLY_API} if money else {_ONLY_API, "operator.commercial_activation"}   # by hand, unpaid clips need no switch
     for f in engine.evaluate("publish", ctx).findings:
         name = f.rule.split("@")[0]
         if f.effect == "allow" or f.cleared_by or f.rule in seen or name in skip:

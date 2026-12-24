@@ -48,9 +48,17 @@ def new_render(w):
     w.store.set_clip_state("clip1", S.AWAITING_APPROVAL)
 
 
+def money_and_no_switch(w):
+    from clipfactory.distribution import approve_text
+    w.use = w.store.put(w.use.model_copy(update={"disclosure": "Ad"}))
+    p = w.package()
+    approve_text(w.store, "clip1", "youtube", text_hash=pubs.package_hash(p), actor=PERSON, method="cli")
+    switch(activation=False)(w)
+
+
 BREAKS = {
     "publishing off": (switch(publishing=False), "publishing.enabled"),
-    "activation off": (switch(activation=False), "operator.commercial_activation"),
+    "activation off": (money_and_no_switch, "operator.commercial_activation"),
     "adapter off": (lambda w: setattr(w, "cfg", w.switches(youtube=ON | {"enabled": False})), "youtube"),
     "approval taken back": (lambda w: w.store.approve("clip1", actor=PERSON, method="cli", render_sha256=w.sha, outcome="revoked"), "approval"),
     "rejected later": (lambda w: w.store.approve("clip1", actor=PERSON, method="cli", render_sha256=w.sha, outcome="rejected"), "approval"),
@@ -101,7 +109,26 @@ def test_no_approval_no_text_no_clip(world, yt):  # noqa: F811
 def test_defaults_block_everything(ready):
     from .conftest import config
     whats = {b.what for b in check(ready.store, ready.engine, config(ready.tmp), "clip1", "youtube", route="api").blocked_by}
-    assert {"publishing.enabled", "operator.commercial_activation"} <= whats
+    assert "publishing.enabled" in whats and "operator.commercial_activation" not in whats   # our own footage, no money
+
+
+def test_an_unpaid_clip_of_our_own_footage_needs_only_the_publishing_switch(go, yt):  # noqa: F811
+    go.world.cfg = go.world.switches(youtube=ON, activation=False)
+    assert go().state == "posted"
+
+
+def test_licensed_footage_needs_both_switches_even_unpaid(go, yt):  # noqa: F811
+    ev = m.Evidence(url="https://example.org", kind="contract", verified_on="2026-12-20", confidence="high")
+    regrant(permission=m.PermissionClass.COMMERCIAL_AUTHORIZED, platforms=["youtube"], allows_monetization=True, allows_automation=True, allows_editing=True, evidence=[ev])(go.world)
+    go.world.cfg = go.world.switches(youtube=ON, activation=False)
+    out = go()
+    assert out.state == "blocked" and "operator.commercial_activation" in {b.what for b in out.blocked_by} and yt.log == []
+
+
+def test_words_written_for_an_earlier_render_do_not_go_out(go, yt):  # noqa: F811
+    repack(render_sha256="d" * 64)(go.world)
+    out = go()
+    assert out.state == "blocked" and any("earlier version" in b.why for b in out.blocked_by) and yt.log == []
 
 
 def test_switches_cannot_come_from_the_environment(tmp_path):
@@ -121,11 +148,6 @@ def test_the_gate_holds_even_with_rule_files_that_allow_everything(go, yt, monke
     from clipfactory.rights.rules import Ruling
     yes = m.Decision(outcome="allow", action="publish", reasons=[], rule_ids=["loose@1"])
     monkeypatch.setattr(type(go.world.engine), "evaluate", lambda self, action, ctx, scopes=None: Ruling(decision=yes, findings=[], ruleset="x"))
-    if name == "activation off":                         # money attached, so our own switch decides
-        go.world.use = go.world.store.put(go.world.use.model_copy(update={"disclosure": "Ad"}))
-        go.world.package()
-        from clipfactory.distribution import approve_text
-        approve_text(go.world.store, "clip1", "youtube", text_hash=pubs.package_hash(go.world.store.get(m.PublishPackage, "clip1", "youtube")), actor=PERSON, method="cli")
     BREAKS[name][0](go.world)
     out = go()
     assert out.state == "blocked" and {b.what for b in out.blocked_by} >= {BREAKS[name][1]} and yt.log == []

@@ -205,6 +205,7 @@ def test_a_refusal_while_the_answer_is_unknown_keeps_the_session(go, yt):
 def test_our_own_daily_limit_comes_first(go, yt):
     w = go.world
     w.cfg = w.switches(youtube=ON, max_posts_per_day=1)
+    w.add_clip("other", "b" * 64)
     pubs.save(w.store, pubs.Publication(id="old", clip_id="other", platform="youtube", account="demo", adapter="youtube", render_sha256="b" * 64, package_hash="",
                                         state="failed", starts=[w.clock.t - 3600]))
     out = go()

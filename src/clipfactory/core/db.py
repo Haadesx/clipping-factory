@@ -21,7 +21,7 @@ import random
 import sqlite3
 import threading
 import time
-from collections.abc import Callable, Iterable, Iterator, Sequence
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from importlib import resources
@@ -88,6 +88,9 @@ _TABLES: dict[type[BaseModel], _Table] = {
         "id": o.id, "winner": o.winner, "loser": o.loser, "rater": o.rater.name, "blind": int(o.blind)}),
     m.PublishPackage: _Table("packages", ("clip_id", "platform"), lambda o: {
         "clip_id": o.clip_id, "platform": o.platform, "scheduled_for": _iso(o.scheduled_for)}),
+    m.Publication: _Table("publications", ("id",), lambda o: {
+        "id": o.id, "clip_id": o.clip_id, "platform": o.platform, "account": o.account, "state": o.state, "render_sha256": o.render_sha256,
+        "remote_id": o.remote_id, "posted_at": _iso(o.posted_at)}),
     m.Submission: _Table("submissions", ("id",), lambda o: {
         "id": o.id, "clip_id": o.clip_id, "campaign_id": o.campaign_id, "platform": o.platform, "status": o.status,
         "post_url": o.post_url}),
@@ -390,11 +393,12 @@ class Store:
                       (state.value, clip.render_sha256, clip.model_dump_json(), self.clock(), clip_id))
         return clip
 
-    def approve(self, clip_id: str, *, actor: m.Actor, method: str, render_sha256: str, outcome: str = "approved", note: str | None = None) -> Clip:
+    def approve(self, clip_id: str, *, actor: m.Actor, method: str, render_sha256: str, outcome: str = "approved", note: str | None = None,
+                reasons: Sequence[str] = (), seconds: float | None = None, text_hashes: Mapping[str, str] | None = None) -> Clip:
         """Record an answer about exactly these bytes and move the clip. Outcomes: approved, rejected, revoked.
 
         ``actor`` is who the caller authenticated and ``method`` is how (web_session, api_token, cli). Anyone may
-        reject or revoke; only a person can approve.
+        reject or revoke; only a person can approve. ``text_hashes`` says which words were shown with the clip.
         """
         target = {"approved": S.APPROVED, "rejected": S.REJECTED, "revoked": S.AWAITING_APPROVAL}.get(outcome)
         if target is None:
@@ -404,7 +408,7 @@ class Store:
         if method == "unrecorded":
             raise ValueError("an approval needs to say how the person was authenticated")
         answer = Approval(id=0, clip_id=clip_id, render_sha256=render_sha256, outcome=outcome, actor=actor, method=method, note=note,
-                          created_at=self.clock())
+                          reasons=list(reasons), seconds=seconds, text_hashes=dict(text_hashes or {}), created_at=self.clock())
         with self.tx() as c:
             clip = self.get(Clip, clip_id)
             if clip is None:
@@ -413,17 +417,20 @@ class Store:
                 raise ConflictError("the render changed after it was reviewed; look at the current one")
             if outcome == "revoked" and clip.state is not S.APPROVED:
                 raise ConflictError("only an approved clip can have its approval revoked")
-            c.execute("INSERT INTO approvals (clip_id, render_sha256, outcome, approver, actor_kind, method, note, created_at) VALUES (?,?,?,?,?,?,?,?)",
-                      (clip_id, render_sha256, outcome, actor.name, actor.kind, answer.method, note, answer.created_at))
+            c.execute("INSERT INTO approvals (clip_id, render_sha256, outcome, approver, actor_kind, method, note, reasons, seconds, text_hashes, created_at) "
+                      "VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                      (clip_id, render_sha256, outcome, actor.name, actor.kind, answer.method, note, json.dumps(answer.reasons), seconds,
+                       json.dumps(answer.text_hashes), answer.created_at))
             return self.set_clip_state(clip_id, target)
 
     def approval(self, clip_id: str) -> Approval | None:
         """The latest answer. Compare its render hash with what you are about to act on."""
         row = self.conn.execute("SELECT * FROM approvals WHERE clip_id=? ORDER BY id DESC LIMIT 1", (clip_id,)).fetchone()
-        if row is None:
-            return None
-        d = dict(row)
-        return Approval(actor=m.Actor(name=d.pop("approver"), kind=d.pop("actor_kind")), **d)
+        return _approval(row) if row else None
+
+    def approvals(self, clip_id: str | None = None) -> list[Approval]:
+        """Every answer in the order it was given."""
+        return [_approval(r) for r in self.conn.execute("SELECT * FROM approvals WHERE ? IS NULL OR clip_id=? ORDER BY id", (clip_id, clip_id))]
 
     # -------------------------------------------------------------- audit, money, metrics
     def add_decision(self, subject: str, decision: m.Decision) -> int:
@@ -848,6 +855,12 @@ def _where(where: dict[str, Any]) -> tuple[str, list[Any]]:
 def _only(where: dict[str, Any], allowed: set[str]) -> None:
     if unknown := set(where) - allowed:
         raise ValueError(f"cannot filter by {', '.join(sorted(unknown))}")
+
+
+def _approval(row: sqlite3.Row) -> Approval:
+    d = dict(row)
+    d["reasons"], d["text_hashes"] = json.loads(d["reasons"]), json.loads(d["text_hashes"])
+    return Approval(actor=m.Actor(name=d.pop("approver"), kind=d.pop("actor_kind")), **d)
 
 
 def _job(row: sqlite3.Row) -> Job:

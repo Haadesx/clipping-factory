@@ -125,9 +125,9 @@ def _sar(stream: dict[str, Any]) -> float:
     return r if r > 0 else 1.0
 
 
-def _packet_times(path: str | Path, index: int, start: float, seconds: float) -> list[float]:
+def _packet_times(path: str | Path, index: int, start: float, seconds: float | None = None) -> list[float]:
     data = ff.ffprobe_json(path, ["-select_streams", str(index), "-show_entries", "packet=pts_time",
-                                  "-read_intervals", f"{start:.3f}%+{seconds:.3f}"])
+                                  "-read_intervals", f"{start:.3f}%" + (f"+{seconds:.3f}" if seconds is not None else "")])
     return sorted(t for p in data.get("packets", []) if (t := _float(p.get("pts_time"))) is not None)
 
 
@@ -234,11 +234,14 @@ def source_facts(info: MediaInfo) -> dict[str, Any]:
 
 
 def decodable_until(info: MediaInfo) -> float:
-    """Last source time with packets. A truncated download claims a length it does not have."""
+    """Last source time with packets. A truncated download claims a length it does not have.
+
+    A seek lands on the key frame before the asked time and the end of an interval is measured from there, so in a file
+    with rare key frames a bounded look can stop long before the end. The looks here therefore run to the end of the file."""
     idx = info.video.index if info.video else info.audio[0].index
     for back in (10.0, 60.0, 600.0):
         at = max(0.0, info.duration_s - back)
-        times = _packet_times(info.path, idx, info.start_s + at, back + 5)
+        times = _packet_times(info.path, idx, info.start_s + at)
         if times:
             return max(0.0, times[-1] - info.start_s)
         if at == 0:
@@ -250,7 +253,8 @@ def decodable_until(info: MediaInfo) -> float:
             lo = mid
         else:
             hi = mid
-    return lo
+    rest = _packet_times(info.path, idx, info.start_s + lo)
+    return max([lo, *(t - info.start_s for t in rest)])
 
 
 def check_decode(path: str | Path, *, seconds: float = 3.0, points: int = 3) -> None:
