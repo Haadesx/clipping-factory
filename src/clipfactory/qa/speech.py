@@ -23,6 +23,7 @@ _SAME = {"okay": "ok", "'cause": "because", "cause": "because", "cuz": "because"
          "%": "percent", "alright": "allright", "til": "until", "till": "until", "yeah": "yes", "yep": "yes", "nope": "no", "ohh": "oh", "whoah": "whoa"}
 
 
+_LAUGH = re.compile(r"(?:h[ae]h?){2,}|hah?|heh")        # no two engines write a laugh alike
 _MONEY = {"$": "dollars", "\u20ac": "euros", "\u00a3": "pounds"}
 
 
@@ -51,7 +52,7 @@ def tokens(words: Sequence[str]) -> list[Token]:
         for part in re.split(r"[\s\-\u2010-\u2015/]+", w):
             part = re.sub(r"^[^\w]+|[^\w]+$", "", re.sub(r"[^\w'.]", "", part))
             part = part.replace("'", "") if part not in ("'cause",) else part
-            if part and part not in FILLERS and part not in ("ah", "mm", "mhm"):
+            if part and part not in FILLERS and part not in ("ah", "mm", "mhm") and not _LAUGH.fullmatch(part):
                 flat.append(Token(_SAME.get(part, part), i, i + 1))
     return _numbers(flat)
 

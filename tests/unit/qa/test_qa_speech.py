@@ -55,3 +55,9 @@ def test_offset_and_drift():
     assert compare(line(S, 0.35), heard(S)).offset() == pytest.approx(0.35)
     late = compare(line(S, 0, 0.32), heard(S, 0, 0.3))
     assert late.drift() == pytest.approx(0.02 * 14, abs=0.03)
+
+
+def test_a_written_laugh_is_no_word():
+    from clipfactory.qa.speech import tokens
+    said = [t.text for t in tokens("He fell in the hole. Ha ha hahaha heh he had to laugh".split())]
+    assert said == [t.text for t in tokens("He fell in the hole. he had to laugh".split())]

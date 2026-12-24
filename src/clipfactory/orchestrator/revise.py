@@ -39,7 +39,7 @@ def _step(now: Tweaks, a: Mapping[str, Any]) -> dict[str, Any] | None:
         return {"caption_bed": now.caption_bed + 1}
     if do == "recaption" and "max_cps" in a and not now.calm:
         return {"calm": True}
-    if do == "move_text" and a.get("group") == "caption" and now.caption_y < 0.15:
+    if do == "move_text" and a.get("group") == "caption" and "out_t" in a and now.caption_y < 0.15:   # off a face or a screen's lettering
         return {"caption_y": round(now.caption_y + 0.05, 3)}
     if do == "reframe" and not now.loose:
         return {"loose": True}

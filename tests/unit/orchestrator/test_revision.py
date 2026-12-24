@@ -24,7 +24,7 @@ CAND = Candidate(id="c", source_id="s", start=20, end=50, hook_start=21, hook_en
     (check("captions.timing", "shift_captions", by_ms=140), {"tweaks": {"caption_shift_ms": 140}}),
     (check("captions.contrast", "restyle", out_t=3.0), {"tweaks": {"caption_bed": 1}}),
     (check("captions.speed", "recaption", max_cps=24, hard=False), {"tweaks": {"calm": True}}),
-    (check("captions.over_text", "move_text", group="caption"), {"tweaks": {"caption_y": 0.05}}),
+    (check("captions.over_text", "move_text", group="caption", out_t=3.0), {"tweaks": {"caption_y": 0.05}}),
     (check("framing.content_cut", "reframe", content_fit="contain"), {"tweaks": {"loose": True}}),
     (check("technical.sharpness", "rerender", quality="higher"), {"tweaks": {"quality": 3}}),
     (check("narrative.removed_words", "keep_words", src_start=30.0, src_end=31.0), {"tweaks": {"keep": [[30.0, 31.0]]}}),
@@ -40,7 +40,7 @@ def test_each_thing_the_check_can_ask_for(made, changes):
 @pytest.mark.parametrize("made", [
     check("technical.format", "rerender"), check("integrity.flags", "ask_operator"), check("captions.text", "recaption"), check("x", None),
     check("narrative.context", "rebound", start_s=2.0),  # that far away is another clip
-    check("captions.over_face", "move_text", group="title")])
+    check("captions.over_face", "move_text", group="title"), check("captions.safe_area", "move_text", group="caption")])
 def test_what_code_cannot_repair_stops_the_whole_repair(made):
     good = check("captions.contrast", "restyle")
     report = fk.QAReport(clip_id="c", render_sha256="0" * 64, scorer="t", checks=[good, made], score=50, verdict="revise")
@@ -251,3 +251,13 @@ def test_each_stage_says_what_it_used(factory, judged):
     row = json.loads(factory.store.conn.execute("SELECT json FROM events WHERE kind='stage.done' LIMIT 1").fetchone()[0])
     assert row["cpu_s"] >= 0 and row["peak_mb"] > 20
     assert factory.report("throughput")["data"]["stages"]["render"]["peak_mb"] > 20
+
+
+def test_the_same_moment_in_another_style_is_not_made_twice(factory, judged):
+    clip = judged(lambda p: ("pass", 90))
+    factory.run(clip.use_id, clips=1, style="kinetic_bold")
+    drain(factory)
+    assert [c.id for c in factory.store.list(Clip)] == [clip.id]
+    factory.run(clip.use_id, clips=1, profile="square")
+    drain(factory)
+    assert len(factory.store.list(Clip)) == 2

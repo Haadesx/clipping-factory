@@ -138,6 +138,16 @@ def test_the_ad_label_is_on_nobody_and_on_no_slide(style):
                 assert _over(label, on) < 0.02, (style, s.layout)
 
 
+def test_a_key_line_stays_inside_the_free_area_with_its_outline():
+    from clipfactory.editing.captions import anchor_at, place
+    from clipfactory.editing.styles import load_profile
+    st, prof = load_style("kinetic_bold"), load_profile("shorts")
+    p = plan(say("we threw away flour all week and it was Eleven thousand pounds. nobody had counted."), ana(tracks=[face(0, 0.45)]), style="kinetic_bold")
+    edge = 1.25 * st.captions.outline * prof.unit
+    boxes = [place(g, st, prof, anchor_at(p, st, g)) for g in p.captions]
+    assert min(b.x0 for b in boxes) - edge >= prof.safe.right - 1 and max(b.x1 for b in boxes) + edge <= prof.width - prof.safe.right + 1
+
+
 def test_in_turns_the_speaker_carries_the_title_and_comes_back():
     words = say(LONG + " " + LONG.capitalize() + " " + LONG.capitalize())
     p = build_plan(cand(words[0].start, words[-1].end, hook="Nobody warned me about this"), tr(words),

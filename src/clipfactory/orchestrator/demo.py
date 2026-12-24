@@ -110,7 +110,7 @@ def _tones(words: list[dict[str, Any]], total: float) -> Any:
     return sound
 
 
-def draw(dest: Path) -> tuple[Path, Path | None]:
+def draw(dest: Path, *, voice: bool = True) -> tuple[Path, Path | None]:
     """The video, and the word list when there is no voice to recognise. Made once; a finished one is used again."""
     import cv2
     import numpy as np
@@ -119,7 +119,7 @@ def draw(dest: Path) -> tuple[Path, Path | None]:
     from clipfactory.editing.styles import root
 
     dest.parent.mkdir(parents=True, exist_ok=True)
-    sidecar, speak = dest.with_suffix(".words.json"), _speaker()
+    sidecar, speak = dest.with_suffix(".words.json"), _speaker() if voice else None
     if speak:
         if dest.is_file() and not sidecar.exists():
             return dest, None

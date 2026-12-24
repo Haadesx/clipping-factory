@@ -278,14 +278,15 @@ class Pipeline:
         return ids
 
     def _same_moment(self, mine: list[Clip], c: Candidate, p: dict[str, Any]) -> Clip | None:
-        """A better selector may pick nearly the same seconds again. Then the clip that exists is that moment."""
+        """Another run or selector may pick nearly the same seconds. Then the clip that exists is that moment: the quality check
+        would turn a second one down as a duplicate, whatever its style. Another style of it is a revision; another profile is another clip."""
         for clip in mine:
             wants = self.store.get_setting(f"clip:{clip.id}", {})
             old = self.store.get(Candidate, clip.candidate_id)
-            if old is None or (wants.get("style"), wants.get("profile")) != (p["style"], p["profile"]):
+            if old is None or wants.get("profile") != p["profile"]:
                 continue
             shared = min(old.end, c.end) - max(old.start, c.start)
-            if shared > 0.6 * (max(old.end, c.end) - min(old.start, c.start)):
+            if shared > 0.6 * min(old.duration, c.duration):
                 return clip
         return None
 
