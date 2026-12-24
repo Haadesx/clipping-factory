@@ -14,7 +14,7 @@ document.addEventListener("visibilitychange", () => { if (view.id) seen(); });
 
 function begin(clip) {
   if (view.sha === clip.render_sha256 && view.id === clip.clip_id) return;
-  Object.assign(view, { id: clip.clip_id, sha: clip.render_sha256, since: Date.now(), watched: 0, answer: null, compare: null, side: "now", trim: null, lines: [] });
+  Object.assign(view, { id: clip.clip_id, sha: clip.render_sha256, since: Date.now(), watched: 0, answer: null, compare: null, side: "now", trim: null, lines: [], linesFor: null });
 }
 
 // ---------------------------------------------------------------- the captions as text
@@ -24,6 +24,7 @@ async function lines(clip) {
   try {
     const text = await (await fetch(`${clip.captions}/captions.vtt`, { credentials: "same-origin" })).text();
     const t = (x) => x.split(":").reduce((a, b) => a * 60 + Number(b), 0);
+    if (view.linesFor !== clip.captions) return;       // he has gone on to another clip
     view.lines = [...text.matchAll(/([\d:.]+) --> ([\d:.]+)[^\n]*\n([\s\S]*?)(?:\n\n|$)/g)].map((m) => ({ from: t(m[1]), to: t(m[2]), text: m[3].replaceAll("\n", " ").trim() }));
     redraw();
   } catch { /* the words are a help, not a need */ }
