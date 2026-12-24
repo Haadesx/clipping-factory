@@ -42,11 +42,13 @@ Limits per platform, each with its source or the words "house rule": `config/pla
 | A person approved these exact bytes and these exact words | yes | yes |
 | When money is involved: the ad label is in the picture, not only in the text | yes | yes |
 | The file on disk is the approved one and is H.264/AAC mp4 | yes | yes |
-| `operator.commercial_activation` | when money is involved | always |
+| `operator.commercial_activation` | when money is involved | unless the footage is owned and no money is involved |
 | `publishing.enabled`, adapter switched on, account, answers and keys given | no | yes |
 | Room in the daily limit (ours: 5; YouTube: 100 uploads a project) | asked | yes |
 
-A change to the video voids the approval. A change to the words needs `approve_text`. Moving the time does not.
+A change to the video voids the approval, and text written for an earlier render is refused. A change to the words needs `approve_text`. Moving the time does not.
+
+The factory does the by-hand route itself: `clipfactory decide CLIP approve` approves the clip with its text and writes `<data_dir>/export/<clip>/<platform>/`. After posting, `clipfactory posted CLIP PLATFORM LINK`. `clipfactory export CLIP` writes the folder again; `clipfactory approve-text CLIP PLATFORM` is for words that came later. No command uploads.
 
 ## Review
 
@@ -83,7 +85,7 @@ The program never signs in, never opens an account and never accepts terms. The 
 
 ```yaml
 publishing: {enabled: true}
-operator: {commercial_activation: true}     # the rules need this for any upload; see the first open question
+operator: {commercial_activation: true}     # only when money is attached, or the footage is not our own
 stages:
   distribution:
     privacy: private                        # private | unlisted | public
@@ -107,13 +109,17 @@ Facts that shaped it, read 2026-12-23 in the [reference](https://developers.goog
 
 Not done: thumbnails (`thumbnails.set` works for Shorts since 2026-11-03, after processing) and caption files (they need a wider permission).
 
-## Open questions and wishes for other modules
+## Where things are kept
+| What | Where |
+|---|---|
+| One row per clip, platform and account | table `publications`; it is never deleted from |
+| Reasons, seconds and the hash of the approved words | the approval row; one `review.decision` event for each answer, also for revisions |
+| The render a text was written for, who wrote it, why that time | `PublishPackage.render_sha256`, `copy_source`, `schedule_basis`, `notes` |
+| The credit a licence asks for | `RightsGrant.attribution` (creator, title, link, licence); without it the credit is read from the proof, and refused when unclear |
+| Platform names | one list, `core/platforms.py`: `youtube_shorts` is `youtube` |
 
-1. **The rules ask for commercial activation before any upload, also of an unpaid clip of our own footage.** `GO_NO_GO.md` allows that kind of post. By hand it works today. Loosening the rule is the operator's decision.
-2. `PublishPackage`: add `render_sha256`, `copy_source`, `notes` and `schedule_basis`. `Approval`: add `text_hashes`, `reasons`, `seconds`. Until then they live in events.
-3. A `publications` table. Until then records sit in the settings table under `publication:`.
-4. `RightsGrant.attribution` with creator, title, link, licence. Until then the credit is read from the proof, and refused when unclear.
-5. `Source` or `SourceUse`: does the footage itself hold realistic AI scenes or voices?
-6. `FILE_ONLY_SWITCHES`: add `stages.distribution`. Until then this module refuses such variables itself.
-7. `config/rules/platforms.yaml`: facts for `x` and `snapchat`. Without them the folder for these two needs a person's exception.
-8. `RenderResult.thumbnail_t`: the renderer knows it and drops it.
+## Open questions
+1. `Source` or `SourceUse`: does the footage itself hold realistic AI scenes or voices? Until then a person answers while posting.
+2. `FILE_ONLY_SWITCHES`: add `stages.distribution`. Until then this module refuses such variables itself.
+3. `RenderResult.thumbnail_t`: the renderer knows it and drops it.
+4. `x` and `snapchat` have facts in `config/rules/platforms.yaml` now. What no official page states is null there, and the rules then ask a person.

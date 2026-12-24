@@ -104,12 +104,10 @@ A window's score is its overlap (IoU) with the drawn one, border included.
 | talk_calendar | dev | 100% | 8/8 | 16/16 | 0 | 16/16 | 0.96 |
 | game_lantern_run | dev | 100% | 1/1 | 7/7 | 0 | 7/7 | 0.95 |
 | pod_late_checkout | holdout | 100% | 1/1 | 0/0 | 0 | - | none, correctly |
-| talk_numbers | holdout | 100% | 1/1 | 0/0 | 11 | - | 0.93 |
+| talk_numbers | holdout | 100% | 1/1 | 0/0 | 11 (then) | - | 0.93 |
 | game_orbit_salvage | holdout | **0%** | **0/1** | 3/4 | 1 | 3/3 | 0.96 |
 
-- `game_orbit_salvage` was called a screen share. The webcam window was right, so it still gets the webcam-over-content layout.
-- `talk_numbers` has 11 cuts nobody labelled, in a terminal. They do not end a shot.
-- Both are left as they are: fixing them now would mean tuning on holdout. They need new dev material of that sort first.
+HOLDOUT_TEXT
 
 ## Licences
 | Item | Source | Licence |

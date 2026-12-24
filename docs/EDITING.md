@@ -27,15 +27,27 @@ Look at a result: `python -m clipfactory.editing.sheet clip.mp4 sheet.jpg --prof
 | Screens | `activity.py`, `framing.py` | one light look at the source (2 small frames a second) finds the line that was just typed. The screen opens at full width, goes in on that line, and comes out for a new slide. The top edge never runs through a line of text |
 | Captions | `captions.py`, `textrules.py` | optimal page breaks by phrase cost: at clauses, never after a word that leans on the next one; names and quantities stay together; a page ends where the picture layout and the caption height change; every word is placed by measured width |
 | Placement | `plan.py`, `free_y` | captions, titles and cards look for the nearest height that hides no eyes or mouth. Under a title the picture sits lower and looser, and a cut brings it back when the title goes |
-| Ad label | `plan.py`, `_label_spot` | one place for the whole clip, off every head (hair counts), title, card, caption, score line and program bar |
+| Joins | `boundaries.py`, `split_edits` | where a pause was shortened inside one shot, the picture changes 0.1 s before the sound; where the camera changes to a new speaker, the voice comes up to 0.25 s before the picture. Only where the borrowed frames show nobody talking and no cut. `Cut.picture_lead_s` holds it |
+| Ad label | `plan.py`, `_label_spot` | under the captions, else the nearest place off every head (hair counts), title, card, caption, slide, score line and program bar. One place per layout: it moves with a picture cut to another layout and never otherwise |
 | Check | `validate.py` | refuses overlaps, gaps, crops outside the source, stretched or unreadable text, anything outside the safe area. The planner uses the same reading limit, so it cannot make a page the check refuses |
 
-Layouts: `single`, `split2` (stacked; two columns on square), `stack_content` (webcam + game), `stack_screen` (screen + speaker below),
+Layouts: `single`, `split2` (stacked; two columns on square), `stack_content` (webcam + game; the game keeps its full width, webcam included, when something that never moves, such as hearts or a score, sits above the webcam), `stack_screen` (screen + speaker below),
 `screen` (screen alone, taking turns with the speaker), `letterbox_blur`, `full`. A panel may leave part of the frame free:
 `compose.py` carries the picture on past its edge, or shows the style's paper.
 
 `CropKey.ease` describes the travel from that key to the next one: `hold` stays and then jumps, `smooth` and `linear` move.
 `CropKey.cause`, `Panel.role` and `Cut.reason` say why each is there. A first cut with the reason `cold_open` is the one cut that may be out of source order.
+
+## Corrections to one clip (`tweaks.py`)
+`build_plan(..., tweaks=Tweaks(...))`, kept in `EditPlan.tweaks`. The planner, the validator, the renderer and QA all read the look with `style_of(plan)`.
+
+| Tweak | Asked for by |
+|---|---|
+| `caption_shift_ms`, `caption_bed`, `caption_y`, `calm` (fewer words a page) | captions late, too faint, on somebody's face or text, too fast |
+| `loose` (no punch-ins, screens whole) | a face or a screen cut by the frame |
+| `quality` | soft picture |
+| `keep` (source seconds that may not be cut) | words taken out that mattered |
+| `crop_side` left or right | a person: which side of a wide picture, or which of two people |
 
 ## Styles (`config/styles/*.json`) and profiles (`config/profiles/*.json`)
 Data only. Each style has `9:16`, `1:1` and `16:9` overrides and a `rules` block that names a source or says "house rule".
@@ -44,7 +56,7 @@ Data only. Each style has `9:16`, `1:1` and `16:9` overrides and a `rules` block
 |---|---|---|---|---|---|---|
 | `podcast_clean` | Be Vietnam Pro | line is there from the start and brightens | the speaker's colour | size change on joins and key lines | screen above, speaker below | left, soft scrim |
 | `kinetic_bold` | Anton | words land one by one | own line, larger, in colour | punch-ins, also on shouts | as podcast, closer | slam |
-| `documentary_subtle` | Spectral | no device: a film subtitle | italics | 5% push per shot | screen and speaker take turns | chapter title, drawn rule |
+| `documentary_subtle` | Spectral | no device: a film subtitle | italics | 5% push per shot | screen with the speaker below, then the speaker alone, in turns; opens on the speaker when there is a title | chapter title, drawn rule |
 | `gaming_stack` | Chakra Petch | thin bar under the word | skewed plate | webcam over the full-width game | game keeps its score | stacked tags |
 | `classroom_cards` | Barlow | no device: ink on paper | marker stroke, or a card | paper page, pinned slide, teacher below | screen on a card | lesson title stays |
 
@@ -101,6 +113,7 @@ After x264 at CRF 18 the same dots read 0.30 px at worst and 0.10 px at the 99th
 ## What it takes from the analysis
 - `cuts`: only camera cuts end a shot. A new slide beside a webcam keeps the framing.
 - `shots`: say whether a small face in a corner is a webcam. Without them the old guess by size and place is used.
+- `regions.is_game`: a picture that moves by itself is a game, whatever the shot is called. Older analyses without it fall back to the look at the file.
 - `regions`: the webcam crop stays inside its window, and the slide is shown without the desktop round it once a slide
   change has shown where it is. Without a region the webcam is cropped tightly round the face.
 - `turns`: name the speakers when the transcript has none.
@@ -109,10 +122,10 @@ After x264 at CRF 18 the same dots read 0.30 px at worst and 0.10 px at the 99th
 - Captions are English-minded: phrase rules, fillers and emphasis lists are English, and the fonts cover Latin script only.
 - When the face detector loses a webcam face for more than half a shot, the shot falls back to a layout without it.
 - A laugh is told from sound without words between two lines. Music or a crowd in the same place would be held just the same.
-- Whether a shared picture is a game or a slide, and where a line was typed, is read from the source file by the planner. Without the file the screen
+- Where a line was typed, and whether a score sits above a webcam, is read from the source file by the planner. Without the file the screen
   is shown whole. A line that appears in less than half a second of source time is found up to half a second late.
-- Sound and picture change together at an edit join. Letting one lead the other there needs a field in `Cut`. Inside a shot the picture does lead:
-  speaker switches and the listener's laugh run over sound that carries on.
+- A game shown whole beside its webcam shows the player's face twice, once small. Losing the score was judged worse.
+- Caption size on upright video is a house rule (70 px for `podcast_clean` on a 1080 px frame). We found no published number for it on 2026-12-24.
 - A webcam window of 400 px enlarged to 1080 px looks soft; the plan warns (`soft_picture`).
 - `split2` handles two people. Three or more fall back to the active speaker or the wide shot.
 - There is no saliency model: faceless wide footage is shown whole over a blurred surround (or centre-cropped, by style).
