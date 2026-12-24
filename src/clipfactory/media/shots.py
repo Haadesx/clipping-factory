@@ -30,6 +30,7 @@ MAX_PLACES = 8
 STILL = 0.35                             # mean grey levels per sample; a slide or an idle screen stays under it
 CHANGED = 26                             # grey levels: compression noise on a still picture stays far below it
 BUSY = 0.0012                            # share of the picture that must change for a look to count as movement; a cursor is smaller
+MOSTLY = 2 / 3                           # share of the time beside one webcam that makes the whole of it a game; house rule
 GAME_BUSY = 0.5                          # moves in more than half of the looks: it moves by itself, nobody is typing it
 SCROLLED = 0.55                          # correlation of the fine detail with the page moved up; slides stay under 0.4, scrolls over 0.65
 GROWN = 0.95                             # share of the old writing that is still there when something was only added
@@ -219,6 +220,7 @@ class LayoutScanner:
             conf = round(min(1.0, 0.35 + 0.4 * border + 0.25 * proof), 2)
             regions += [Region(start=round(a, 3), end=round(b, 3), kind="facecam", box=self._norm(box), conf=conf) for a, b in where]
         shots = [self._shot(a, b, regions, level, moving, tracks) for tracks in [track(camera)] for a, b in spans]
+        self._one_game(shots, regions)
         shown: dict[tuple[float, str], list[tuple[Shot, np.ndarray, bool, float]]] = {}
         for s in shots:
             cam = next((r for r in regions if r.kind == "facecam" and r.start <= s.start + 1e-3 and s.end <= r.end + 1e-3), None)
@@ -234,6 +236,21 @@ class LayoutScanner:
                                box=box or Box(x=0, y=0, w=1, h=1), conf=conf, busy=round(busy, 3), is_game=kind == "gameplay_facecam") for s, _, _, busy in rows]
         regions.sort(key=lambda r: (r.start, r.kind))
         return Layout(kinds, regions, shots)
+
+    @staticmethod
+    def _one_game(shots: list[Shot], regions: Sequence[Region]) -> None:
+        """A menu or a "game over" stands still, and is still the game: beside a webcam that keeps its place, the picture is
+        what it is most of the time."""
+        beside: dict[tuple[float, float], list[int]] = {}
+        for i, s in enumerate(shots):
+            cam = next((r for r in regions if r.kind == "facecam" and r.start <= s.start + 1e-3 and s.end <= r.end + 1e-3), None)
+            if cam and s.kind in ("gameplay_facecam", "screen_share"):
+                beside.setdefault((cam.box.x, cam.box.y), []).append(i)
+        for group in beside.values():
+            played = sum(shots[i].end - shots[i].start for i in group if shots[i].kind == "gameplay_facecam")
+            if played >= MOSTLY * sum(shots[i].end - shots[i].start for i in group):
+                for i in group:
+                    shots[i] = shots[i].model_copy(update={"kind": "gameplay_facecam"})
 
     def _faces_near(self, t: float, scans: np.ndarray) -> list[bool]:
         return [p.present(t - 0.7, t + 0.7) for p in self.places]

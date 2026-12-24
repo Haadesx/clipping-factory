@@ -154,3 +154,39 @@ def test_in_turns_the_speaker_carries_the_title_and_comes_back():
                    seen("screen_share", INSET, SLIDE, tracks=[face(0, 0.84, y=0.45, w=0.07, h=0.16)]), src(), "documentary_subtle", "shorts", use=used())
     kinds = [s.layout for s in p.layouts]
     assert kinds[0] == "single" and "stack_screen" in kinds and "screen" not in kinds
+
+
+HOOK = "I'm going to ask a computer that cost me two thousand pounds to add naught point one and nought point two."
+
+
+@pytest.mark.parametrize("style", ["classroom_cards", "podcast_clean", "kinetic_bold", "gaming_stack", "documentary_subtle"])
+@pytest.mark.parametrize("title,shown", [("A computer cannot add 0.1 and 0.2", "A computer cannot"), (None, "I'm going to ask"), ("Let me um make that bigger", "Let me make")])
+def test_a_title_is_never_wider_than_the_frame(style, title, shown):
+    from clipfactory.editing import fonts
+    from clipfactory.editing.styles import load_profile
+    ws, st, prof = say(LONG), load_style(style), load_profile("shorts")
+    p = build_plan(cand(ws[0].start, ws[-1].end, hook=HOOK, title=title), tr(ws), ana(tracks=[face(0, 0.45)]), src(), style, "shorts", use=used())
+    for o in (o for o in p.overlays if o.style.get("role") == "hook"):
+        assert " ".join(o.text.split()).lower().startswith(shown.lower())
+        lines = o.text.split("\n")
+        assert len(lines) <= 3 and max(fonts.width(st.fonts.title, x, o.style["em"]) for x in lines) <= prof.width - prof.safe.left - prof.safe.right
+
+
+@pytest.mark.parametrize("words,card", [(["23"], False), (["10s"], False), (["Twenty", "ninth"], False), (["1"], False), (["1999."], True), (["Eleven", "fifty", "nine"], True), (["sixty", "seconds"], True), (["Never"], True)])
+def test_a_small_bare_number_gets_no_card(words, card):
+    from clipfactory.editing.textrules import deserves_a_card
+    assert deserves_a_card(words) is card
+
+
+def test_words_the_recogniser_ran_together_are_written_apart():
+    from clipfactory.editing.textrules import readable
+    assert readable("write\u00a319.99") == "write \u00a319.99" and readable("\u00a35") == "\u00a35" and readable("US$5") == "US$5"
+
+
+def test_shown_whole_means_the_whole_screen(monkeypatch):
+    from clipfactory.editing import framing
+    act = Activity(ink=Box(x=0.02, y=0.3, w=0.5, h=0.6), rows=tuple([0.0] * 100 + [0.5] * 260))
+    monkeypatch.setattr(framing, "scan", lambda *a, **k: act)
+    an = seen("screen_share", cam=(0.72, 0.04, 0.24, 0.3), screen=None, tracks=[face(0, 0.8, y=0.08, w=0.06, h=0.14)])
+    box = lambda p: next(q for s in p.layouts for q in s.panels if q.role == "content").keys[0].box  # noqa: E731
+    assert box(plan(say(LONG), an, "classroom_cards")).w < 0.8 and box(plan(say(LONG), an, "classroom_cards", tweaks=Tweaks(loose=True))).w > 0.99

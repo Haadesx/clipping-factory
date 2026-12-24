@@ -42,11 +42,11 @@ from .framing import (
     zoom_steps,
 )
 from .styles import Profile, Style, load_profile, load_style
-from .textrules import core, ends_sentence, low, seam
+from .textrules import core, deserves_a_card, ends_sentence, is_filler, leans_on, low, readable, seam
 from .timeline import Timeline, output_fps
 from .tweaks import Tweaks, tweaked
 
-STAGE = Stage("plan", 4)     # inputs: candidate, transcript, analysis, source, use, Style, Profile, seed, emphasis, tweaks
+STAGE = Stage("plan", 5)     # inputs: candidate, transcript, analysis, source, use, Style, Profile, seed, emphasis, tweaks
 HOOK_READ_S = 0.30           # seconds per word, as in the BBC subtitle guidance quoted in RETENTION-TARGETS
 HOOK_SETTLE_S = 0.7          # house rule: time to find the card before reading it
 _LEAD = {"none": 1.16, "scrim_left": 1.18, "slam": 1.13, "chapter": 1.18, "tag": 1.42, "paper": 1.16}   # line spacing drawn by ass.py
@@ -91,7 +91,7 @@ def build_plan(candidate: Candidate, transcript: Transcript, analysis: Analysis,
         if a is None:
             continue
         b = min(b if b is not None and b > a else a + (w.end - w.start), tl.duration)
-        cap_words.append(CaptionWord(text=w.text, out_start=round(a, 4), out_end=round(max(b, a + 0.02), 4), emphasis=f, speaker=w.speaker))
+        cap_words.append(CaptionWord(text=readable(w.text), out_start=round(a, 4), out_end=round(max(b, a + 0.02), 4), emphasis=f, speaker=w.speaker))
 
     if tw.caption_shift_ms:
         by = tw.caption_shift_ms / 1000
@@ -198,7 +198,21 @@ def build_plan(candidate: Candidate, transcript: Transcript, analysis: Analysis,
 
 
 def _headline(c: Candidate, st: Style) -> str:
-    return "" if st.hook.design == "none" else " ".join((c.hook or c.title or "").split()).rstrip(".")
+    """The opening line, or the shorter title when that line is too long to take in. Never longer than three lines."""
+    if st.hook.design == "none":
+        return ""
+    room = 3 * st.hook.max_chars_line
+    texts = [" ".join(w for w in (t or "").split() if not is_filler(w)).rstrip(".") for t in (c.hook, c.title)]
+    texts = [t for t in texts if t]
+    fits = next((t for t in texts if len(t) <= room), None)
+    if fits or not texts:
+        return fits or ""
+    ws = min(texts, key=len).split()
+    while len(" ".join(ws)) > room - 1 or (len(ws) > 1 and leans_on([Word(text=w, start=0, end=0) for w in [*ws, "x"]], len(ws) - 1)):
+        ws.pop()
+        if len(ws) == 1:
+            break
+    return " ".join(ws).rstrip(",;:") + "\u2026"
 
 
 def _title_s(text: str, st: Style) -> float:
@@ -449,6 +463,9 @@ def _cards(words: Sequence[CaptionWord], st: Style, p: Profile, tl: Timeline, af
         while k + 1 < len(words) and words[k + 1].emphasis and not ends_sentence(words[k].text):
             k += 1
         text = " ".join(core(w.text) for w in words[i:k + 1])
+        if not deserves_a_card([w.text for w in words[i:k + 1]]):   # the marker in the caption is enough
+            i = k + 1
+            continue
         end = next((w.out_end for w in words[k:] if ends_sentence(w.text)), words[-1].out_end) + 0.35
         a = tl.t(max(0, tl.frame(words[i].out_start) - 2))
         b = min(max(end, a + 1.4), a + 3.6, tl.duration)

@@ -3,6 +3,7 @@ import cv2
 import numpy as np
 import pytest
 
+from clipfactory.core.models import Box, Region, Shot
 from clipfactory.media import faces as fa
 from clipfactory.media.scenes import SceneDetector
 from clipfactory.media.shots import LayoutScanner
@@ -155,3 +156,17 @@ def test_a_dark_game_with_small_things_in_it_is_a_game():
     assert [s.kind for s in out.shots] == ["gameplay_facecam"]
     game = next(r for r in out.regions if r.kind == "content")
     assert game.is_game and game.busy > 0.9 and game.box.w > 0.7
+
+
+
+@pytest.mark.parametrize("still,kind", [(20, "gameplay_facecam"), (80, "screen_share")])
+def test_the_end_of_a_game_stands_still_and_is_still_the_game(still, kind):
+    """The same webcam place and mostly a game: one capture. A talk that shows a short game stays a talk."""
+    cam = Region(start=0, end=100, kind="facecam", box=Box(x=0.7, y=0.1, w=0.2, h=0.2))
+    shots = [Shot(start=0, end=100 - still, kind="gameplay_facecam", confidence=0.9), Shot(start=100 - still, end=100, kind="screen_share", confidence=0.9)]
+    LayoutScanner._one_game(shots, [cam])
+    assert [s.kind for s in shots] == ["gameplay_facecam", kind]
+    elsewhere = [cam.model_copy(update={"end": 80}), cam.model_copy(update={"start": 80, "box": Box(x=0.1, y=0.1, w=0.2, h=0.2)})]
+    shots = [Shot(start=0, end=80, kind="gameplay_facecam", confidence=0.9), Shot(start=80, end=100, kind="screen_share", confidence=0.9)]
+    LayoutScanner._one_game(shots, elsewhere)
+    assert shots[1].kind == "screen_share"

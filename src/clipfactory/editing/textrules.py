@@ -31,6 +31,8 @@ MODIFIERS = {"very", "really", "so", "too", "just", "only", "even", "quite", "al
 NUMBER_WORDS = {"zero", "nought", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen",
                 "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty", "thirty", "forty", "fifty", "sixty",
                 "seventy", "eighty", "ninety", "hundred", "thousand", "million", "billion", "trillion", "half", "double", "triple", "twice", "minus"}
+ORDINALS = {"first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth", "eleventh", "twelfth", "thirteenth", "fourteenth", "fifteenth",
+            "sixteenth", "seventeenth", "eighteenth", "nineteenth", "twentieth", "thirtieth"}
 SCALES = {"hundred", "thousand", "million", "billion", "trillion"}
 UNITS = SCALES | {"percent", "dollars", "dollar", "cents", "degrees", "degree", "celsius", "fahrenheit", "years", "year", "days", "day", "hours",
                   "hour", "minutes", "minute", "seconds", "second", "weeks", "months", "times", "people", "users", "miles", "kilometers",
@@ -144,6 +146,19 @@ def is_strong_number(text: str) -> bool:
     return is_number(text) and low(text) not in {"one", "two", "half", "zero", "ten", "nought"}
 
 
+def deserves_a_card(words: Sequence[str]) -> bool:
+    """A card is for something worth remembering. A small bare number ("23", "10s", "twenty ninth") is not; a phrase, a year or a price is."""
+    if len(words) > 2:
+        return True
+    small = [bool(re.fullmatch(r"\d{1,2}s?", low(w))) or (is_number(w) and not _DIGIT.search(w) and low(w) not in SCALES) or low(w) in ORDINALS for w in words]
+    return not all(small)
+
+
+def readable(text: str) -> str:
+    """Caption text as a person would type it: "write\u00a319.99" is two words that the recogniser ran together."""
+    return re.sub(r"(?<=[a-z])(?=[$\u20ac\u00a3]\d)", " ", text)
+
+
 def sentence_starts(words: Sequence[Word]) -> list[bool]:
     out, start = [], True
     for w in words:
@@ -178,7 +193,7 @@ def bonds(words: Sequence[Word]) -> list[bool]:
         la, lb = low(a.text), low(b.text)
         name = is_name(words, i, starts) and is_name(words, i + 1, starts)
         title = la in TITLES
-        number = is_number(a.text) and (is_number(b.text) or lb in UNITS)
+        number = is_number(a.text) and (is_number(b.text) or lb in UNITS or lb in ORDINALS)
         thing = la in QUALITIES and lb not in WEAK and lb not in VAGUE - {"thing", "things", "way", "time"}
         out.append(name or title or number or thing)
     return out + [False]

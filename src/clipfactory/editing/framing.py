@@ -34,6 +34,7 @@ from .styles import Framing, Profile
 from .timeline import Timeline
 
 FULL = Box(x=0, y=0, w=1, h=1)
+FILL = 0.8                    # a person who could fill this much of the height at the wanted size fills all of it, a little larger; house rule
 GAP_PX = 6                    # line between stacked panels, on a 1080 px short side
 SWITCH_LEAD_S = 0.10          # cut to a speaker three frames (at 30) before the first word, as a vision mixer would
 REACT_AFTER_S = 0.17          # a laugh starts, then we look at who is laughing
@@ -215,7 +216,7 @@ class Camera:
         k = max(px, min(face_h * out_h / (face.h * self.source.height), max(px, cfg.max_upscale)))
         p = most * k
         eye = (face.y + face.h * 0.42 - room.y) / room.h
-        if p >= 0.97 and room is FULL and eye * p > eye_y - 0.03:
+        if p >= FILL and room is FULL and eye * p > eye_y - 0.03:   # a strip of paper under a person looks like a mistake
             return FULL, None
         y0 = max(0.0, eye_y - eye * p)
         y1 = min(1.0, y0 + p if y0 > 0 else max(eye_y + (1 - eye) * p, min(p, 0.6)))
@@ -621,7 +622,7 @@ class Camera:
         if home is FULL:
             home = self._fit(FULL, dest)
         cam = shot.cam.box if shot.cam else None
-        if cam and not known and act and act.ink:        # the webcam lies on the screen: leave it out, it has a panel of its own
+        if cam and not known and act and act.ink and sc.zoom < 1:   # the webcam lies on the screen: leave it out, it has a panel of its own
             w = max(cam.x - CAM_PAD, 1 - cam.x - cam.w - CAM_PAD)
             foot = min(act.ink.y + act.ink.h + 0.03, 1.0)
             top = below_cut_lines(act.rows, max(foot - w / k, 0.0), w if cam.x > 0.5 else 1.0)
