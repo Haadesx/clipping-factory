@@ -46,7 +46,7 @@ from .textrules import core, deserves_a_card, ends_sentence, is_filler, leans_on
 from .timeline import Timeline, output_fps
 from .tweaks import Tweaks, tweaked
 
-STAGE = Stage("plan", 5)     # inputs: candidate, transcript, analysis, source, use, Style, Profile, seed, emphasis, tweaks
+STAGE = Stage("plan", 6)     # inputs: candidate, transcript, analysis, source, use, Style, Profile, seed, emphasis, tweaks
 HOOK_READ_S = 0.30           # seconds per word, as in the BBC subtitle guidance quoted in RETENTION-TARGETS
 HOOK_SETTLE_S = 0.7          # house rule: time to find the card before reading it
 _LEAD = {"none": 1.16, "scrim_left": 1.18, "slam": 1.13, "chapter": 1.18, "tag": 1.42, "paper": 1.16}   # line spacing drawn by ass.py

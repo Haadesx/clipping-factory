@@ -34,7 +34,6 @@ from .styles import Framing, Profile
 from .timeline import Timeline
 
 FULL = Box(x=0, y=0, w=1, h=1)
-FILL = 0.8                    # a person who could fill this much of the height at the wanted size fills all of it, a little larger; house rule
 GAP_PX = 6                    # line between stacked panels, on a 1080 px short side
 SWITCH_LEAD_S = 0.10          # cut to a speaker three frames (at 30) before the first word, as a vision mixer would
 REACT_AFTER_S = 0.17          # a laugh starts, then we look at who is laughing
@@ -216,7 +215,7 @@ class Camera:
         k = max(px, min(face_h * out_h / (face.h * self.source.height), max(px, cfg.max_upscale)))
         p = most * k
         eye = (face.y + face.h * 0.42 - room.y) / room.h
-        if p >= FILL and room is FULL and eye * p > eye_y - 0.03:   # a strip of paper under a person looks like a mistake
+        if p >= 0.97 and room is FULL and eye * p > eye_y - 0.03:
             return FULL, None
         y0 = max(0.0, eye_y - eye * p)
         y1 = min(1.0, y0 + p if y0 > 0 else max(eye_y + (1 - eye) * p, min(p, 0.6)))
