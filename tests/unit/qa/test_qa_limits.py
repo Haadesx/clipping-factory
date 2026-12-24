@@ -47,3 +47,9 @@ def test_fixes_are_sorted_and_not_repeated():
     c = Check(name="c", status="fail", hard=False, fix=fix("rerender", "y"))
     r = QAReport(clip_id="c", render_sha256="0" * 64, scorer="t", checks=[a, b, c], score=1, verdict="revise")
     assert [(x["do"], x["must"]) for x in fixes(r)] == [("shift_captions", True), ("rerender", False)]
+
+
+def test_the_doc_lists_every_check():
+    from pathlib import Path
+    doc = (Path(__file__).resolve().parents[3] / "docs" / "QUALITY.md").read_text()
+    assert [n for n in load_limits().checks if f"`{n}`" not in doc] == []

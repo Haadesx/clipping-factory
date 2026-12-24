@@ -110,6 +110,7 @@ def test_a_planted_fault_is_caught_by_its_check(world, name):
 
 def test_the_same_clip_again_is_a_duplicate(world):
     case, store, work = world
+    store.put(case.plan)
     store.put(case.render)
     old = case.clip.model_copy(update={"id": "earlier", "candidate_id": "cand", "plan_id": None, "campaign_id": None, "state": ClipState.PLANNED, "render_sha256": None})
     store.put(old)
